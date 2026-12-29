@@ -61,11 +61,21 @@ const parts = {
     await go("/");
     await page.locator('[data-group="1.1"]').click();
     const editor = page.locator("#explain .editor").first();
-    await editor.locator("textarea").fill('console.log("hello", 1 + 1);\nconsole.log(typeof document, typeof localStorage);');
+    const write = async (box, code) => {
+      await box.locator(".cm-content").click();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.insertText(code);
+    };
+    // Every word and sign can be explained.
+    await editor.getByRole("button", { name: "Guide" }).click();
+    await editor.getByRole("heading", { name: "In this program" }).waitFor();
+    await shot("guide", false);
+    await page.keyboard.press("Escape");
+    await write(editor, 'console.log("hello", 1 + 1);\nconsole.log(typeof document, typeof localStorage);');
     await editor.getByRole("button", { name: "Run" }).click();
     await editor.getByText("hello 2").waitFor();
     assert.match(await editor.locator(".out").textContent(), /undefined undefined/, "learner code must not reach the page");
-    await editor.locator("textarea").fill("while (true) {}");
+    await write(editor, "while (true) {}");
     await editor.getByRole("button", { name: "Run" }).click();
     await editor.locator(".out", { hasNotText: "hello 2" }).waitFor();
     await page.getByRole("button", { name: "I have read this" }).click();
@@ -80,10 +90,10 @@ const parts = {
     const goal = page.locator("#examples .task", { hasText: "Going through a list" });
     await goal.locator("textarea").fill("2");
     await goal.getByRole("button", { name: "Check my prediction" }).click();
-    const program = goal.getByRole("textbox", { name: "Program: Going through a list" });
-    const original = await program.inputValue();
+    const program = goal.locator(".editor").last();
+    const original = (await program.locator(".cm-line").allTextContents()).join("\n");
     const tryChange = async (code, verdict) => {
-      await program.fill(code);
+      await write(program, code);
       await goal.getByRole("button", { name: "Check my change" }).click();
       await goal.locator('[role="status"]').getByText(verdict, { exact: true }).waitFor();
     };

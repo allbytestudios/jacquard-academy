@@ -1,5 +1,5 @@
 import { course, before, lessons, type Task } from "@jacquard-engine/lessons";
-import { checkChange, checkChoice, checkPrediction, checkProgram, Device, LessonProgress, runProgram, type ProgramResult, type StepName, type TaskResult } from "@engine/index";
+import { checkChange, checkChoice, checkPrediction, checkProgram, Device, LessonProgress, mountCodeBox, runProgram, type CodeBox, type CodeBoxOptions, type ProgramResult, type StepName, type TaskResult } from "@engine/index";
 import { parts } from "../lib/rich";
 import { showTopics } from "./topics";
 
@@ -58,35 +58,45 @@ function showChecks(parent: HTMLElement, { passed, problem, checks }: TaskResult
   if (!passed) return;
   const details = add(parent, "details");
   add(details, "summary", "", "One way to do it");
-  add(details, "pre", "", solution);
+  details.addEventListener("toggle", () => addCode(details, solution, "One way to do it", { readOnly: true }), { once: true });
+}
+
+const boxes = new Set<CodeBox>();
+
+/** The studio's editor for one program, with an explanation of every word and sign in it. */
+function addCode(parent: HTMLElement, code: string, label: string, options: Partial<CodeBoxOptions> = {}): CodeBox {
+  for (const old of boxes) if (!old.node.isConnected) { old.destroy(); boxes.delete(old); }
+  const box = mountCodeBox(parent, {
+    code, label,
+    hasLesson: (topic) => topic !== lesson.id && lessons[topic] !== undefined,
+    onTopic: (topic) => location.assign(`/lessons/${topic.toLowerCase()}/`),
+    ...options,
+  });
+  boxes.add(box);
+  return box;
 }
 
 /** An editor with a Run button. */
-function addEditor(parent: HTMLElement, code: string, label: string): { input: HTMLTextAreaElement; buttons: HTMLElement } {
-  const box = add(parent, "div", "editor");
-  const input = add(box, "textarea");
-  input.value = code;
-  input.spellcheck = false;
-  input.setAttribute("autocapitalize", "off");
-  input.setAttribute("aria-label", label);
-  const fit = () => (input.rows = input.value.split("\n").length + 1);
-  input.addEventListener("input", fit);
-  fit();
-  const buttons = add(box, "div", "buttons");
-  const output = add(box, "pre", "out");
-  output.setAttribute("role", "status");
-  output.hidden = true;
-  addButton(buttons, "Run", async () => {
-    const result = await runProgram(article, input.value);
+function addEditor(parent: HTMLElement, code: string, label: string): { program: CodeBox; buttons: HTMLElement } {
+  const holder = add(parent, "div", "editor");
+  const run = async () => {
+    const result = await runProgram(article, program.code);
     output.textContent = printed(result);
     output.hidden = false;
-  });
+    if (result.error) program.showProblem(result.error);
+  };
+  const program = addCode(holder, code, label, { onRun: run });
+  const buttons = add(holder, "div", "buttons");
+  const output = add(holder, "pre", "out");
+  output.setAttribute("role", "status");
+  output.hidden = true;
+  addButton(buttons, "Run", run);
   addButton(buttons, "Start again", () => {
-    input.value = code;
+    program.code = code;
+    program.showProblem();
     output.hidden = true;
-    fit();
   });
-  return { input, buttons };
+  return { program, buttons };
 }
 
 const titleOf = (id: string) => [...before, ...course.flatMap(({ topics }) => topics)].find((topic) => topic.id === id)?.title ?? id;
@@ -120,9 +130,9 @@ function addTask(parent: HTMLElement, task: Task, again?: () => void): void {
   };
 
   if (task.kind === "write") {
-    const { input, buttons } = addEditor(box, task.code, `Your code for ${task.title}`);
+    const { program, buttons } = addEditor(box, task.code, `Your code for ${task.title}`);
     addButton(buttons, "Check", async () => {
-      const result = await checkProgram(article, task, input.value);
+      const result = await checkProgram(article, task, program.code);
       finish(result.passed, "Not yet.");
       showChecks(answer, result, task.solution);
       if (!result.passed) afterMistake();
@@ -140,7 +150,7 @@ function addTask(parent: HTMLElement, task: Task, again?: () => void): void {
     }
     box.append(answer);
   } else if (task.kind === "predict") {
-    add(box, "pre", "", task.code);
+    addCode(box, task.code, `Program to read: ${task.title}`, { readOnly: true });
     const label = add(box, "label", "", "What does it print?");
     const holder = add(box, "div", "editor");
     const input = add(holder, "textarea");
@@ -164,13 +174,13 @@ function addTask(parent: HTMLElement, task: Task, again?: () => void): void {
       if (!passed) afterMistake();
       const { change } = task;
       addRich(add(box, "p", change ? "" : "soft"), change?.text ?? "Now change the program and run it:");
-      const { input: program, buttons } = addEditor(box, task.code, `Program: ${task.title}`);
+      const { program, buttons } = addEditor(box, task.code, `Program: ${task.title}`);
       if (!change) return;
       const outcome = add(box, "div");
       outcome.setAttribute("role", "status");
       // Practice only: it doesn't count for progress.
       addButton(buttons, "Check my change", async () => {
-        const result = await checkChange(article, change, program.value);
+        const result = await checkChange(article, change, program.code);
         outcome.replaceChildren();
         add(outcome, "p", result.passed ? "right" : "wrong", result.passed ? "Right." : "Not yet.");
         showChecks(outcome, result, change.solution);
