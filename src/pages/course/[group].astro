@@ -12,12 +12,18 @@ const title = groups[group.id]?.title ?? group.title;
 <Page title={title} description={groups[group.id]?.about}>
   <p class="soft"><a href="/#curriculum">Curriculum</a> / {group.id}</p>
   <h1>{title}</h1>
+  <p id="locked" class="panel" data-group={group.id} hidden></p>
   <div class="panel"><Group_ group={group} /></div>
 </Page>
 <script>
   import { Device } from "@engine/device";
   import { LessonProgress } from "@engine/progress";
   import { showTopics } from "../../scripts/topics";
-  showTopics(await LessonProgress.open((await Device.open()).progress()));
+  const progress = await LessonProgress.open((await Device.open()).progress());
+  showTopics(progress);
+  const note = document.getElementById("locked")!;
+  const milestone = progress.lockedBy(note.dataset.group!);
+  if (milestone) note.textContent = `🔒 This part opens when you complete ${milestone.title}. You can already see what is in it.`;
+  note.hidden = !milestone;
 </script>
 <style>h1 { margin-bottom: 1.25rem; } .soft { margin: 0 0 .4rem; }</style>

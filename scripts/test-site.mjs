@@ -53,6 +53,7 @@ const parts = {
     await page.locator("[data-group]", { hasText: "0 of 5" }).waitFor();
     await shot("home");
     await page.setViewportSize({ width: 375, height: 800 });
+    assert.equal(await page.locator(".locked").count(), 0, "a milestone that can't be played yet must not lock anything");
     await fits("home");
     await shot("home-phone");
     assert.deepEqual(errors, []);

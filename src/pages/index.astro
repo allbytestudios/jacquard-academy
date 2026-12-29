@@ -23,8 +23,8 @@ import { groupPath, groups } from "../lib/groups";
           </a>
         );
       })}
-      <div class="card milestone"><span class="num">Milestone</span><h2>Guess the number</h2><span class="foot">Coming soon</span></div>
-      <a class="card milestone" href="/games/tic-tac-toe/"><span class="num">Milestone</span><h2>Tic-tac-toe</h2></a>
+      <div class="card milestone" data-milestone="guess-the-number"><span class="num">Milestone</span><h2>Guess the number</h2><span class="foot">Coming soon</span></div>
+      <a class="card milestone" data-milestone="tic-tac-toe" href="/games/tic-tac-toe/"><span class="num">Milestone</span><h2>Tic-tac-toe</h2></a>
     </div>
   </section>
 </Page>
@@ -43,6 +43,8 @@ import { groupPath, groups } from "../lib/groups";
   .meter { display: flex; align-items: center; gap: .9rem; white-space: nowrap; }
   progress { appearance: none; flex: 1; min-width: 0; height: .7rem; border: 1px solid var(--gilt); background: var(--field); }
   progress::-webkit-progress-bar { background: var(--field); } progress::-webkit-progress-value { background: var(--ok); } progress::-moz-progress-bar { background: var(--ok); }
+  .card:global(.locked) { background: none; border-style: dashed; box-shadow: none; } .card:global(.locked) h2 { color: var(--soft); }
+  .card :global(.done) { margin-top: auto; color: var(--ok); font-weight: 700; }
   .milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
   .milestone .num { color: var(--game-ink); font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } a.card:hover { transform: none; } }
