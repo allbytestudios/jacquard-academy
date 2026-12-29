@@ -1,19 +1,19 @@
 import { course, lessons } from "@jacquard-engine/lessons";
 import { Device } from "@engine/device";
 import { LessonProgress } from "@engine/progress";
-import { chapterPath } from "../lib/chapters";
+import { bookPath } from "../lib/books";
 
 const device = await Device.open();
 const progress = await LessonProgress.open(device.progress());
 
 function show(): void {
-  for (const { id, parts } of course) {
-    const chapter = document.querySelector<HTMLElement>(`[data-chapter="${id}"]`)!;
+  for (const { id, chapters } of course) {
+    const book = document.querySelector<HTMLElement>(`[data-book="${id}"]`)!;
     const milestone = progress.lockedBy(id);
-    chapter.classList.toggle("locked", milestone !== undefined);
-    if (milestone) chapter.querySelector(".lock strong")!.textContent = milestone.title;
-    chapter.querySelectorAll<HTMLAnchorElement>(".lessons .card").forEach((card, i) => {
-      const { topics } = parts[i]!;
+    book.classList.toggle("locked", milestone !== undefined);
+    if (milestone) book.querySelector(".lock strong")!.textContent = milestone.title;
+    book.querySelectorAll<HTMLAnchorElement>(".lessons .card").forEach((card, i) => {
+      const { topics } = chapters[i]!;
       const percent = progress.percentOf(topics);
       card.querySelector("progress")!.value = percent;
       card.querySelector(".percent")!.textContent = `${percent}%`;
@@ -25,22 +25,29 @@ function show(): void {
       const open = topics.map(({ id: topic }) => topic).filter((topic) => lessons[topic] && progress.status(topic) !== "completed");
       const next = open.find((topic) => progress.status(topic) === "in progress") ?? open[0];
       const step = next && progress.nextStep(lessons[next]!);
-      card.href = next ? `/lessons/${next.toLowerCase()}/${step && step !== "explain" ? `#${step}` : ""}` : chapterPath(id);
+      card.href = next ? `/lessons/${next.toLowerCase()}/${step && step !== "explain" ? `#${step}` : ""}` : bookPath(id);
     });
   }
   for (const card of document.querySelectorAll<HTMLElement>("[data-milestone]")) {
-    if (!progress.isMilestoneDone(card.dataset.milestone!) || card.querySelector(".done")) continue;
-    card.querySelector(".foot")?.remove();
-    card.append(Object.assign(document.createElement("span"), { className: "done", textContent: "✓ Completed" }));
+    const done = progress.isMilestoneDone(card.dataset.milestone!);
+    card.querySelector<HTMLElement>(".done")!.hidden = !done;
+    const foot = card.querySelector<HTMLElement>(".foot");
+    if (foot) foot.hidden = done;
   }
 }
 
 show();
 document.getElementById("unsaved")!.hidden = device.lasting;
-// Only in a local draft, for looking at chapters whose milestone can't be played yet.
-document.getElementById("unlock")?.addEventListener("click", () => {
-  for (const { milestone } of course) progress.completeMilestone(milestone.id);
+// Only in a local draft, for looking at books whose milestone can't be played yet.
+const unlock = document.getElementById("unlock");
+const allDone = () => course.every(({ milestone }) => progress.isMilestoneDone(milestone.id));
+const label = () => { if (unlock) unlock.textContent = `Draft only: ${allDone() ? "lock again" : "unlock everything"}`; };
+unlock?.addEventListener("click", () => {
+  const done = allDone();
+  for (const { milestone } of course) done ? progress.forgetMilestone(milestone.id) : progress.completeMilestone(milestone.id);
   show();
+  label();
 });
+label();
 // Coming back with the Back button may show a stored copy of the page.
 addEventListener("pageshow", (event) => event.persisted && location.reload());

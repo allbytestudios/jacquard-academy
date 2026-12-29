@@ -50,12 +50,12 @@ const parts = {
   async "home shows the curriculum and progress"() {
     const { page, errors, shot, go, fits } = await open();
     await go("/");
-    await page.locator('[data-chapter="1"] .percent', { hasText: "0%" }).waitFor();
+    await page.locator('[data-book="1"] .percent', { hasText: "0%" }).waitFor();
     // Each milestone comes below the lessons before it. Types and functions have a card each.
     const cards = await page.locator(".card").evaluateAll((all) => all.map((card) => (card.dataset.milestone ? "game" : "lessons")).join(" "));
     assert.equal(cards, "lessons game lessons game lessons lessons game lessons game");
     // Everything after the first milestone is locked until that is completed.
-    assert.deepEqual(await page.locator(".locked").evaluateAll((all) => all.map((chapter) => chapter.dataset.chapter)), ["2", "3", "4"]);
+    assert.deepEqual(await page.locator(".locked").evaluateAll((all) => all.map((book) => book.dataset.book)), ["2", "3", "4"]);
     assert.equal(await page.locator(".locked .lock:visible", { hasText: "Complete Rock, paper, scissors to continue" }).count(), 3);
     assert.equal(await page.locator(".locked a[href]").count(), 0);
     await shot("home");
@@ -90,8 +90,8 @@ const parts = {
       };
     }));
     await page.reload();
-    await page.locator('[data-chapter="1"] .done').waitFor();
-    await page.locator('[data-chapter="2"] a').click();
+    await page.locator('[data-book="1"] .done').waitFor();
+    await page.locator('[data-book="2"] a').click();
     await page.locator(".jq-page").waitFor();
     assert.equal(await page.title(), "Lists · Jacquard Academy");
     await shot("lesson", false);
@@ -122,7 +122,7 @@ const parts = {
     // Back to the front page by the breadcrumb. The card leads to a step, and that step must be in view.
     await page.getByRole("button", { name: "Jacquard Academy", exact: true }).click();
     await page.waitForURL(`${base}/`);
-    const href = await page.locator('[data-chapter="2"] a').getAttribute("href");
+    const href = await page.locator('[data-book="2"] a').getAttribute("href");
     assert.match(href, /^\/lessons\/d2\//);
     await go("/lessons/d2/#use");
     await page.waitForFunction(() => {
@@ -149,14 +149,14 @@ const parts = {
     await shot("lesson-phone", false);
     await go("/");
     // The card and the notebook's folder must show the same number.
-    await page.locator('[data-chapter="2"] .percent', { hasText: folder }).waitFor();
-    assert.equal(await page.locator('[data-chapter="2"] progress').evaluate((bar) => `${bar.value}%`), folder);
+    await page.locator('[data-book="2"] .percent', { hasText: folder }).waitFor();
+    assert.equal(await page.locator('[data-book="2"] progress').evaluate((bar) => `${bar.value}%`), folder);
     await shot("home-progress", false);
     // Nothing left to do in the chapter, so its card opens the overview.
-    await page.locator('[data-chapter="2"] a').click();
+    await page.locator('[data-book="2"] a').click();
     await page.waitForURL("**/course/2/");
     await page.locator('.status[data-status="completed"]').waitFor();
-    await shot("chapter", false);
+    await shot("book", false);
     assert.deepEqual(errors, []);
   },
   async "tic-tac-toe opens in the studio"() {
