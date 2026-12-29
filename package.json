@@ -5,6 +5,8 @@
   "scripts": {
     "engine": "node scripts/get-engine.mjs",
     "dev": "astro dev",
+    "draft": "npm run engine -- --preview ../jacquard-engine && npm run build",
+    "draft:serve": "astro preview --port 4330 --host 127.0.0.1",
     "build": "astro build",
     "test": "node scripts/test-site.mjs",
     "verify": "node scripts/verify-live.mjs"

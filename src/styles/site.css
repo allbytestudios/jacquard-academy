@@ -46,3 +46,4 @@ footer p { margin: .6rem 0 0; } footer p a { color: inherit; }
 .fnav { display: flex; gap: .5rem 1.4rem; justify-content: center; flex-wrap: wrap; }
 .build { font: .75rem ui-monospace, Consolas, monospace; user-select: all; }
 
+.draft { margin: 0; padding: .3rem 1rem; text-align: center; background: #7a5c22; color: #fff8e4; font-size: .92rem; }

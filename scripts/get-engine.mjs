@@ -4,7 +4,7 @@
 //        npm run engine -- --test                also run the engine's own checks (needs Microsoft Edge)
 //        npm run engine -- --preview <folder>    a copy of a local engine folder. For looking only: never published
 import { execFileSync, execSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 
 const REPO = "https://github.com/allbytestudios/jacquard-engine.git";
@@ -16,7 +16,10 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["
 const npm = (command) => execSync(`npm ${command}`, { cwd: dir, stdio: "inherit" });
 
 if (preview) {
-  rmSync(dir, { recursive: true, force: true });
+  if (process.env.CI) throw new Error("A preview is for a local computer only");
+  // Keeps the installed packages, so that a refresh is quick. The folder it copies from is only read.
+  mkdirSync(dir, { recursive: true });
+  for (const name of readdirSync(dir)) if (name !== "node_modules") rmSync(`${dir}/${name}`, { recursive: true, force: true });
   cpSync(preview, dir, { recursive: true, filter: (path) => !["node_modules", "dist"].includes(basename(path)) });
 } else {
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error("ENGINE_COMMIT must hold one full commit SHA");
@@ -31,7 +34,7 @@ if (preview) {
 }
 if (!existsSync(`${dir}/packages/lessons/src/index.ts`)) throw new Error(`The engine at ${commit} has no lessons yet.`);
 
-npm("ci --no-audit --no-fund");
+npm(`${preview ? "install --prefer-offline" : "ci"} --no-audit --no-fund`);
 if (process.argv.includes("--test")) {
   npm("run typecheck");
   npm("test");
