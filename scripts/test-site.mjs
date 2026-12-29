@@ -76,6 +76,22 @@ const parts = {
     await example.getByRole("button", { name: "Check my prediction" }).click();
     await example.getByText("Not quite.").waitFor();
     await example.getByRole("button", { name: "Run" }).waitFor();
+    // After predicting, the program must be changed to print 8, still using its list and loop.
+    const goal = page.locator("#examples .task", { hasText: "Going through a list" });
+    await goal.locator("textarea").fill("2");
+    await goal.getByRole("button", { name: "Check my prediction" }).click();
+    const program = goal.getByRole("textbox", { name: "Program: Going through a list" });
+    const original = await program.inputValue();
+    const tryChange = async (code, verdict) => {
+      await program.fill(code);
+      await goal.getByRole("button", { name: "Check my change" }).click();
+      await goal.locator('[role="status"]').getByText(verdict, { exact: true }).waitFor();
+    };
+    await tryChange("console.log(8);", "Not yet.");
+    assert.equal(await goal.getByText("One way to do it").count(), 0);
+    await shot("change-rejected");
+    await tryChange(original.replace("let warm = 0", "let warm = 6"), "Right.");
+    await goal.getByText("One way to do it").waitFor();
     const loose = page.locator("#examples .task", { hasText: "Changing a list" });
     await loose.locator("textarea").fill("Dev, Ben, Cleo");
     await loose.getByRole("button", { name: "Check my prediction" }).click();

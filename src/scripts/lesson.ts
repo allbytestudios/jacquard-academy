@@ -1,5 +1,5 @@
 import { course, before, lessons, type Task } from "@jacquard-engine/lessons";
-import { checkChoice, checkPrediction, checkProgram, Device, LessonProgress, runProgram, type ProgramResult, type StepName } from "@engine/index";
+import { checkChange, checkChoice, checkPrediction, checkProgram, Device, LessonProgress, runProgram, type ProgramResult, type StepName, type TaskResult } from "@engine/index";
 import { parts } from "../lib/rich";
 import { showTopics } from "./topics";
 
@@ -45,6 +45,21 @@ function refresh(): void {
 
 const printed = ({ output, error }: ProgramResult): string =>
   [...output, ...(error ? [`${error.line ? `Line ${error.line}: ` : ""}${error.message}`] : [])].join("\n") || "(nothing was printed)";
+
+/** What was checked and, once everything is right, one way to do it. */
+function showChecks(parent: HTMLElement, { passed, problem, checks }: TaskResult, solution: string): void {
+  if (problem) add(parent, "p", "", `${problem.line ? `Line ${problem.line}: ` : ""}${problem.message}`);
+  const list = add(parent, "ul", "checks");
+  for (const { name, passed, given, detail } of checks ?? []) {
+    const row = add(list, "li", "", `${passed ? "✓" : "✗"} `);
+    addRich(row, name);
+    if (detail) add(row, "div", "soft", `${given.length > 0 ? `With ${given.join(", ")}: ` : ""}${detail}`);
+  }
+  if (!passed) return;
+  const details = add(parent, "details");
+  add(details, "summary", "", "One way to do it");
+  add(details, "pre", "", solution);
+}
 
 /** An editor with a Run button. */
 function addEditor(parent: HTMLElement, code: string, label: string): { input: HTMLTextAreaElement; buttons: HTMLElement } {
@@ -109,18 +124,8 @@ function addTask(parent: HTMLElement, task: Task, again?: () => void): void {
     addButton(buttons, "Check", async () => {
       const result = await checkProgram(article, task, input.value);
       finish(result.passed, "Not yet.");
-      if (result.problem) add(answer, "p", "", `${result.problem.line ? `Line ${result.problem.line}: ` : ""}${result.problem.message}`);
-      const list = add(answer, "ul", "checks");
-      for (const { name, passed, given, detail } of result.checks ?? []) {
-        const row = add(list, "li", "", `${passed ? "✓" : "✗"} `);
-        addRich(row, name);
-        if (detail) add(row, "div", "soft", `${given.length > 0 ? `With ${given.join(", ")}: ` : ""}${detail}`);
-      }
-      if (result.passed) {
-        const details = add(answer, "details");
-        add(details, "summary", "", "One way to do it");
-        add(details, "pre", "", task.solution);
-      } else afterMistake();
+      showChecks(answer, result, task.solution);
+      if (!result.passed) afterMistake();
     }, "primary");
     if (task.hints.length > 0) {
       const hints = add(box, "div");
@@ -157,8 +162,19 @@ function addTask(parent: HTMLElement, task: Task, again?: () => void): void {
       add(answer, "pre", "", task.output.join("\n"));
       addRich(add(answer, "p"), task.why);
       if (!passed) afterMistake();
-      add(box, "p", "soft", "Now change the program and run it:");
-      addEditor(box, task.code, `Program: ${task.title}`);
+      const { change } = task;
+      addRich(add(box, "p", change ? "" : "soft"), change?.text ?? "Now change the program and run it:");
+      const { input: program, buttons } = addEditor(box, task.code, `Program: ${task.title}`);
+      if (!change) return;
+      const outcome = add(box, "div");
+      outcome.setAttribute("role", "status");
+      // Practice only: it doesn't count for progress.
+      addButton(buttons, "Check my change", async () => {
+        const result = await checkChange(article, change, program.value);
+        outcome.replaceChildren();
+        add(outcome, "p", result.passed ? "right" : "wrong", result.passed ? "Right." : "Not yet.");
+        showChecks(outcome, result, change.solution);
+      }, "primary");
     }, "primary");
     check.style.marginTop = ".6rem";
     box.append(answer);
