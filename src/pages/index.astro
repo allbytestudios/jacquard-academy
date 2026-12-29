@@ -2,25 +2,21 @@
 import { course, lessons } from "@jacquard-engine/lessons";
 import Page from "../layouts/Page.astro";
 import { groups } from "../lib/groups";
-const ready = course.flatMap(({ topics }) => topics).filter(({ id }) => lessons[id]);
 ---
 <Page title="Jacquard Academy">
   <div class="hero">
     <h1>Jacquard Academy</h1>
     <p class="tagline">Learn to code. Build games you can play.</p>
     <p class="lede">Short lessons teach one idea at a time. At each milestone you put those ideas together in a small game, then play the code you just wrote.</p>
-    <a id="next" class="button primary big" href={`/lessons/${ready[0]?.id.toLowerCase()}/`}>Start with {ready[0]?.title}</a>
-    <p id="count" class="soft">Free, in your browser, with no account</p>
   </div>
   <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
 
-  <section id="curriculum">
-    <h2 class="heading">What you’ll learn</h2>
+  <section id="curriculum" aria-label="Curriculum">
     <div class="cards">
       {course.map(({ id, title, topics }) => (
         <section class="card" data-group={id}>
           <p class="num">{id}</p>
-          <h3>{groups[id]?.title ?? title}</h3>
+          <h2>{groups[id]?.title ?? title}</h2>
           <p class="about">{groups[id]?.about}</p>
           <div class="meter"><progress max={topics.length} value="0" aria-label={`${groups[id]?.title ?? title}: lessons completed`}></progress><span class="done-count">0 of {topics.length} completed</span></div>
           <ul>
@@ -30,32 +26,22 @@ const ready = course.flatMap(({ topics }) => topics).filter(({ id }) => lessons[
           </ul>
         </section>
       ))}
-    </div>
-
-    <h2 class="heading">Games you’ll build</h2>
-    <div class="cards">
-      <section class="card">
+      <section class="card milestone">
         <p class="num">Milestone</p>
-        <h3>Guess the number</h3>
-        <p class="about">The computer picks a number and tells you if you are too low or too high. Uses everything from 1.1 to 1.4.</p>
-        <p class="soft foot">Coming soon</p>
+        <h2>Guess the number</h2>
+        <p class="about">Show that you understood 1.1 to 1.4 by building a game with them. The computer picks a number, you guess, and your code says too low, too high or correct.</p>
+        <p class="proof">Build it, pass its tests, play it.</p>
+        <p class="foot">Coming soon</p>
       </section>
-      <section class="card">
-        <p class="num">Ready to play</p>
-        <h3>Tic-tac-toe</h3>
-        <p class="about">A complete game, laid out function by function. Read how it works, change the code, and play your version.</p>
+      <section class="card milestone">
+        <p class="num">Milestone</p>
+        <h2>Tic-tac-toe</h2>
+        <p class="about">Twelve small functions make a complete game. Each one has its own tests, so you know exactly which parts you have right.</p>
+        <p class="proof">Build it, pass its tests, play it.</p>
         <p class="foot"><a class="button" href="/games/tic-tac-toe/">Open tic-tac-toe</a></p>
       </section>
     </div>
   </section>
-
-  <details id="people">
-    <summary>Someone else uses this device too</summary>
-    <p>Give each person a name to keep their progress apart. A name is not a login: anyone using this device can choose any name, and names stay on this device.</p>
-    <div class="row"><label for="person">Who is learning</label><select id="person"></select><button id="remove" type="button" hidden>Remove this person</button></div>
-    <form id="add" class="row"><label for="name">Add someone</label><input id="name" autocomplete="off" maxlength="40" required /><button>Add</button></form>
-    <label id="keep-row" class="row"><input id="keep" type="checkbox" /> The progress already made here is theirs</label>
-  </details>
 
   <section id="about">
     <h2 class="heading">Is this course for you?</h2>
@@ -71,8 +57,8 @@ const ready = course.flatMap(({ topics }) => topics).filter(({ id }) => lessons[
         </ol>
       </div>
       <div>
-        <h3>Why build games</h3>
-        <p>An idea sticks when you use it for something. Each milestone brings the lessons before it together in a small game with rules you already know. You see right away whether your code works, because you can play it.</p>
+        <h3>Games are the milestones</h3>
+        <p>A milestone is a test you can play. It brings the lessons before it together in a small game with rules you already know. If your code passes its tests and the game works, you have understood those lessons. If not, you can see which one to go back to.</p>
       </div>
       <div>
         <h3>What “completed” means</h3>
@@ -84,7 +70,7 @@ const ready = course.flatMap(({ topics }) => topics).filter(({ id }) => lessons[
       </div>
       <div>
         <h3>For parents</h3>
-        <p>It is free, with no account, ads or tracking. A computer with a keyboard works best. To see how it is going, look at the completed lessons above, or ask to be shown the latest game and how one part of it works.</p>
+        <p>It is free, with no ads or tracking. A computer with a keyboard works best. To see how it is going, look at the progress bars above, or ask to be shown the latest game and how one part of it works.</p>
       </div>
       <div>
         <h3>Why “Jacquard”</h3>
@@ -103,13 +89,11 @@ const ready = course.flatMap(({ topics }) => topics).filter(({ id }) => lessons[
   .hero { text-align: center; padding: clamp(1rem, 4vw, 2.5rem) 0 2.5rem; }
   .hero h1 { font-size: clamp(2.7rem, 10vw, 5.5rem); line-height: 1.02; }
   .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 AllByteCustom, Georgia, serif; margin: .8rem 0 .6rem; }
-  .lede { max-width: 38rem; margin: 0 auto 1.5rem; font-size: 1.15rem; }
-  .big { font-size: 1.2rem; padding: .75rem 1.6rem; }
-  #count { margin: .8rem 0 0; }
+  .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
   .heading { text-align: center; font-size: clamp(1.7rem, 4vw, 2.2rem); margin: 0 0 1.25rem; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; margin-bottom: 3rem; }
   .card { display: flex; flex-direction: column; padding: 1.4rem 1.5rem; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); }
-  .card h3 { font-size: 1.6rem; color: var(--crimson); }
+  .card h2 { font-size: 1.6rem; color: var(--crimson); margin: 0 0 .5rem; }
   .num { color: var(--soft); margin: 0 0 .1rem; }
   .about { margin-bottom: 1rem; }
   .foot { margin: auto 0 0; }
@@ -123,8 +107,10 @@ const ready = course.flatMap(({ topics }) => topics).filter(({ id }) => lessons[
   .status { color: var(--soft); font-size: .92rem; white-space: nowrap; }
   .status[data-status="completed"] { color: var(--ok); font-weight: 700; } .status[data-status="completed"]::before { content: "✓ "; }
   .status[data-status="in progress"] { color: var(--crimson); font-weight: 700; }
-  #people { margin: 0 0 3rem; } #people summary { cursor: pointer; color: var(--soft); } #people > p { margin-top: .75rem; }
-  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .75rem; } .row[hidden] { display: none; }
+  .milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
+  .milestone .num { color: var(--game-ink); font-weight: 700; }
+  .proof { font: 1.15rem AllByteCustom, Georgia, serif; }
+  .milestone .button { background: var(--game-line); border-color: var(--game-line); color: #fff; }
   #about { border-top: 2px solid var(--rule); padding-top: 2.25rem; }
   .intro { max-width: 42rem; margin: 0 auto 2rem; text-align: center; font-size: 1.12rem; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.75rem; }

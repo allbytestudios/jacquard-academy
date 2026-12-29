@@ -51,13 +51,6 @@ const parts = {
     await go("/");
     await page.locator("[data-group]", { hasText: "0 of 5 completed" }).waitFor();
     await shot("home");
-    await page.getByText("Someone else uses this device too").click();
-    await page.getByLabel("Add someone").fill("Player");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await page.getByText("Player: 0 lessons completed").waitFor();
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Remove this person" }).click();
-    await page.getByText("Free, in your browser, with no account").waitFor();
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("home");
     await shot("home-phone");
@@ -92,7 +85,6 @@ const parts = {
     await shot("lesson-phone");
     await go("/");
     await page.locator('.status[data-status="in progress"]').waitFor();
-    await page.getByRole("link", { name: /^Continue with/ }).waitFor();
     // "I know this already" completes the topic, which must show on its card.
     await page.locator("[data-topic] a").first().click();
     await page.getByRole("button", { name: "I know this already" }).click();

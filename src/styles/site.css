@@ -1,11 +1,11 @@
 /* The look of allbyte.studio (its manual.css), cut down to what a lesson site needs. */
 @font-face { font-family: AllByteCustom; src: url("/fonts/ModernGoth.otf") format("opentype"); font-display: block; }
 :root { color-scheme: light; --paper-tex: url("/art/paper-light.jpg"); --paper: #e7dcbd; --veil: rgba(231, 217, 184, .22); --ink: #3a2c1b; --soft: #59492b;
-  --crimson: #8a2b21; --gilt: #9a7736; --rule: rgba(122, 92, 34, .55); --panel: rgba(247, 238, 214, .62); --field: #fbf5e4; --ok: #1f6b3a; --shadow: rgba(58, 44, 27, .28); }
+  --crimson: #8a2b21; --gilt: #9a7736; --rule: rgba(122, 92, 34, .55); --panel: rgba(247, 238, 214, .62); --field: #fbf5e4; --ok: #1f6b3a; --game: #cfe0cf; --game-line: #1f6f5f; --game-ink: #15574a; --shadow: rgba(58, 44, 27, .28); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --paper-tex: url("/art/paper-dark.jpg"); --paper: #1a130b; --veil: rgba(18, 13, 7, .28); --ink: #ecdcbd; --soft: #c9b58c;
-  --crimson: #f0876f; --gilt: #c8a24e; --rule: rgba(200, 162, 78, .42); --panel: rgba(38, 29, 18, .72); --field: #15100a; --ok: #7ed29a; --shadow: rgba(0, 0, 0, .55); } }
+  --crimson: #f0876f; --gilt: #c8a24e; --rule: rgba(200, 162, 78, .42); --panel: rgba(38, 29, 18, .72); --field: #15100a; --ok: #7ed29a; --game: #12302a; --game-line: #2b7f6d; --game-ink: #7fdcc4; --shadow: rgba(0, 0, 0, .55); } }
 :root[data-theme="dark"] { color-scheme: dark; --paper-tex: url("/art/paper-dark.jpg"); --paper: #1a130b; --veil: rgba(18, 13, 7, .28); --ink: #ecdcbd; --soft: #c9b58c;
-  --crimson: #f0876f; --gilt: #c8a24e; --rule: rgba(200, 162, 78, .42); --panel: rgba(38, 29, 18, .72); --field: #15100a; --ok: #7ed29a; --shadow: rgba(0, 0, 0, .55); }
+  --crimson: #f0876f; --gilt: #c8a24e; --rule: rgba(200, 162, 78, .42); --panel: rgba(38, 29, 18, .72); --field: #15100a; --ok: #7ed29a; --game: #12302a; --game-line: #2b7f6d; --game-ink: #7fdcc4; --shadow: rgba(0, 0, 0, .55); }
 
 * { box-sizing: border-box; }
 html { scroll-padding-top: 4.5rem; }
