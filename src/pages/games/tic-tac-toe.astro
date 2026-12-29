@@ -1,0 +1,41 @@
+---
+import engine from "../../engine.json";
+const base = `/engine/${engine.commit}`;
+---
+{/* The studio brings its own styles, so this page doesn't use the site's layout. */}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
+  <meta name="description" content="Build tic-tac-toe one function at a time, in your browser." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href={`${base}/studio.css`} />
+  <title>Tic-tac-toe · Jacquard Academy</title>
+  <style is:inline>
+    body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #0d1628; color: #e6ebf5; font-family: system-ui, sans-serif; }
+    #studio { flex: 1; min-height: 0; }
+    .notice { padding: 1.25rem; }
+  </style>
+</head>
+<body>
+  <div id="studio" data-src={`${base}/studio.js`}>
+    <noscript><p class="notice">The code editor needs JavaScript turned on.</p></noscript>
+  </div>
+  <script>
+    import { Device } from "@engine/device";
+    const box = document.getElementById("studio")!;
+    try {
+      const [{ mountStudio }, device] = await Promise.all([import(/* @vite-ignore */ box.dataset.src!), Device.open()]);
+      mountStudio(box, { gameId: "tic-tac-toe", draftKey: device.person?.id, onExit: () => location.assign("/") });
+    } catch (error) {
+      console.error(error);
+      const note = document.createElement("p");
+      note.className = "notice";
+      note.textContent = "The editor could not load. Check your connection, then reload the page.";
+      box.replaceChildren(note);
+    }
+  </script>
+</body>
+</html>

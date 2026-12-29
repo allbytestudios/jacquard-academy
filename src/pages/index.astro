@@ -1,0 +1,119 @@
+---
+import { course, lessons } from "@jacquard-engine/lessons";
+import Page from "../layouts/Page.astro";
+const topics = course.flatMap((group) => group.topics);
+const ready = topics.filter(({ id }) => lessons[id]);
+const steps = [["explain", "Explain"], ["examples", "Examples"], ["use", "Use it"], ["test", "Final test"]];
+---
+<Page title="Jacquard Academy">
+  <div class="top">
+    <div>
+      <h1>Learn to code, one idea at a time</h1>
+      <p class="soft">Free lessons in JavaScript and TypeScript. Nothing to install, no account, nothing locked.</p>
+    </div>
+    <div class="panel next">
+      <p id="who" class="soft">Your progress</p>
+      <p id="count" class="count">{ready.length} of {topics.length} lessons ready</p>
+      <a id="next" class="button primary" href={`/lessons/${ready[0]?.id.toLowerCase()}/`}>Start with {ready[0]?.title}</a>
+    </div>
+  </div>
+  <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
+
+  <section id="curriculum" aria-label="Curriculum">
+    {course.map((group) => (
+      <section class="group">
+        <h2><span class="num">{group.id}</span> {group.title}</h2>
+        <ol>
+          {group.topics.map(({ id, title }) => {
+            const lesson = lessons[id];
+            return lesson ? (
+              <li class="ready" data-topic={id}>
+                <div class="line"><a href={`/lessons/${id.toLowerCase()}/`}>{title}</a><span class="status">Not started</span></div>
+                <p>{lesson.goal}</p>
+                <ul class="steps" aria-label="Steps">{steps.map(([step, name]) => <li data-step={step}>{name}<span class="sr"></span></li>)}</ul>
+              </li>
+            ) : (
+              <li class="later"><div class="line"><span>{title}</span><span class="status">Not written yet</span></div></li>
+            );
+          })}
+        </ol>
+      </section>
+    ))}
+  </section>
+
+  <section class="group">
+    <h2>Build a game</h2>
+    <ol><li class="ready">
+      <div class="line"><a href="/games/tic-tac-toe/">Tic-tac-toe</a></div>
+      <p>A complete game, laid out function by function. Read it, change it, check it, and play the result.</p>
+    </li></ol>
+  </section>
+
+  <details id="people">
+    <summary>Someone else uses this device too</summary>
+    <p>Give each person a name to keep their progress apart. A name is not a login: anyone using this device can choose any name, and names stay on this device.</p>
+    <div class="row"><label for="person">Who is learning</label><select id="person"></select><button id="remove" type="button" hidden>Remove this person</button></div>
+    <form id="add" class="row"><label for="name">Add someone</label><input id="name" autocomplete="off" maxlength="40" required /><button>Add</button></form>
+    <label id="keep-row" class="row"><input id="keep" type="checkbox" /> The progress already made here is theirs</label>
+  </details>
+
+  <section id="about">
+    <h2>About Jacquard Academy</h2>
+    <p>Jacquard Academy is a small, open set of coding lessons that anyone can start straight away in the browser. It is for people of 13 and up who type comfortably and have already met variables, <code>if</code> and loops.</p>
+    <div class="cols">
+      <div>
+        <h3>The goal</h3>
+        <p>That “completed” means understood. You learn one idea, then meet it again mixed with earlier ones, without being told which one a problem needs. Recognising that is the real test.</p>
+      </div>
+      <div>
+        <h3>The approach</h3>
+        <p>Every topic has four steps: read a short explanation, predict what small programs do before running them, write code of your own, and take a final test. More examples and practice are there when you want them.</p>
+        <p>You go at your own pace. There are no points, badges, streaks or grades, and no AI in the lessons.</p>
+      </div>
+      <div>
+        <h3>How topics are chosen</h3>
+        <p>Each one is checked twice: against college material, mainly MIT’s <a href="https://web.mit.edu/6.102/www/sp25/">Software Construction</a> course and the AP Computer Science exam, and by me, a professional programmer, so that it reflects how software is really written.</p>
+      </div>
+      <div>
+        <h3>Why “Jacquard”</h3>
+        <p>In 1804 Joseph Marie Jacquard completed a loom attachment that read its pattern from punched cards. Change the cards, and the same loom weaves something else: the instructions had become separate from the machine. That is the idea behind every program.</p>
+        <p>In 1843 Ada Lovelace wrote that Babbage’s Analytical Engine “weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves.”</p>
+      </div>
+    </div>
+    <h3>Who made it, and what you may reuse</h3>
+    <p>I’m AllByte, a solo developer. I built the curriculum and Jacquard Engine, the open-source game engine and code editor underneath it, together with Ada, an AI assistant based on Claude. I decide what is taught, and approve every topic.</p>
+    <p>The code of this site and of <a href="https://github.com/allbytestudios/jacquard-engine">Jacquard Engine</a> is under the <a href="https://github.com/allbytestudios/jacquard-engine/blob/main/LICENSE">MIT License</a>. The lesson texts are under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: use and change them, give credit, and share your version the same way. Any text adapted from someone else is listed with its source in its lesson folder.</p>
+    <p class="soft small">Jacquard Academy is independent. It is not affiliated with or endorsed by MIT or the College Board. AP is a trademark of the College Board.</p>
+  </section>
+</Page>
+<script src="../scripts/home.ts"></script>
+<style>
+  .top { display: grid; grid-template-columns: 1fr auto; gap: 1.5rem 2.5rem; align-items: center; margin-bottom: 2rem; }
+  .top p { margin: .5rem 0 0; }
+  .next { min-width: 17rem; } .next p { margin: 0; } .count { font: 1.25rem AllByteCustom, Georgia, serif; margin: .1rem 0 .8rem !important; }
+  .group { margin-bottom: 2.2rem; }
+  .group h2 { border-bottom: 1px solid var(--rule); padding-bottom: .4rem; margin: 0; }
+  .num { color: var(--soft); margin-right: .35rem; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  ol > li { padding: .55rem 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); }
+  ol > .ready { padding: .9rem 1rem; margin: .6rem 0; border: 1px solid var(--gilt); background: var(--panel); border-radius: 2px; }
+  .line { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+  .ready .line a { font: 1.25rem AllByteCustom, Georgia, serif; }
+  .ready p { margin: .25rem 0 .6rem; }
+  .ready p:last-child { margin-bottom: 0; }
+  .status { color: var(--soft); font-size: .92rem; white-space: nowrap; }
+  .status[data-status="completed"] { color: var(--ok); font-weight: 700; }
+  .status[data-status="in progress"] { color: var(--crimson); font-weight: 700; }
+  .later { color: var(--soft); }
+  .steps { display: flex; flex-wrap: wrap; gap: .3rem 1.3rem; list-style: none; margin: 0; padding: 0; font-size: .95rem; }
+  .steps li::before { content: "○"; margin-right: .4rem; color: var(--gilt); }
+  .steps li.done::before { content: "●"; color: var(--ok); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #people { margin: 0 0 3rem; } #people summary { cursor: pointer; color: var(--soft); } #people > p { margin-top: .75rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .75rem; }
+  .row[hidden] { display: none; }
+  #about { border-top: 2px solid var(--rule); padding-top: 2rem; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.5rem; margin: 1.75rem 0 1rem; }
+  .small { font-size: .95rem; }
+  @media (max-width: 46rem) { .top { grid-template-columns: 1fr; } }
+</style>

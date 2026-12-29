@@ -1,0 +1,57 @@
+---
+import "../styles/site.css";
+import engine from "../engine.json";
+interface Props { title: string; description?: string }
+const { title, description = "Free, open coding lessons in JavaScript and TypeScript. Learn at your own pace, right in the browser." } = Astro.props;
+const commit = process.env.SITE_COMMIT ?? "local";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="site-commit" content={commit} />
+    <meta name="engine-commit" content={engine.commit} />
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/ModernGoth.otf" as="font" type="font/otf" crossorigin />
+    <title>{title === "Jacquard Academy" ? title : `${title} · Jacquard Academy`}</title>
+    <script is:inline>
+      // Before the first paint, so that a chosen theme doesn't flash.
+      try { const saved = localStorage.getItem("academy:theme"); if (saved) document.documentElement.dataset.theme = saved; } catch {}
+    </script>
+  </head>
+  <body>
+        <a class="skip" href="#main">Skip to the content</a>
+        <header class="nav"><div class="nav-in">
+          <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />Jacquard Academy</a>
+          <nav aria-label="Main">
+            <a href="/#curriculum">Curriculum</a>
+            <a href="/#about">About</a>
+            <button class="theme" type="button" aria-label="Switch between light and dark">☾</button>
+          </nav>
+        </div></header>
+        <main id="main"><slot /></main>
+        <footer><div class="wrap">
+          <div class="fnav">
+            <a href="/#curriculum">Curriculum</a><a href="/#about">About</a><a href="/privacy/">Privacy</a>
+            <a href="https://github.com/allbytestudios/jacquard-engine">Source code</a><a href="https://allbyte.studio/">AllByte Studios</a>
+          </div>
+          <p><a href="mailto:allbytestudios@gmail.com">allbytestudios@gmail.com</a></p>
+          <p class="cr">© 2026 AllByte Studios · Code: MIT · Lesson texts: CC BY-SA 4.0</p>
+          <p class="build">site {commit.slice(0, 7)} · engine {engine.commit.slice(0, 7)}</p>
+        </div></footer>
+        <script>
+          const root = document.documentElement;
+          const button = document.querySelector<HTMLButtonElement>(".theme")!;
+          const dark = () => (root.dataset.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+          const show = () => (button.textContent = dark() ? "☀" : "☾");
+          button.addEventListener("click", () => {
+            root.dataset.theme = dark() ? "light" : "dark";
+            try { localStorage.setItem("academy:theme", root.dataset.theme); } catch { /* It still applies to this page. */ }
+            show();
+          });
+          show();
+        </script>
+  </body>
+</html>

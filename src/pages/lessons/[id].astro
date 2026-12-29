@@ -1,0 +1,71 @@
+---
+import { course, lessons, type Lesson } from "@jacquard-engine/lessons";
+import Page from "../../layouts/Page.astro";
+import { parts } from "../../lib/rich";
+export function getStaticPaths() {
+  return Object.values(lessons).map((lesson) => ({ params: { id: lesson.id.toLowerCase() }, props: { lesson } }));
+}
+const { lesson } = Astro.props as { lesson: Lesson };
+const group = course.find(({ topics }) => topics.some(({ id }) => id === lesson.id));
+---
+<Page title={lesson.title} description={lesson.goal}>
+  <article data-lesson={lesson.id}>
+    <p class="soft crumb"><a href="/#curriculum">Curriculum</a> / {group?.id} {group?.title}</p>
+    <h1>{lesson.title}</h1>
+    <p class="goal">{lesson.goal}</p>
+    <div class="bar">
+      <nav class="steps" aria-label="Steps of this lesson">
+        <a href="#explain" data-step="explain">Explain</a><a href="#examples" data-step="examples">Examples</a>
+        <a href="#use" data-step="use">Use it</a><a href="#test" data-step="test">Final test</a>
+      </nav>
+      <span id="status" class="soft" role="status"></span>
+    </div>
+    <noscript><p class="panel">Running code and saving progress need JavaScript turned on. You can still read the explanation.</p></noscript>
+    <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
+
+    <section id="explain">
+      <h2>1. Explain</h2>
+      {lesson.explain.map((block) =>
+        block.kind === "text" ? <p>{parts(block.text).map(({ kind, text }) => kind === "code" ? <code>{text}</code> : kind === "strong" ? <strong>{text}</strong> : text)}</p>
+        : block.kind === "code" ? <div data-code><pre>{block.code}</pre></div>
+        : <figure class="list"><figcaption><code>{block.name}</code></figcaption><ol start="0">{block.items.map((item, i) => <li><code>{JSON.stringify(item)}</code><span>{i}</span></li>)}</ol></figure>
+      )}
+      <button id="read" class="primary" type="button">I have read this</button>
+    </section>
+    <section id="examples"><h2>2. Examples</h2><p class="soft">Say what each program prints before you run it. A wrong guess is useful too.</p><div class="tasks"></div></section>
+    <section id="use"><h2>3. Use it</h2><div class="tasks"></div></section>
+    <section id="test"><h2>4. Final test</h2><p class="soft">These may need this topic, an earlier one, or both. Working out which is part of the problem.</p><div class="tasks"></div></section>
+    <section id="more">
+      <details><summary>More examples, practice and reading</summary>
+        <div class="tasks"></div>
+        <ul>{lesson.more.links.map(({ title, url }) => <li><a href={url}>{title}</a></li>)}</ul>
+      </details>
+      <p><button id="known" type="button">I know this already</button></p>
+      <p class="soft credit">The text of this lesson is by the Jacquard Engine contributors, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+    </section>
+  </article>
+</Page>
+<script src="../../scripts/lesson.ts"></script>
+<style is:global>
+  article { max-width: 46rem; margin: 0 auto; }
+  article > section { margin-top: 3rem; }
+  .crumb { margin: 0 0 .4rem; } .goal { font-size: 1.15rem; margin: .5rem 0 1.25rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; border-block: 1px solid var(--rule); padding: .6rem 0; }
+  .steps { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+  .steps a::before { content: "○ "; color: var(--gilt); } .steps a.done::before { content: "● "; color: var(--ok); }
+  article pre { margin: 0 0 .75rem; padding: .8rem 1rem; overflow-x: auto; background: var(--field); border: 1px solid var(--rule); line-height: 1.5; }
+  .editor { margin: 0 0 1.25rem; }
+  .editor textarea { display: block; width: 100%; padding: .8rem 1rem; color: inherit; background: var(--field); border: 1px solid var(--rule); border-radius: 2px; line-height: 1.5; resize: vertical; white-space: pre; overflow-x: auto; }
+  .buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin: .6rem 0; }
+  .out { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .task { background: var(--panel); border: 1px solid var(--rule); padding: 1.1rem clamp(.9rem, 3vw, 1.4rem); margin: 0 0 1.25rem; border-radius: 2px; }
+  .task > :last-child { margin-bottom: 0; }
+  .right, .wrong { font-weight: 700; margin: .75rem 0 .5rem; } .right { color: var(--ok); } .wrong { color: var(--crimson); }
+  .checks, .reasons { margin: 0 0 1rem; padding: 0; list-style: none; } .checks li, .reasons li { margin-bottom: .4rem; }
+  .option { display: block; width: 100%; text-align: left; margin-bottom: .5rem; white-space: pre-wrap; }
+  .option.picked { outline: 2px solid var(--gilt); }
+  .list { margin: 0 0 1.25rem; } .list ol { display: flex; flex-wrap: wrap; gap: .3rem; list-style: none; padding: 0; margin: .4rem 0 0; }
+  .list li { text-align: center; } .list li code { display: block; padding: .5rem .9rem; border: 1px solid var(--gilt); background: var(--field); } .list li span { font-size: .9rem; color: var(--soft); }
+  article details summary { cursor: pointer; } .task details { margin: .75rem 0; } .task details p { margin: .5rem 0; }
+  #more > details > .tasks { margin-top: 1rem; } .credit { font-size: .95rem; }
+</style>

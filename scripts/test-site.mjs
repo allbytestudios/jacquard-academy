@@ -1,0 +1,124 @@
+// Tries the built site in Microsoft Edge, under the same content security policy as the live one.
+// Usage: npm test (after npm run build). Screenshots go to the folder in SHOTS, if set.
+import assert from "node:assert/strict";
+import { readFile, readdir, stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, join } from "node:path";
+import { chromium } from "playwright-core";
+
+const policy = /"content-security-policy"\] = \{ value: "([^"]+)"/.exec(await readFile("infra/site.yaml", "utf8"))[1];
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".otf": "font/otf", ".json": "application/json", ".txt": "text/plain" };
+const server = createServer(async (request, response) => {
+  const path = new URL(request.url, "http://x").pathname;
+  const file = join("dist", path.endsWith("/") ? `${path}index.html` : path);
+  const found = await stat(file).then((s) => s.isFile(), () => false);
+  response.writeHead(found ? 200 : 404, { "content-type": found ? TYPES[extname(file)] ?? "application/octet-stream" : "text/html", "content-security-policy": policy });
+  response.end(await readFile(found ? file : "dist/404.html"));
+});
+await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({ channel: "msedge" });
+const { SHOTS } = process.env;
+
+async function open(options = {}) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 850 }, colorScheme: "light", ...options })).newPage();
+  page.setDefaultTimeout(10_000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  page.on("request", (request) => {
+    if (!request.url().startsWith(base) && !/^(data|blob|about):/.test(request.url())) errors.push(`Outside request: ${request.url()}`);
+  });
+  const shot = (name, fullPage = true) => SHOTS && page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage });
+  const go = (path) => page.goto(base + path, { waitUntil: "networkidle" });
+  const fits = async (where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} is wider than the screen`);
+  return { page, errors, shot, go, fits };
+}
+
+const parts = {
+  async "every link inside the site works"() {
+    const files = (await readdir("dist", { recursive: true })).filter((file) => file.endsWith(".html"));
+    for (const file of files) {
+      const html = await readFile(join("dist", file), "utf8");
+      for (const [, url] of html.matchAll(/(?:href|src)="(\/[^"#]*)/g)) {
+        assert.equal((await fetch(base + url)).status, 200, `${file} links to ${url}`);
+      }
+    }
+    assert.equal((await fetch(`${base}/nope/`)).status, 404);
+  },
+  async "home shows the curriculum and progress"() {
+    const { page, errors, shot, go, fits } = await open();
+    await go("/");
+    await page.getByText(/^0 of \d+ lessons? completed$/).waitFor();
+    await shot("home");
+    await page.getByText("Someone else uses this device too").click();
+    await page.getByLabel("Add someone").fill("Player");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByText("Player’s progress").waitFor();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Remove this person" }).click();
+    await page.getByText("Your progress", { exact: true }).waitFor();
+    await page.setViewportSize({ width: 375, height: 800 });
+    await fits("home");
+    await shot("home-phone");
+    assert.deepEqual(errors, []);
+  },
+  async "a lesson runs code and remembers progress"() {
+    const { page, errors, shot, go, fits } = await open();
+    await go("/");
+    await page.locator("[data-topic] a").first().click();
+    const editor = page.locator("#explain .editor").first();
+    await editor.locator("textarea").fill('console.log("hello", 1 + 1);\nconsole.log(typeof document, typeof localStorage);');
+    await editor.getByRole("button", { name: "Run" }).click();
+    await editor.getByText("hello 2").waitFor();
+    assert.match(await editor.locator(".out").textContent(), /undefined undefined/, "learner code must not reach the page");
+    await editor.locator("textarea").fill("while (true) {}");
+    await editor.getByRole("button", { name: "Run" }).click();
+    await editor.locator(".out", { hasNotText: "hello 2" }).waitFor();
+    await page.getByRole("button", { name: "I have read this" }).click();
+    await page.locator("#status", { hasText: "In progress" }).waitFor();
+    const example = page.locator("#examples .task").first();
+    assert.equal(await example.getByRole("button", { name: "Run" }).count(), 0, "predict before running");
+    await example.locator("textarea").fill("no idea");
+    await example.getByRole("button", { name: "Check my prediction" }).click();
+    await example.getByText("Not quite.").waitFor();
+    await example.getByRole("button", { name: "Run" }).waitFor();
+    const task = page.locator("#use .task").first();
+    await task.getByRole("button", { name: "Check" }).click();
+    await task.getByText("Not yet.").waitFor();
+    await shot("lesson");
+    await page.setViewportSize({ width: 375, height: 800 });
+    await fits("lesson");
+    await shot("lesson-phone");
+    await go("/");
+    await page.locator('.status[data-status="in progress"]').waitFor();
+    await page.getByRole("link", { name: /^Continue with/ }).waitFor();
+    assert.equal(await page.locator("[data-topic] .steps .done").count(), 1);
+    assert.deepEqual(errors, []);
+  },
+  async "tic-tac-toe opens in the studio"() {
+    const { page, errors, shot, go } = await open();
+    await go("/games/tic-tac-toe/");
+    await page.locator("#studio .cm-editor").first().waitFor();
+    await page.locator("#studio iframe").first().waitFor({ state: "attached" });
+    await page.waitForTimeout(800);
+    await shot("studio", false);
+    assert.deepEqual(errors, []);
+  },
+  async "dark, privacy and not found"() {
+    const { page, shot, go } = await open({ colorScheme: "dark" });
+    await go("/");
+    await shot("home-dark", false);
+    await go("/privacy/");
+    await page.getByRole("heading", { name: "Privacy" }).waitFor();
+    await go("/nope/");
+    await page.getByRole("heading", { name: "There is no page here" }).waitFor();
+  },
+};
+
+const results = await Promise.all(Object.entries(parts).map(async ([name, run]) => {
+  try { await run(); console.log(`ok    ${name}`); return true; } catch (error) { console.log(`FAIL  ${name}\n${error.stack}`); return false; }
+}));
+await browser.close();
+server.close();
+process.exitCode = results.every(Boolean) ? 0 : 1;

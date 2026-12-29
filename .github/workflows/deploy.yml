@@ -1,0 +1,66 @@
+name: Build and deploy
+
+# Started by hand until the engine commit with the lessons is public. Then add: push: { branches: [main] }
+on:
+  workflow_dispatch:
+  pull_request:
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs code from npm and the engine, so it gets no access to AWS.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run engine -- --test
+      - run: npm run build
+        env: { SITE_COMMIT: "${{ github.sha }}" }
+      - run: npm test
+        env: { SHOTS: "${{ runner.temp }}/shots" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: "${{ runner.temp }}/shots", if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: dist, include-hidden-files: true }
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, id-token: write }
+    env:
+      BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+      DISTRIBUTION: ${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: dist }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: "${{ secrets.AWS_DEPLOY_ROLE_ARN }}", aws-region: us-east-1 }
+      - name: Files that never change, first
+        run: |
+          for dir in _astro engine; do
+            aws s3 cp "dist/$dir" "s3://$BUCKET/$dir" --recursive --only-show-errors --cache-control "public, max-age=31536000, immutable"
+          done
+      - name: Then the pages
+        run: aws s3 cp dist "s3://$BUCKET" --recursive --only-show-errors --exclude "_astro/*" --exclude "engine/*" --cache-control "public, max-age=0, must-revalidate"
+      - name: Show the new version
+        run: |
+          id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION" --id "$id"
+      - name: Remove files that are no longer used
+        run: aws s3 sync dist "s3://$BUCKET" --delete --size-only --only-show-errors
+      - name: Check the live site
+        run: ENGINE_COMMIT=$(cat ENGINE_COMMIT) node scripts/verify-live.mjs
+        env: { SITE_URL: "${{ vars.SITE_URL }}", SITE_COMMIT: "${{ github.sha }}" }
