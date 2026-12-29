@@ -38,7 +38,16 @@ npm(`${preview ? "install --prefer-offline" : "ci"} --no-audit --no-fund`);
 if (process.argv.includes("--test")) {
   npm("run typecheck");
   npm("test");
-  npm("run e2e");
+  npm("run build");
+  npm("run build:studio");
+  // The browser checks run one at a time, each in a new browser. GitHub's machines draw games without a graphics card,
+  // and several at once are too slow there.
+  const parts = /const parts = \[([^\]]+)\]/.exec(readFileSync(`${dir}/scripts/e2e.mjs`, "utf8"))?.[1].split(",").map((name) => name.trim()).filter(Boolean);
+  if (!parts?.length) throw new Error("Can't find the names of the engine's browser checks");
+  const failed = parts.filter((name) => {
+    try { execFileSync("node", ["scripts/e2e.mjs", name], { cwd: dir, stdio: "inherit", timeout: 180_000 }); return false; } catch { return true; }
+  });
+  if (failed.length > 0) throw new Error(`Failed browser checks of the engine: ${failed.join(", ")}`);
 }
 npm("run build:studio");
 
