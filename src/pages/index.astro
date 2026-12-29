@@ -1,6 +1,7 @@
 ---
-import { course, lessons } from "@jacquard-engine/lessons";
+import { course } from "@jacquard-engine/lessons";
 import Page from "../layouts/Page.astro";
+import engine from "../engine.json";
 import { chapterPath } from "../lib/chapters";
 ---
 <Page title="Jacquard Academy">
@@ -11,23 +12,26 @@ import { chapterPath } from "../lib/chapters";
   </div>
   <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
 
+  {engine.commit === "preview" && <p class="unlock"><button id="unlock" type="button">Draft only: unlock everything</button></p>}
   <section id="curriculum" aria-label="Curriculum">
-    <div class="cards">
-      {course.map(({ id, title, topics, milestone }) => {
-        const first = topics.find((topic) => lessons[topic.id]);
-        return (
-          <>
-            <a class="card" data-chapter={id} href={first ? `/lessons/${first.id.toLowerCase()}/` : chapterPath(id)}>
-              <span class="num">Chapter {id}</span>
+    {course.map((chapter, i) => (
+      <div class:list={["chapter", { locked: i > 0 }]} data-chapter={chapter.id}>
+        <div class="lessons">
+          {chapter.parts.map(({ title }) => (
+            <a class="card" href={i > 0 ? undefined : chapterPath(chapter.id)}>
+              <span class="num">Chapter {chapter.id}</span>
               <h2>{title}</h2>
               <span class="meter"><progress max="100" value="0" aria-label="Covered so far"></progress><span class="percent">0%</span></span>
             </a>
-            <div class="card milestone" data-milestone={milestone.id}><span class="num">Milestone</span><h2>{milestone.title}</h2>{!milestone.ready && <span class="foot">Coming soon</span>}</div>
-          </>
-        );
-      })}
-    </div>
-    <p class="extra">Want to see where this leads? <a href="/games/tic-tac-toe/">Play and change tic-tac-toe</a>, a milestone from a later chapter.</p>
+          ))}
+        </div>
+        <div class="card milestone" data-milestone={chapter.milestone.id}>
+          <span class="num">Milestone</span><h2>{chapter.milestone.title}</h2>
+          {!chapter.milestone.ready && <span class="foot">Coming soon</span>}
+        </div>
+        <p class="lock">🔒 Complete <strong>{course[0]!.milestone.title}</strong> to continue</p>
+      </div>
+    ))}
   </section>
 </Page>
 <script src="../scripts/home.ts"></script>
@@ -36,19 +40,24 @@ import { chapterPath } from "../lib/chapters";
   .hero h1 { font-size: clamp(2.7rem, 10vw, 5.5rem); line-height: 1.02; }
   .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 AllByteCustom, Georgia, serif; margin: .8rem 0 .6rem; }
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
-  .extra { text-align: center; margin: 0 0 1rem; }
-  .card { display: flex; flex-direction: column; min-height: 9.5rem; padding: 1.3rem 1.5rem; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); transition: transform .15s, box-shadow .15s; }
-  a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--shadow); }
+  .unlock { text-align: center; font-size: .9rem; }
+  #curriculum { max-width: 46rem; margin: 0 auto 2rem; }
+  .chapter { display: grid; gap: .8rem; margin-bottom: 2.2rem; }
+  .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; }
+  .lock { display: none; order: -1; margin: 0; text-align: center; font-size: 1.1rem; }
+  .card.milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
+  .milestone .num { color: var(--game-ink); font-weight: 700; }
+  .locked .lock { display: block; } .locked ~ .locked .lock { display: none; }
+  .locked .card, .locked .card.milestone { min-height: 0; background: none; border-style: dashed; box-shadow: none; } .locked .card :is(h2, .num) { color: var(--soft); }
+  .locked :is(.meter, .foot) { display: none; }
+  .card { display: flex; flex-direction: column; min-height: 8.5rem; padding: 1.3rem 1.5rem; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); transition: transform .15s, box-shadow .15s; }
+  .card[href]:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--shadow); }
   .card h2 { font-size: 1.8rem; color: var(--crimson); margin: 0; }
   .num, .foot { color: var(--soft); }
   .meter, .foot { margin-top: auto; }
   .meter { display: flex; align-items: center; gap: .9rem; white-space: nowrap; }
   progress { appearance: none; flex: 1; min-width: 0; height: .7rem; border: 1px solid var(--gilt); background: var(--field); }
   progress::-webkit-progress-bar { background: var(--field); } progress::-webkit-progress-value { background: var(--ok); } progress::-moz-progress-bar { background: var(--ok); }
-  .card:global(.locked) { background: none; border-style: dashed; box-shadow: none; } .card:global(.locked) h2 { color: var(--soft); }
   .card :global(.done) { margin-top: auto; color: var(--ok); font-weight: 700; }
-  .milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
-  .milestone .num { color: var(--game-ink); font-weight: 700; }
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } a.card:hover { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card[href]:hover { transform: none; } }
 </style>
