@@ -1,7 +1,7 @@
 ---
 import { course, lessons } from "@jacquard-engine/lessons";
 import Page from "../layouts/Page.astro";
-import { groupPath, groups } from "../lib/groups";
+import { chapterPath } from "../lib/chapters";
 ---
 <Page title="Jacquard Academy">
   <div class="hero">
@@ -13,19 +13,21 @@ import { groupPath, groups } from "../lib/groups";
 
   <section id="curriculum" aria-label="Curriculum">
     <div class="cards">
-      {course.map(({ id, title, topics }) => {
+      {course.map(({ id, title, topics, milestone }) => {
         const first = topics.find((topic) => lessons[topic.id]);
         return (
-          <a class="card" data-group={id} href={first ? `/lessons/${first.id.toLowerCase()}/` : groupPath(id)}>
-            <span class="num">{id}</span>
-            <h2>{groups[id]?.title ?? title}</h2>
-            <span class="meter"><progress max="100" value="0" aria-label="Covered so far"></progress><span class="percent">0%</span></span>
-          </a>
+          <>
+            <a class="card" data-chapter={id} href={first ? `/lessons/${first.id.toLowerCase()}/` : chapterPath(id)}>
+              <span class="num">Chapter {id}</span>
+              <h2>{title}</h2>
+              <span class="meter"><progress max="100" value="0" aria-label="Covered so far"></progress><span class="percent">0%</span></span>
+            </a>
+            <div class="card milestone" data-milestone={milestone.id}><span class="num">Milestone</span><h2>{milestone.title}</h2>{!milestone.ready && <span class="foot">Coming soon</span>}</div>
+          </>
         );
       })}
-      <div class="card milestone" data-milestone="guess-the-number"><span class="num">Milestone</span><h2>Guess the number</h2><span class="foot">Coming soon</span></div>
-      <a class="card milestone" data-milestone="tic-tac-toe" href="/games/tic-tac-toe/"><span class="num">Milestone</span><h2>Tic-tac-toe</h2></a>
     </div>
+    <p class="extra">Want to see where this leads? <a href="/games/tic-tac-toe/">Play and change tic-tac-toe</a>, a milestone from a later chapter.</p>
   </section>
 </Page>
 <script src="../scripts/home.ts"></script>
@@ -34,7 +36,8 @@ import { groupPath, groups } from "../lib/groups";
   .hero h1 { font-size: clamp(2.7rem, 10vw, 5.5rem); line-height: 1.02; }
   .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 AllByteCustom, Georgia, serif; margin: .8rem 0 .6rem; }
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; margin-bottom: 3rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+  .extra { text-align: center; margin: 0 0 1rem; }
   .card { display: flex; flex-direction: column; min-height: 9.5rem; padding: 1.3rem 1.5rem; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); transition: transform .15s, box-shadow .15s; }
   a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--shadow); }
   .card h2 { font-size: 1.8rem; color: var(--crimson); margin: 0; }

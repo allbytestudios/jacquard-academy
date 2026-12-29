@@ -1,0 +1,24 @@
+---
+/** What a chapter teaches, and what is in it, with the status of each topic. */
+import { lessons, type Chapter } from "@jacquard-engine/lessons";
+import { about } from "../lib/chapters";
+interface Props { chapter: Chapter }
+const { chapter } = Astro.props;
+---
+<p class="about">{about[chapter.id]}</p>
+<ul class="topics">
+  {chapter.topics.map(({ id, title, number }) => lessons[id]
+    ? <li data-topic={id}><a href={`/lessons/${id.toLowerCase()}/`}>{number} {title}</a><span class="status">Not started</span></li>
+    : <li class="later"><span>{number} {title}</span><span class="status">Coming soon</span></li>)}
+  <li class="game"><span>{chapter.milestone.number} {chapter.milestone.title}</span><span class="status">Milestone{!chapter.milestone.ready && ", coming soon"}</span></li>
+</ul>
+<style>
+  .about { margin: 0 0 .75rem; }
+  .topics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0 2rem; }
+  li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .35rem 0; border-top: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); }
+  .game { color: var(--game-ink); font-weight: 700; }
+  li a { font-weight: 700; }
+  .later, .status { color: var(--soft); } .status { font-size: .92rem; white-space: nowrap; }
+  .status[data-status="completed"] { color: var(--ok); font-weight: 700; } .status[data-status="completed"]::before { content: "✓ "; }
+  .status[data-status="in progress"] { color: var(--crimson); font-weight: 700; }
+</style>
