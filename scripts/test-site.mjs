@@ -62,8 +62,12 @@ const parts = {
     const { page, errors, shot, go, fits } = await open();
     const task = (title) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 3 }) }).last();
     const says = (box, text) => box.getByText(text).first().waitFor();
-    const run = () => page.getByRole("toolbar").getByRole("button", { name: "Run", exact: true }).click();
+    const runButton = page.getByRole("toolbar").getByRole("button", { name: "Run", exact: true });
+    const run = () => runButton.click();
+    // While one program runs, the notebook doesn't start another.
+    const idle = async () => { while (await runButton.isDisabled()) await page.waitForTimeout(50); };
     const write = async (box, code) => {
+      await idle();
       await box.locator(".cm-content").last().click();
       await page.keyboard.press("ControlOrMeta+A");
       await page.keyboard.insertText(code);
