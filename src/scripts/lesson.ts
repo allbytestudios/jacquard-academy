@@ -146,8 +146,13 @@ function addTask(parent: HTMLElement, task: Task, again?: () => void): void {
       if (input.value.trim() === "") return input.focus();
       check.dataset.used = "";
       input.readOnly = true;
-      const { passed } = checkPrediction(task, input.value);
+      const { passed, written = input.value.trim() } = checkPrediction(task, input.value);
+      // Quotes, commas and brackets don't count, but the learner sees where they belong.
+      const tidied = written !== input.value.trim();
+      input.value = written;
+      input.rows = Math.max(3, written.split("\n").length);
       finish(passed, "Not quite.");
+      if (tidied) add(answer, "p", "soft", "Your answer is now written the way JavaScript prints it.");
       add(answer, "p", "", "It prints:");
       add(answer, "pre", "", task.output.join("\n"));
       addRich(add(answer, "p"), task.why);

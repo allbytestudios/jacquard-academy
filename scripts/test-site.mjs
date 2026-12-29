@@ -76,6 +76,12 @@ const parts = {
     await example.getByRole("button", { name: "Check my prediction" }).click();
     await example.getByText("Not quite.").waitFor();
     await example.getByRole("button", { name: "Run" }).waitFor();
+    const loose = page.locator("#examples .task", { hasText: "Changing a list" });
+    await loose.locator("textarea").fill("Dev, Ben, Cleo");
+    await loose.getByRole("button", { name: "Check my prediction" }).click();
+    await loose.getByText("Right.").waitFor();
+    assert.equal(await loose.locator("textarea").first().inputValue(), '["Dev", "Ben", "Cleo"]');
+    await loose.getByText("written the way JavaScript prints it").waitFor();
     const task = page.locator("#use .task").first();
     await task.getByRole("button", { name: "Check" }).click();
     await task.getByText("Not yet.").waitFor();
