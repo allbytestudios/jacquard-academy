@@ -19,7 +19,7 @@ import { groupPath, groups } from "../lib/groups";
           <a class="card" data-group={id} href={first ? `/lessons/${first.id.toLowerCase()}/` : groupPath(id)}>
             <span class="num">{id}</span>
             <h2>{groups[id]?.title ?? title}</h2>
-            <span class="meter"><progress max={topics.length} value="0" aria-label="Lessons completed"></progress><span class="done-count">0 of {topics.length}</span></span>
+            <span class="meter"><progress max="100" value="0" aria-label="Covered so far"></progress><span class="percent">0%</span></span>
           </a>
         );
       })}

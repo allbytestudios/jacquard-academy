@@ -7,7 +7,7 @@ export function showTopics(progress: LessonProgress): void {
   for (const row of document.querySelectorAll<HTMLElement>("[data-topic]")) {
     const status = progress.status(row.dataset.topic!);
     const label = row.querySelector<HTMLElement>(".status")!;
-    label.textContent = LABELS[status];
+    label.textContent = status === "in progress" ? `${progress.percent(row.dataset.topic!)}%` : LABELS[status];
     label.dataset.status = status;
   }
 }

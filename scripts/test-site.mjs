@@ -50,7 +50,7 @@ const parts = {
   async "home shows the curriculum and progress"() {
     const { page, errors, shot, go, fits } = await open();
     await go("/");
-    await page.locator("[data-group]", { hasText: "0 of 5" }).waitFor();
+    await page.locator('[data-group="1.1"] .percent', { hasText: "0%" }).waitFor();
     await shot("home");
     await page.setViewportSize({ width: 375, height: 800 });
     assert.equal(await page.locator(".locked").count(), 0, "a milestone that can't be played yet must not lock anything");
@@ -119,12 +119,15 @@ const parts = {
       await says(box, "Right.");
     }
     await page.getByText("Lists is completed.").waitFor();
+    const [folder] = /\d+%/.exec(await page.locator(".jq-folder").textContent());
+    assert.notEqual(folder, "0%");
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("lesson");
     await shot("lesson-phone", false);
     await go("/");
-    await page.locator("[data-group]", { hasText: "1 of 5" }).waitFor();
-    assert.equal(await page.locator('[data-group="1.1"] progress').evaluate((bar) => bar.value), 1);
+    // The card and the notebook's folder must show the same number.
+    await page.locator('[data-group="1.1"] .percent', { hasText: folder }).waitFor();
+    assert.equal(await page.locator('[data-group="1.1"] progress').evaluate((bar) => `${bar.value}%`), folder);
     await shot("home-progress", false);
     // Nothing left to do in the group, so its card opens the overview.
     await page.locator('[data-group="1.1"]').click();

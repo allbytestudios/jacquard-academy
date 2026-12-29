@@ -5,11 +5,11 @@ import { groupPath } from "../lib/groups";
 
 const device = await Device.open();
 const progress = await LessonProgress.open(device.progress());
-for (const { id, topics } of course) {
+for (const { id } of course) {
   const card = document.querySelector<HTMLAnchorElement>(`[data-group="${id}"]`)!;
-  const done = topics.filter((topic) => progress.status(topic.id) === "completed").length;
-  card.querySelector("progress")!.value = done;
-  card.querySelector(".done-count")!.textContent = `${done} of ${topics.length}`;
+  const percent = progress.groupPercent(id);
+  card.querySelector("progress")!.value = percent;
+  card.querySelector(".percent")!.textContent = `${percent}%`;
   // A locked card keeps its title, says what opens it, and leads to the list of what is in it.
   const milestone = progress.lockedBy(id);
   if (milestone) {
