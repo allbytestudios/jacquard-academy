@@ -59,7 +59,7 @@ const parts = {
   },
   async "a lesson runs code and remembers progress"() {
     const { page, errors, shot, go, fits } = await open();
-    const task = (title) => page.locator("section", { has: page.getByRole("heading", { name: title, exact: true, level: 3 }) }).last();
+    const task = (title) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 3 }) }).last();
     const says = (box, text) => box.getByText(text).first().waitFor();
     const run = () => page.getByRole("toolbar").getByRole("button", { name: "Run", exact: true }).click();
     const write = async (box, code) => {
@@ -90,6 +90,7 @@ const parts = {
     await write(total, "const prices = [4, 10, 6];\nlet total = 0;\nfor (const price of prices) total = total + price;\nconsole.log(total);");
     await page.keyboard.press("Shift+Enter");
     await says(total, "Right.");
+    await total.getByRole("heading", { name: /Cleared/ }).waitFor();
     await page.getByText("Saved in this browser").waitFor();
     await page.reload();
     await total.getByText("total + price").waitFor();
@@ -101,7 +102,7 @@ const parts = {
     assert.match(href, /^\/lessons\/d2\//);
     await go("/lessons/d2/#use");
     await page.waitForFunction(() => {
-      const heading = [...document.querySelectorAll(".jq-page h2")].find((h2) => h2.textContent.trim() === "Use it");
+      const heading = [...document.querySelectorAll(".jq-page h2")].find((h2) => h2.textContent.trim().startsWith("Use it"));
       const { top } = heading?.getBoundingClientRect() ?? { top: -1 };
       return top >= 0 && top < 300;
     });
