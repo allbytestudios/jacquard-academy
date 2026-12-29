@@ -1,16 +1,19 @@
 import { course, lessons } from "@jacquard-engine/lessons";
 import { Device } from "@engine/device";
 import { LessonProgress } from "@engine/progress";
-import { bookPath } from "../lib/books";
+import { bookPath, lessonPath } from "../lib/books";
 
 const device = await Device.open();
 const progress = await LessonProgress.open(device.progress());
 
 function show(): void {
-  for (const { id, chapters } of course) {
+  for (const { id, chapters, milestone: game } of course) {
     const book = document.querySelector<HTMLElement>(`[data-book="${id}"]`)!;
     const milestone = progress.lockedBy(id);
     book.classList.toggle("locked", milestone !== undefined);
+    const gameCard = book.querySelector<HTMLAnchorElement>("[data-milestone]")!;
+    if (game.ready && !milestone) gameCard.href = lessonPath(game.id);
+    else gameCard.removeAttribute("href");
     if (milestone) book.querySelector(".lock strong")!.textContent = milestone.title;
     book.querySelectorAll<HTMLAnchorElement>(".lessons .card").forEach((card, i) => {
       const { topics } = chapters[i]!;
@@ -25,7 +28,7 @@ function show(): void {
       const open = topics.map(({ id: topic }) => topic).filter((topic) => lessons[topic] && progress.status(topic) !== "completed");
       const next = open.find((topic) => progress.status(topic) === "in progress") ?? open[0];
       const step = next && progress.nextStep(lessons[next]!);
-      card.href = next ? `/lessons/${next.toLowerCase()}/${step && step !== "explain" ? `#${step}` : ""}` : bookPath(id);
+      card.href = next ? `${lessonPath(next)}${step && step !== "explain" ? `#${step}` : ""}` : bookPath(id);
     });
   }
   for (const card of document.querySelectorAll<HTMLElement>("[data-milestone]")) {

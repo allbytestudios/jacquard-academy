@@ -91,7 +91,7 @@ const parts = {
     }));
     await page.reload();
     await page.locator('[data-book="1"] .done').waitFor();
-    await page.locator('[data-book="2"] a').click();
+    await page.locator('[data-book="2"] .lessons a').click();
     await page.locator(".jq-page").waitFor();
     assert.equal(await page.title(), "Lists · Jacquard Academy");
     await shot("lesson", false);
@@ -122,7 +122,7 @@ const parts = {
     // Back to the front page by the breadcrumb. The card leads to a step, and that step must be in view.
     await page.getByRole("button", { name: "Jacquard Academy", exact: true }).click();
     await page.waitForURL(`${base}/`);
-    const href = await page.locator('[data-book="2"] a').getAttribute("href");
+    const href = await page.locator('[data-book="2"] .lessons a').getAttribute("href");
     assert.match(href, /^\/lessons\/d2\//);
     await go("/lessons/d2/#use");
     await page.waitForFunction(() => {
@@ -153,10 +153,40 @@ const parts = {
     assert.equal(await page.locator('[data-book="2"] progress').evaluate((bar) => `${bar.value}%`), folder);
     await shot("home-progress", false);
     // Nothing left to do in the chapter, so its card opens the overview.
-    await page.locator('[data-book="2"] a').click();
+    await page.locator('[data-book="2"] .lessons a').click();
     await page.waitForURL("**/course/2/");
     await page.locator('.status[data-status="completed"]').waitFor();
     await shot("book", false);
+    assert.deepEqual(errors, []);
+  },
+  async "the first milestone can be built and played, and opens the next book"() {
+    const { page, errors, go } = await open();
+    const section = (title) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 2 }) }).last();
+    await go("/");
+    await page.locator('[data-milestone="rock-paper-scissors"]').click();
+    await page.locator(".jq-page").waitFor();
+    assert.equal(await page.title(), "Rock, paper, scissors · Jacquard Academy");
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const { rockPaperScissors } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/rock-paper-scissors.ts")));
+    for (const [i, { solution }] of rockPaperScissors.steps.entries()) {
+      const step = section(`Step ${i + 1}`);
+      await step.locator(".cm-content").last().click();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.insertText(solution);
+      await page.keyboard.press("ControlOrMeta+Enter");
+      await step.getByRole("heading", { name: /Cleared/ }).waitFor();
+    }
+    await page.getByTitle("Play with your own program").click();
+    const rock = section("Play").getByRole("button", { name: "rock", exact: true });
+    const over = section("Play").getByText("The game is over.");
+    for (let round = 0; round < 60 && !(await over.isVisible()); round++) {
+      if (await rock.isEnabled()) await rock.click();
+      await page.waitForTimeout(100);
+    }
+    assert.ok(await over.isVisible(), "the game must end");
+    await go("/");
+    await page.locator('[data-book="1"] .done').waitFor();
+    assert.deepEqual(await page.locator(".locked").evaluateAll((all) => all.map((book) => book.dataset.book)), ["3", "4"]);
     assert.deepEqual(errors, []);
   },
   async "tic-tac-toe opens in the studio"() {

@@ -9,7 +9,7 @@ export function getStaticPaths() {
 const { book } = Astro.props as { book: Book };
 ---
 <Page title={book.title} description={about[book.id]}>
-  <p class="soft"><a href="/#curriculum">Curriculum</a> / Book {book.id}</p>
+  <p class="soft"><a href="/#curriculum">Curriculum</a> / Book {book.number}</p>
   <h1>{book.title}</h1>
   <p id="locked" class="panel" data-book={book.id} hidden></p>
   <div class="panel"><Contents book={book} /></div>

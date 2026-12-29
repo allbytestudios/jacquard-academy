@@ -1,17 +1,17 @@
 ---
 /** What a book teaches, and its chapters, with the status of each topic. */
 import { lessons, type Book } from "@jacquard-engine/lessons";
-import { about } from "../lib/books";
+import { about, lessonPath } from "../lib/books";
 interface Props { book: Book }
 const { book } = Astro.props;
 ---
 <p class="about">{about[book.id]}</p>
 {book.chapters.map((chapter) => <h2><span>Chapter {chapter.number}</span> {chapter.title}</h2><ul class="topics">
   {chapter.topics.map(({ id, title, number }) => lessons[id]
-    ? <li data-topic={id}><a href={`/lessons/${id.toLowerCase()}/`}>{number} {title}</a><span class="status">Not started</span></li>
+    ? <li data-topic={id}><a href={lessonPath(id)}>{number} {title}</a><span class="status">Not started</span></li>
     : <li class="later"><span>{number} {title}</span><span class="status">Coming soon</span></li>)}
 </ul>)}
-<h2 class="game"><span>Chapter {book.milestone.chapter} · Milestone</span> {book.milestone.title}</h2>
+<h2 class="game"><span>Chapter {book.milestone.chapter} · Milestone</span> {book.milestone.ready ? <a href={lessonPath(book.milestone.id)}>{book.milestone.title}</a> : book.milestone.title}</h2>
 {!book.milestone.ready && <p class="later">Coming soon</p>}
 <style>
   .about { margin: 0 0 .75rem; }

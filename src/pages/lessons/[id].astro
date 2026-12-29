@@ -1,11 +1,11 @@
 ---
-import { lessons, type Lesson } from "@jacquard-engine/lessons";
+import { lessons, projects, type Lesson, type Project } from "@jacquard-engine/lessons";
 import engine from "../../engine.json";
 import { parts } from "../../lib/rich";
 export function getStaticPaths() {
-  return Object.values(lessons).map((lesson) => ({ params: { id: lesson.id.toLowerCase() }, props: { lesson } }));
+  return [...Object.values(lessons), ...Object.values(projects)].map((lesson) => ({ params: { id: lesson.id.toLowerCase() }, props: { lesson } }));
 }
-const { lesson } = Astro.props as { lesson: Lesson };
+const { lesson } = Astro.props as { lesson: Lesson | Project };
 ---
 {/* The notebook brings its own breadcrumbs and styles, so this page doesn't use the site's layout. */}
 <!doctype html>
@@ -40,7 +40,9 @@ const { lesson } = Astro.props as { lesson: Lesson };
     </main>
   </noscript>
   <script>
-    import { Device, LessonProgress, lessons, mountNotebook, type StepName } from "@engine/index";
+    import { Device, LessonProgress, mountNotebook, type StepName } from "@engine/index";
+    import { lessons, projects } from "@jacquard-engine/lessons";
+    const pages = { ...lessons, ...projects };
     const parent = document.getElementById("notebook")!;
     const steps: StepName[] = ["explain", "examples", "use", "test"];
     const stepInAddress = () => steps.find((step) => location.hash === `#${step}`);
@@ -52,13 +54,13 @@ const { lesson } = Astro.props as { lesson: Lesson };
         step: stepInAddress(),
         home: { label: "Jacquard Academy", onClick: () => location.assign("/") },
         onShow(id) {
-          document.title = `${lessons[id]!.title} · Jacquard Academy`;
+          document.title = `${pages[id]!.title} · Jacquard Academy`;
           if (location.pathname !== pathOf(id)) history.pushState(null, "", pathOf(id));
         },
       });
       // The browser's Back and Forward buttons, between lessons.
       addEventListener("popstate", () => {
-        const lesson = Object.values(lessons).find(({ id }) => pathOf(id) === location.pathname);
+        const lesson = Object.values(pages).find(({ id }) => pathOf(id) === location.pathname);
         if (lesson) notebook.open(lesson.id, stepInAddress());
       });
     } catch (error) {

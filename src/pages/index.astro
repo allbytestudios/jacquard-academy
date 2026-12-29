@@ -2,7 +2,7 @@
 import { course } from "@jacquard-engine/lessons";
 import Page from "../layouts/Page.astro";
 import engine from "../engine.json";
-import { bookPath } from "../lib/books";
+import { bookPath, lessonPath } from "../lib/books";
 ---
 <Page title="Jacquard Academy">
   <div class="hero">
@@ -16,7 +16,7 @@ import { bookPath } from "../lib/books";
   <section id="curriculum" aria-label="Curriculum">
     {course.map((book, i) => (
       <section class:list={["book", { locked: i > 0 }]} data-book={book.id} aria-labelledby={`book-${book.id}`}>
-        <h2 id={`book-${book.id}`}><span class="num">Book {book.id}</span> {book.title}</h2>
+        <h2 id={`book-${book.id}`}><span class="num">Book {book.number}</span> {book.title}</h2>
         <div class="lessons">
           {book.chapters.map(({ number, title }) => (
             <a class="card" href={i > 0 ? undefined : bookPath(book.id)}>
@@ -26,11 +26,11 @@ import { bookPath } from "../lib/books";
             </a>
           ))}
         </div>
-        <div class="card milestone" data-milestone={book.milestone.id}>
+        <a class="card milestone" data-milestone={book.milestone.id} href={i === 0 && book.milestone.ready ? lessonPath(book.milestone.id) : undefined}>
           <span class="num">Chapter {book.milestone.chapter} · Milestone</span><h3>{book.milestone.title}</h3>
           {!book.milestone.ready && <span class="foot">Coming soon</span>}
           <span class="done" hidden>✓ Completed</span>
-        </div>
+        </a>
         <p class="lock">🔒 Complete <strong>{course[0]!.milestone.title}</strong> to continue</p>
       </section>
     ))}
