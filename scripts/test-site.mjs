@@ -208,7 +208,7 @@ const parts = {
     await go("/privacy/");
     await page.getByRole("heading", { name: "Privacy" }).waitFor();
     await go("/nope/");
-    await page.getByRole("heading", { name: "There is no page here" }).waitFor();
+    await page.getByRole("heading", { name: "This page doesn’t exist" }).waitFor();
   },
 };
 
