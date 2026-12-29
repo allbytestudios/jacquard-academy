@@ -117,6 +117,9 @@ const parts = {
     const { page, shot, go } = await open({ colorScheme: "dark" });
     await go("/");
     await shot("home-dark", false);
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
+    await page.getByRole("heading", { name: "Is this course for you?" }).waitFor();
+    await shot("about");
     await go("/privacy/");
     await page.getByRole("heading", { name: "Privacy" }).waitFor();
     await go("/nope/");

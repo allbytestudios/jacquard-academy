@@ -31,7 +31,7 @@ main { flex: 1; width: 100%; max-width: 58rem; margin: 0 auto; padding: 2rem cla
 .nav nav { display: flex; align-items: center; gap: 1.2rem; }
 .nav nav a, .fnav a { font: .95rem AllByteCustom, Georgia, serif; color: var(--soft); text-decoration: none; }
 .nav nav a:hover, .fnav a:hover { color: var(--crimson); text-decoration: underline; }
-@media (max-width: 34rem) { .nav nav a { display: none; } }
+@media (max-width: 40rem) { .nav-in { flex-wrap: wrap; gap: .3rem 1rem; } .nav nav { width: 100%; justify-content: space-between; } html { scroll-padding-top: 7rem; } }
 
 button, .button, select, input { font: inherit; color: inherit; border-radius: 2px; border: 1px solid var(--gilt); background: var(--field); padding: .45rem .9rem; }
 button, .button { cursor: pointer; text-decoration: none; display: inline-block; }

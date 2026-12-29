@@ -27,47 +27,6 @@ import { groupPath, groups } from "../lib/groups";
       <a class="card milestone" href="/games/tic-tac-toe/"><span class="num">Milestone</span><h2>Tic-tac-toe</h2></a>
     </div>
   </section>
-
-  <section id="about">
-    <h2 class="heading">Is this course for you?</h2>
-    <p class="intro">Jacquard Academy is for anyone who wants to learn how to program properly, and for parents looking for a course that goes beyond copying code. You learn JavaScript and TypeScript, two languages used every day by professionals.</p>
-    <div class="cols">
-      <div>
-        <h3>How a lesson works</h3>
-        <ol class="how">
-          <li><strong>Explain.</strong> Read a short explanation and run the example.</li>
-          <li><strong>Examples.</strong> Predict what small programs do, then see if you were right.</li>
-          <li><strong>Use it.</strong> Write code of your own and have it checked straight away.</li>
-          <li><strong>Final test.</strong> Solve problems that mix this idea with earlier ones.</li>
-        </ol>
-      </div>
-      <div>
-        <h3>Games are the milestones</h3>
-        <p>A milestone is a test you can play. It brings the lessons before it together in a small game with rules you already know. If your code passes its tests and the game works, you have understood those lessons. If not, you can see which one to go back to.</p>
-      </div>
-      <div>
-        <h3>What “completed” means</h3>
-        <p>That you understood it. The final test doesn’t say which idea a problem needs, because recognising that is the real skill. Go at your own pace: nothing is locked, and there are no points, streaks or grades.</p>
-      </div>
-      <div>
-        <h3>How topics are chosen</h3>
-        <p>Each topic is checked against college material, mainly MIT’s <a href="https://web.mit.edu/6.102/www/sp25/">Software Construction</a> course and the AP Computer Science exam. Then a professional programmer reviews it, so that it matches how software is really written.</p>
-      </div>
-      <div>
-        <h3>For parents</h3>
-        <p>It is free, with no ads or tracking. A computer with a keyboard works best. To see how it is going, look at the progress bars on the cards, or ask to be shown the latest game and how one part of it works.</p>
-      </div>
-      <div>
-        <h3>Why “Jacquard”</h3>
-        <p>In 1804 Joseph Marie Jacquard completed a loom attachment that read its pattern from punched cards. Change the cards, and the same loom weaves something else. Keeping the instructions separate from the machine is the idea behind every program.</p>
-      </div>
-    </div>
-    <div class="reuse">
-      <h3>Open for anyone to use</h3>
-      <p>The code of this site and of <a href="https://github.com/allbytestudios/jacquard-engine">Jacquard Engine</a>, which runs the games and the code editor, is under the <a href="https://github.com/allbytestudios/jacquard-engine/blob/main/LICENSE">MIT License</a>. The lesson texts are under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: use and change them, give credit, and share your version the same way.</p>
-      <p class="soft small">Jacquard Academy is made by AllByte Studios. It is not affiliated with or endorsed by MIT or the College Board. AP is a trademark of the College Board.</p>
-    </div>
-  </section>
 </Page>
 <script src="../scripts/home.ts"></script>
 <style>
@@ -75,7 +34,6 @@ import { groupPath, groups } from "../lib/groups";
   .hero h1 { font-size: clamp(2.7rem, 10vw, 5.5rem); line-height: 1.02; }
   .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 AllByteCustom, Georgia, serif; margin: .8rem 0 .6rem; }
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
-  .heading { text-align: center; font-size: clamp(1.7rem, 4vw, 2.2rem); margin: 0 0 1.25rem; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; margin-bottom: 3rem; }
   .card { display: flex; flex-direction: column; min-height: 9.5rem; padding: 1.3rem 1.5rem; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); transition: transform .15s, box-shadow .15s; }
   a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--shadow); }
@@ -88,9 +46,4 @@ import { groupPath, groups } from "../lib/groups";
   .milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
   .milestone .num { color: var(--game-ink); font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } a.card:hover { transform: none; } }
-  #about { border-top: 2px solid var(--rule); padding-top: 2.25rem; }
-  .intro { max-width: 42rem; margin: 0 auto 2rem; text-align: center; font-size: 1.12rem; }
-  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.75rem; }
-  .how { margin: 0 0 1rem; padding-left: 1.3rem; } .how li { margin-bottom: .3rem; }
-  .reuse { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 1.5rem; } .small { font-size: .95rem; }
 </style>
