@@ -76,25 +76,47 @@ function addCode(parent: HTMLElement, code: string, label: string, options: Part
   return box;
 }
 
-/** An editor with a Run button. */
+/** What stands to the left of a cell, as in a Jupyter notebook. */
+const addPrompt = (cell: HTMLElement, text: string, className = "") => add(add(cell, "div", `prompt ${className}`), "span", "", text);
+
+let runs = 0;
+/** A cell with code: "In [1]:" with a Run button, the editor, and "Out [1]:" once it has run. */
 function addEditor(parent: HTMLElement, code: string, label: string): { program: CodeBox; buttons: HTMLElement } {
-  const holder = add(parent, "div", "editor");
+  const cell = add(parent, "div", "editor code-cell");
+  const count = addPrompt(cell, "In [ ]:");
   const run = async () => {
+    count.textContent = "In [*]:";
     const result = await runProgram(article, program.code);
+    count.textContent = `In [${++runs}]:`;
+    outCount.textContent = `Out [${runs}]:`;
     output.textContent = printed(result);
-    output.hidden = false;
+    outRow.hidden = false;
     if (result.error) program.showProblem(result.error);
   };
-  const program = addCode(holder, code, label, { onRun: run });
-  const buttons = add(holder, "div", "buttons");
-  const output = add(holder, "pre", "out");
+  addButton(count.parentElement!, "▶ Run", run).title = "Run this cell (Ctrl+Enter), or run it and go to the next one (Shift+Enter)";
+  const program = addCode(cell, code, label, { onRun: run });
+  // Before the editor sees it, because there it would start a new line.
+  program.node.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    void run();
+    const cells = [...article.querySelectorAll<HTMLElement>(".code-cell .cm-content")].filter((other) => other.offsetParent);
+    const next = cells[cells.findIndex((other) => cell.contains(other)) + 1];
+    next?.focus({ preventScroll: true });
+    next?.closest(".code-cell")!.scrollIntoView({ block: "nearest" });
+  }, { capture: true });
+  const outRow = add(cell, "div", "out-row");
+  const outCount = addPrompt(outRow, "", "result");
+  const output = add(outRow, "pre", "out");
   output.setAttribute("role", "status");
-  output.hidden = true;
-  addButton(buttons, "Run", run);
+  outRow.hidden = true;
+  const buttons = add(cell, "div", "buttons");
   addButton(buttons, "Start again", () => {
     program.code = code;
     program.showProblem();
-    output.hidden = true;
+    count.textContent = "In [ ]:";
+    outRow.hidden = true;
   });
   return { program, buttons };
 }
@@ -150,9 +172,12 @@ function addTask(parent: HTMLElement, task: Task, again?: () => void): void {
     }
     box.append(answer);
   } else if (task.kind === "predict") {
-    addCode(box, task.code, `Program to read: ${task.title}`, { readOnly: true });
+    const reading = add(box, "div", "editor");
+    addPrompt(reading, "Read:", "quiet");
+    addCode(reading, task.code, `Program to read: ${task.title}`, { readOnly: true });
     const label = add(box, "label", "", "What does it print?");
     const holder = add(box, "div", "editor");
+    addPrompt(holder, "You:", "quiet");
     const input = add(holder, "textarea");
     label.htmlFor = input.id = `answer-${ids++}`;
     input.rows = 3;

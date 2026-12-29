@@ -75,6 +75,13 @@ const parts = {
     await editor.getByRole("button", { name: "Run" }).click();
     await editor.getByText("hello 2").waitFor();
     assert.match(await editor.locator(".out").textContent(), /undefined undefined/, "learner code must not reach the page");
+    await editor.getByText("In [1]:").waitFor();
+    await editor.getByText("Out [1]:").waitFor();
+    // Shift+Enter runs a cell and goes to the next one.
+    await editor.locator(".cm-content").click();
+    await page.keyboard.press("Shift+Enter");
+    await editor.getByText("In [2]:").waitFor();
+    assert.ok(await page.locator("#explain .editor").nth(1).locator(".cm-content").evaluate((node) => node === document.activeElement));
     await write(editor, "while (true) {}");
     await editor.getByRole("button", { name: "Run" }).click();
     await editor.locator(".out", { hasNotText: "hello 2" }).waitFor();
@@ -120,6 +127,7 @@ const parts = {
     await page.locator('[data-group="1.1"][href="/lessons/d2/#examples"]').click();
     await page.locator("#examples .task").first().waitFor();
     await page.waitForFunction(() => Math.abs(document.querySelector("#examples").getBoundingClientRect().top) < 200);
+    await page.getByText("All topics in 1.1").click();
     await page.locator('[data-topic="D2"] .status[data-status="in progress"]').waitFor();
     await go("/");
     // "I know this already" completes the topic, which must show on its card.

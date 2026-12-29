@@ -10,14 +10,14 @@ export function getStaticPaths() {
 const { lesson } = Astro.props as { lesson: Lesson };
 const group = course.find(({ topics }) => topics.some(({ id }) => id === lesson.id))!;
 ---
-<Page title={lesson.title} description={lesson.goal}>
+<Page title={lesson.title} description={lesson.goal} wide>
   <article data-lesson={lesson.id}>
-    <div class="panel group">
-      <p class="group-name"><a href="/#curriculum">Curriculum</a> / {group.id} {groups[group.id]?.title ?? group.title}</p>
-      <Group group={group} current={lesson.id} />
-    </div>
-    <h1>{lesson.title}</h1>
-    <p class="goal">{lesson.goal}</p>
+    <header class="head">
+      <p class="crumb"><a href="/#curriculum">Curriculum</a> / {group.id} {groups[group.id]?.title ?? group.title}</p>
+      <h1>{lesson.title}</h1>
+      <p class="goal">{lesson.goal}</p>
+      <details class="group"><summary>All topics in {group.id}</summary><Group group={group} current={lesson.id} /></details>
+    </header>
     <div class="bar">
       <nav class="steps" aria-label="Steps of this lesson">
         <a href="#explain" data-step="explain">Explain</a><a href="#examples" data-step="examples">Examples</a>
@@ -28,6 +28,8 @@ const group = course.find(({ topics }) => topics.some(({ id }) => id === lesson.
     <noscript><p class="panel">Running code and saving progress need JavaScript turned on. You can still read the explanation.</p></noscript>
     <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
 
+    <div class="notebook">
+    <p class="how soft">Each numbered cell is a small program of its own. Change it as you like, then press <strong>▶ Run</strong>, or <kbd>Shift</kbd>+<kbd>Enter</kbd> to run it and go to the next one.</p>
     <section id="explain">
       <h2>1. Explain</h2>
       {lesson.explain.map((block) =>
@@ -48,30 +50,48 @@ const group = course.find(({ topics }) => topics.some(({ id }) => id === lesson.
       <p><button id="known" type="button">I know this already</button></p>
       <p class="soft credit">The text of this lesson is by the Jacquard Engine contributors, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
     </section>
+    </div>
   </article>
 </Page>
 <script src="../../scripts/lesson.ts"></script>
 <style is:global>
-  article { max-width: 46rem; margin: 0 auto; }
-  article > section { margin-top: 3rem; }
-  .group { margin-bottom: 2rem; } .group-name { margin: 0 0 .5rem; } .goal { font-size: 1.15rem; margin: .5rem 0 1.25rem; }
-  .bar { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; border-block: 1px solid var(--rule); padding: .6rem 0; }
+  .head { padding: 0 1.5rem 1rem; } .head > p { margin: 0; } .head .goal { font-size: 1.15rem; margin: .3rem 0 .6rem; }
+  .head summary, article details summary { cursor: pointer; } .head .group[open] summary { margin-bottom: .6rem; }
+  .bar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; justify-content: space-between; padding: .55rem 1.5rem; background: var(--paper); border-block: 1px solid var(--rule); }
   .steps { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
   .steps a::before { content: "○ "; color: var(--gilt); } .steps a.done::before { content: "● "; color: var(--ok); }
-  article pre { margin: 0 0 .75rem; padding: .8rem 1rem; overflow-x: auto; background: var(--field); border: 1px solid var(--rule); line-height: 1.5; }
-  .editor { margin: 0 0 1.25rem; }
-  .editor textarea { display: block; width: 100%; padding: .8rem 1rem; color: inherit; background: var(--field); border: 1px solid var(--rule); border-radius: 2px; line-height: 1.5; resize: vertical; white-space: pre; overflow-x: auto; }
-  .jq-box { margin-bottom: .75rem; } .jq-box h3 { font-family: inherit; } .jq-box .cm-content:focus-visible { outline: none; }
+
+  /* The lesson is one notebook: cells of text and cells of code, in the colours of the editor, which is always dark. */
+  .notebook { --ink: #dbe2ee; --soft: #a3aec2; --crimson: #7cc0ff; --gilt: #5b7bb4; --rule: #333d52; --panel: #171c28; --field: #1d2330; --ok: #6fdca6; --wrong: #ff9a9a; --gutter: 7rem;
+    color-scheme: dark; color: var(--ink); background: #10141d; padding: 1.25rem 1.5rem 4rem var(--gutter); font: 1rem/1.6 system-ui, "Segoe UI", sans-serif; }
+  .notebook :is(h2, h3) { font-family: inherit; font-weight: 650; } .notebook h2 { font-size: 1.5rem; } .notebook h3 { font-size: 1.12rem; }
+  .notebook :is(p, h2, h3, li, figcaption) { max-width: 60rem; }
+  .notebook section { margin-top: 2.25rem; padding-top: 1.75rem; border-top: 1px solid var(--rule); } .how + section { margin-top: 0; }
+  .notebook pre { margin: 0 0 .75rem; padding: .6rem 1rem; overflow-x: auto; background: var(--field); border: 1px solid var(--rule); border-radius: 4px; line-height: 1.5; }
+  .notebook button:not(.jq-box *) { border-color: var(--rule); border-radius: 4px; } .notebook button.primary { background: #2f6fb7; border-color: #2f6fb7; color: #fff; }
+  .notebook :focus-visible { outline-color: #7cc0ff; }
+  .editor { position: relative; margin: 0 0 1.5rem; }
+  .editor textarea { display: block; width: 100%; padding: .6rem 1rem; color: inherit; background: var(--field); border: 1px solid var(--rule); border-radius: 4px; line-height: 1.5; resize: vertical; white-space: pre; overflow-x: auto; }
+  .prompt { position: absolute; top: .3rem; right: 100%; width: calc(var(--gutter) - 1.4rem); margin-right: .9rem; text-align: right; font: .85rem/1.5 ui-monospace, Consolas, Menlo, monospace; color: #7cc0ff; white-space: nowrap; }
+  .prompt button { display: block; margin: .35rem 0 0 auto; padding: .2rem .6rem; font: 600 .85rem system-ui, sans-serif; background: #1f7a4f; color: #fff; } .prompt.result { color: #ffb07c; } .prompt.quiet { color: var(--soft); }
+  .code-cell .jq-box { min-height: 4.6rem; }
+  .editor:focus-within > .jq-box { box-shadow: -4px 0 0 #4d9be6; }
+  .jq-box { margin-bottom: .6rem; } .jq-box h3 { font-family: inherit; } .jq-box .cm-content:focus-visible { outline: none; }
   .buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin: .6rem 0; }
-  .out { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .task { background: var(--panel); border: 1px solid var(--rule); padding: 1.1rem clamp(.9rem, 3vw, 1.4rem); margin: 0 0 1.25rem; border-radius: 2px; }
-  .task > :last-child { margin-bottom: 0; }
-  .right, .wrong { font-weight: 700; margin: .75rem 0 .5rem; } .right { color: var(--ok); } .wrong { color: var(--crimson); }
+  .out-row { position: relative; } .notebook .out { white-space: pre-wrap; overflow-wrap: anywhere; background: none; border-color: transparent; padding-block: .3rem; }
+  .task { padding-top: 1.25rem; } .task + .task, .tasks > div + div { border-top: 1px dashed var(--rule); }
+  .task > :last-child { margin-bottom: 1.25rem; }
+  .right, .wrong { font-weight: 700; margin: .75rem 0 .5rem; } .right { color: var(--ok); } .wrong { color: var(--wrong); }
   .checks, .reasons { margin: 0 0 1rem; padding: 0; list-style: none; } .checks li, .reasons li { margin-bottom: .4rem; }
   .option { display: block; width: 100%; text-align: left; margin-bottom: .5rem; white-space: pre-wrap; }
-  .option.picked { outline: 2px solid var(--gilt); }
+  .option.picked { outline: 2px solid #7cc0ff; }
   .list { margin: 0 0 1.25rem; } .list ol { display: flex; flex-wrap: wrap; gap: .3rem; list-style: none; padding: 0; margin: .4rem 0 0; }
   .list li { text-align: center; } .list li code { display: block; padding: .5rem .9rem; border: 1px solid var(--gilt); background: var(--field); } .list li span { font-size: .9rem; color: var(--soft); }
-  article details summary { cursor: pointer; } .task details { margin: .75rem 0; } .task details p { margin: .5rem 0; }
+  .task details { margin: .75rem 0; }
   #more > details > .tasks { margin-top: 1rem; } .credit { font-size: .95rem; }
+  kbd { padding: .05em .4em; border: 1px solid var(--rule); border-radius: 3px; font: .85em ui-monospace, Consolas, monospace; }
+  @media (max-width: 48rem) {
+    .notebook { --gutter: 1rem; padding-right: 1rem; } .head, .bar { padding-inline: 1rem; }
+    .prompt { position: static; width: auto; margin: 0 0 .35rem; display: flex; align-items: center; gap: .8rem; } .prompt button { margin: 0; }
+  }
 </style>
