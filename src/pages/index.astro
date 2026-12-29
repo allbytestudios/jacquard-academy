@@ -15,22 +15,23 @@ import { chapterPath } from "../lib/chapters";
   {engine.commit === "preview" && <p class="unlock"><button id="unlock" type="button">Draft only: unlock everything</button></p>}
   <section id="curriculum" aria-label="Curriculum">
     {course.map((chapter, i) => (
-      <div class:list={["chapter", { locked: i > 0 }]} data-chapter={chapter.id}>
+      <section class:list={["chapter", { locked: i > 0 }]} data-chapter={chapter.id} aria-labelledby={`chapter-${chapter.id}`}>
+        <h2 id={`chapter-${chapter.id}`}><span class="num">Book {chapter.id}</span> {chapter.title}</h2>
         <div class="lessons">
-          {chapter.parts.map(({ title }) => (
+          {chapter.parts.map(({ title }, n) => (
             <a class="card" href={i > 0 ? undefined : chapterPath(chapter.id)}>
-              <span class="num">Chapter {chapter.id}</span>
-              <h2>{title}</h2>
+              <span class="num">Chapter {n + 1}</span>
+              <h3>{title}</h3>
               <span class="meter"><progress max="100" value="0" aria-label="Covered so far"></progress><span class="percent">0%</span></span>
             </a>
           ))}
         </div>
         <div class="card milestone" data-milestone={chapter.milestone.id}>
-          <span class="num">Milestone</span><h2>{chapter.milestone.title}</h2>
+          <span class="num">Chapter {chapter.parts.length + 1} · Milestone</span><h3>{chapter.milestone.title}</h3>
           {!chapter.milestone.ready && <span class="foot">Coming soon</span>}
         </div>
         <p class="lock">🔒 Complete <strong>{course[0]!.milestone.title}</strong> to continue</p>
-      </div>
+      </section>
     ))}
   </section>
 </Page>
@@ -42,17 +43,18 @@ import { chapterPath } from "../lib/chapters";
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
   .unlock { text-align: center; font-size: .9rem; }
   #curriculum { max-width: 46rem; margin: 0 auto 2rem; }
-  .chapter { display: grid; gap: .8rem; margin-bottom: 2.2rem; }
+  .chapter { display: grid; gap: .8rem; margin-bottom: 1.75rem; padding: 1.2rem clamp(.9rem, 3vw, 1.5rem) 1.5rem; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--panel) 45%, transparent); }
+  .chapter > h2 { margin: 0; font-size: 1.9rem; } .chapter > h2 .num { display: block; font: 1rem/1.4 "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
   .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; }
-  .lock { display: none; order: -1; margin: 0; text-align: center; font-size: 1.1rem; }
+  .lock { display: none; margin: 0; font-size: 1.05rem; }
   .card.milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
   .milestone .num { color: var(--game-ink); font-weight: 700; }
-  .locked .lock { display: block; } .locked ~ .locked .lock { display: none; }
-  .locked .card, .locked .card.milestone { min-height: 0; background: none; border-style: dashed; box-shadow: none; } .locked .card :is(h2, .num) { color: var(--soft); }
+  .locked .lock { display: block; grid-row: 2; } .locked { background: none; border-style: dashed; } .locked > h2 { color: var(--soft); }
+  .locked .card, .locked .card.milestone { min-height: 0; background: none; border-style: dashed; box-shadow: none; } .locked .card :is(h3, .num) { color: var(--soft); }
   .locked :is(.meter, .foot) { display: none; }
-  .card { display: flex; flex-direction: column; min-height: 8.5rem; padding: 1.3rem 1.5rem; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); transition: transform .15s, box-shadow .15s; }
+  .card { display: flex; flex-direction: column; min-height: 7.5rem; padding: 1.3rem 1.5rem; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); transition: transform .15s, box-shadow .15s; }
   .card[href]:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--shadow); }
-  .card h2 { font-size: 1.8rem; color: var(--crimson); margin: 0; }
+  .card h3 { font-size: 1.55rem; color: var(--crimson); margin: 0; }
   .num, .foot { color: var(--soft); }
   .meter, .foot { margin-top: auto; }
   .meter { display: flex; align-items: center; gap: .9rem; white-space: nowrap; }

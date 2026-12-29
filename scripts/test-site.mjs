@@ -56,7 +56,7 @@ const parts = {
     assert.equal(cards, "lessons game lessons game lessons lessons game lessons game");
     // Everything after the first milestone is locked until that is completed.
     assert.deepEqual(await page.locator(".locked").evaluateAll((all) => all.map((chapter) => chapter.dataset.chapter)), ["2", "3", "4"]);
-    assert.equal(await page.locator(".locked .lock:visible", { hasText: "Complete Rock, paper, scissors to continue" }).count(), 1);
+    assert.equal(await page.locator(".locked .lock:visible", { hasText: "Complete Rock, paper, scissors to continue" }).count(), 3);
     assert.equal(await page.locator(".locked a[href]").count(), 0);
     await shot("home");
     await page.setViewportSize({ width: 375, height: 800 });
@@ -105,6 +105,7 @@ const parts = {
     // Predictions may be written loosely. Then the program is changed, and checked.
     const queue = task("Changing a list");
     await queue.locator("textarea").fill("Dev, Ben, Cleo");
+    await idle();
     await page.keyboard.press("ControlOrMeta+Enter");
     await says(queue, "Right.");
     assert.equal(await queue.locator("textarea").inputValue(), '["Dev", "Ben", "Cleo"]');
