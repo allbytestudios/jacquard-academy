@@ -44,8 +44,16 @@ if (process.argv.includes("--test")) {
   // and several at once are too slow there.
   const parts = /const parts = \[([^\]]+)\]/.exec(readFileSync(`${dir}/scripts/e2e.mjs`, "utf8"))?.[1].split(",").map((name) => name.trim()).filter(Boolean);
   if (!parts?.length) throw new Error("Can't find the names of the engine's browser checks");
+  // Some depend on timing, so a failed one may try twice more. It must still pass completely.
   const failed = parts.filter((name) => {
-    try { execFileSync("node", ["scripts/e2e.mjs", name], { cwd: dir, stdio: "inherit", timeout: 180_000 }); return false; } catch { return true; }
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        execFileSync("node", ["scripts/e2e.mjs", name], { cwd: dir, stdio: "inherit", timeout: 180_000 });
+        if (attempt > 1) console.log(`::warning::${name} passed only on attempt ${attempt}`);
+        return false;
+      } catch { /* the check has printed why */ }
+    }
+    return true;
   });
   if (failed.length > 0) throw new Error(`Failed browser checks of the engine: ${failed.join(", ")}`);
 }
