@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 const policy = /"content-security-policy"\] = \{ value: "([^"]+)"/.exec(await readFile("infra/site.yaml", "utf8"))[1];
@@ -58,81 +59,67 @@ const parts = {
   },
   async "a lesson runs code and remembers progress"() {
     const { page, errors, shot, go, fits } = await open();
-    await go("/");
-    await page.locator('[data-group="1.1"]').click();
-    const editor = page.locator("#explain .editor").first();
+    const task = (title) => page.locator("section", { has: page.getByRole("heading", { name: title, exact: true, level: 3 }) }).last();
+    const says = (box, text) => box.getByText(text).first().waitFor();
+    const run = () => page.getByRole("toolbar").getByRole("button", { name: "Run", exact: true }).click();
     const write = async (box, code) => {
-      await box.locator(".cm-content").click();
+      await box.locator(".cm-content").last().click();
       await page.keyboard.press("ControlOrMeta+A");
       await page.keyboard.insertText(code);
     };
-    // Every word and sign can be explained.
-    await editor.getByRole("button", { name: "Guide" }).click();
-    await editor.getByRole("heading", { name: "In this program" }).waitFor();
-    await shot("guide", false);
-    await page.keyboard.press("Escape");
-    await write(editor, 'console.log("hello", 1 + 1);\nconsole.log(typeof document, typeof localStorage);');
-    await editor.getByRole("button", { name: "Run" }).click();
-    await editor.getByText("hello 2").waitFor();
-    assert.match(await editor.locator(".out").textContent(), /undefined undefined/, "learner code must not reach the page");
-    await editor.getByText("In [1]:").waitFor();
-    await editor.getByText("Out [1]:").waitFor();
-    // Shift+Enter runs a cell and goes to the next one.
-    await editor.locator(".cm-content").click();
+    await go("/");
+    await page.locator('[data-group="1.1"]').click();
+    await page.locator(".jq-page").waitFor();
+    assert.equal(await page.title(), "Lists · Jacquard Academy");
+    await shot("lesson", false);
+
+    // The program runs under the site's security policy, and can't reach the page.
+    const total = task("Add them up");
+    await write(total, "console.log(typeof document, typeof localStorage, self.origin);");
+    await run();
+    await says(total, "undefined undefined null");
+
+    // Predictions may be written loosely. Then the program is changed, and checked.
+    const queue = task("Changing a list");
+    await queue.locator("textarea").fill("Dev, Ben, Cleo");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await says(queue, "Right.");
+    assert.equal(await queue.locator("textarea").inputValue(), '["Dev", "Ben", "Cleo"]');
+
+    // By keyboard alone: write, run and go on to the next cell.
+    await write(total, "const prices = [4, 10, 6];\nlet total = 0;\nfor (const price of prices) total = total + price;\nconsole.log(total);");
     await page.keyboard.press("Shift+Enter");
-    await editor.getByText("In [2]:").waitFor();
-    assert.ok(await page.locator("#explain .editor").nth(1).locator(".cm-content").evaluate((node) => node === document.activeElement));
-    await write(editor, "while (true) {}");
-    await editor.getByRole("button", { name: "Run" }).click();
-    await editor.locator(".out", { hasNotText: "hello 2" }).waitFor();
-    await page.getByRole("button", { name: "I have read this" }).click();
-    await page.locator("#status", { hasText: "In progress" }).waitFor();
-    const example = page.locator("#examples .task").first();
-    assert.equal(await example.getByRole("button", { name: "Run" }).count(), 0, "predict before running");
-    await example.locator("textarea").fill("no idea");
-    await example.getByRole("button", { name: "Check my prediction" }).click();
-    await example.getByText("Not quite.").waitFor();
-    await example.getByRole("button", { name: "Run" }).waitFor();
-    // After predicting, the program must be changed to print 8, still using its list and loop.
-    const goal = page.locator("#examples .task", { hasText: "Going through a list" });
-    await goal.locator("textarea").fill("2");
-    await goal.getByRole("button", { name: "Check my prediction" }).click();
-    const program = goal.locator(".editor").last();
-    const original = (await program.locator(".cm-line").allTextContents()).join("\n");
-    const tryChange = async (code, verdict) => {
-      await write(program, code);
-      await goal.getByRole("button", { name: "Check my change" }).click();
-      await goal.locator('[role="status"]').getByText(verdict, { exact: true }).waitFor();
-    };
-    await tryChange("console.log(8);", "Not yet.");
-    assert.equal(await goal.getByText("One way to do it").count(), 0);
-    await shot("change-rejected");
-    await tryChange(original.replace("let warm = 0", "let warm = 6"), "Right.");
-    await goal.getByText("One way to do it").waitFor();
-    const loose = page.locator("#examples .task", { hasText: "Changing a list" });
-    await loose.locator("textarea").fill("Dev, Ben, Cleo");
-    await loose.getByRole("button", { name: "Check my prediction" }).click();
-    await loose.getByText("Right.").waitFor();
-    assert.equal(await loose.locator("textarea").first().inputValue(), '["Dev", "Ben", "Cleo"]');
-    await loose.getByText("written the way JavaScript prints it").waitFor();
-    const task = page.locator("#use .task").first();
-    await task.getByRole("button", { name: "Check" }).click();
-    await task.getByText("Not yet.").waitFor();
-    await shot("lesson");
+    await says(total, "Right.");
+    await page.getByText("Saved in this browser").waitFor();
+    await page.reload();
+    await total.getByText("total + price").waitFor();
+
+    // Back to the front page by the breadcrumb. The card leads to a step, and that step must be in view.
+    await page.getByRole("button", { name: "Jacquard Academy", exact: true }).click();
+    await page.waitForURL(`${base}/`);
+    const href = await page.locator('[data-group="1.1"]').getAttribute("href");
+    assert.match(href, /^\/lessons\/d2\//);
+    await go("/lessons/d2/#use");
+    await page.waitForFunction(() => {
+      const heading = [...document.querySelectorAll(".jq-page h2")].find((h2) => h2.textContent.trim() === "Use it");
+      const { top } = heading?.getBoundingClientRect() ?? { top: -1 };
+      return top >= 0 && top < 300;
+    });
+
+    // Passing the final test completes the lesson, which must show on its card.
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const { lists } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/d2-lists.ts")));
+    for (const [i, [item]] of lists.test.entries()) {
+      const box = task(`Problem ${i + 1}`);
+      if (item.kind === "choice") await box.locator(".jq-option").nth(item.options.findIndex(({ best }) => best)).click();
+      else if (item.kind === "write") { await write(box, item.solution); await run(); }
+      else { await box.locator("textarea").fill(item.output.join(" ")); await run(); }
+      await says(box, "Right.");
+    }
+    await page.getByText("Lists is completed.").waitFor();
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("lesson");
-    await shot("lesson-phone");
-    await go("/");
-    // The card leads to the first step that isn't finished, and that step must be in view.
-    await page.locator('[data-group="1.1"][href="/lessons/d2/#examples"]').click();
-    await page.locator("#examples .task").first().waitFor();
-    await page.waitForFunction(() => Math.abs(document.querySelector("#examples").getBoundingClientRect().top) < 200);
-    await page.getByText("All topics in 1.1").click();
-    await page.locator('[data-topic="D2"] .status[data-status="in progress"]').waitFor();
-    await go("/");
-    // "I know this already" completes the topic, which must show on its card.
-    await page.locator('[data-group="1.1"]').click();
-    await page.getByRole("button", { name: "I know this already" }).click();
+    await shot("lesson-phone", false);
     await go("/");
     await page.locator("[data-group]", { hasText: "1 of 5" }).waitFor();
     assert.equal(await page.locator('[data-group="1.1"] progress').evaluate((bar) => bar.value), 1);

@@ -1,8 +1,8 @@
 ---
 import "../styles/site.css";
 import engine from "../engine.json";
-interface Props { title: string; description?: string; wide?: boolean }
-const { wide = false, title, description = "Learn to code with short, free lessons, and build small games you can play. JavaScript and TypeScript, right in your browser." } = Astro.props;
+interface Props { title: string; description?: string }
+const { title, description = "Learn to code with short, free lessons, and build small games you can play. JavaScript and TypeScript, right in your browser." } = Astro.props;
 const commit = process.env.SITE_COMMIT ?? "local";
 ---
 <!doctype html>
@@ -21,7 +21,7 @@ const commit = process.env.SITE_COMMIT ?? "local";
       try { const saved = localStorage.getItem("academy:theme"); if (saved) document.documentElement.dataset.theme = saved; } catch {}
     </script>
   </head>
-  <body class:list={{ wide }}>
+  <body>
         {engine.commit === "preview" && <p class="draft">Draft: unpublished lessons, on this computer only</p>}
     <a class="skip" href="#main">Skip to the content</a>
         <header class="nav"><div class="nav-in">

@@ -1,97 +1,73 @@
 ---
-import { course, lessons, type Lesson } from "@jacquard-engine/lessons";
-import Group from "../../components/Group.astro";
-import Page from "../../layouts/Page.astro";
-import { groups } from "../../lib/groups";
+import { lessons, type Lesson } from "@jacquard-engine/lessons";
+import engine from "../../engine.json";
 import { parts } from "../../lib/rich";
 export function getStaticPaths() {
   return Object.values(lessons).map((lesson) => ({ params: { id: lesson.id.toLowerCase() }, props: { lesson } }));
 }
 const { lesson } = Astro.props as { lesson: Lesson };
-const group = course.find(({ topics }) => topics.some(({ id }) => id === lesson.id))!;
 ---
-<Page title={lesson.title} description={lesson.goal} wide>
-  <article data-lesson={lesson.id}>
-    <header class="head">
-      <p class="crumb"><a href="/#curriculum">Curriculum</a> / {group.id} {groups[group.id]?.title ?? group.title}</p>
+{/* The notebook brings its own breadcrumbs and styles, so this page doesn't use the site's layout. */}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
+  <meta name="description" content={lesson.goal} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <title>{lesson.title} · Jacquard Academy</title>
+  <style is:inline>
+    body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #0d1628; color: #e6ebf5; font-family: system-ui, sans-serif; }
+    #notebook { flex: 1; min-height: 0; }
+    .draft { margin: 0; padding: .25rem 1rem; text-align: center; background: #7a5c22; color: #fff8e4; font-size: .85rem; }
+    .notice { max-width: 46rem; margin: auto; padding: 1.25rem; line-height: 1.6; } .notice a { color: #8ec5ff; }
+  </style>
+</head>
+<body>
+  {engine.commit === "preview" && <p class="draft">Draft: unpublished lessons, on this computer only</p>}
+  <div id="notebook" data-lesson={lesson.id}></div>
+  <noscript>
+    <main class="notice">
+      <p><a href="/">Jacquard Academy</a></p>
       <h1>{lesson.title}</h1>
-      <p class="goal">{lesson.goal}</p>
-      <details class="group"><summary>All topics in {group.id}</summary><Group group={group} current={lesson.id} /></details>
-    </header>
-    <div class="bar">
-      <nav class="steps" aria-label="Steps of this lesson">
-        <a href="#explain" data-step="explain">Explain</a><a href="#examples" data-step="examples">Examples</a>
-        <a href="#use" data-step="use">Use it</a><a href="#test" data-step="test">Final test</a>
-      </nav>
-      <span id="status" class="soft" role="status"></span>
-    </div>
-    <noscript><p class="panel">Running code and saving progress need JavaScript turned on. You can still read the explanation.</p></noscript>
-    <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
-
-    <div class="notebook">
-    <p class="how soft">Each numbered cell is a small program of its own. Change it as you like, then press <strong>▶ Run</strong>, or <kbd>Shift</kbd>+<kbd>Enter</kbd> to run it and go to the next one.</p>
-    <section id="explain">
-      <h2>1. Explain</h2>
+      <p>{lesson.goal} Running programs needs JavaScript turned on. This is the explanation:</p>
       {lesson.explain.map((block) =>
         block.kind === "text" ? <p>{parts(block.text).map(({ kind, text }) => kind === "code" ? <code>{text}</code> : kind === "strong" ? <strong>{text}</strong> : text)}</p>
-        : block.kind === "code" ? <div data-code><pre>{block.code}</pre></div>
-        : <figure class="list"><figcaption><code>{block.name}</code></figcaption><ol start="0">{block.items.map((item, i) => <li><code>{JSON.stringify(item)}</code><span>{i}</span></li>)}</ol></figure>
+        : block.kind === "code" ? <pre>{block.code}</pre>
+        : <p><code>{block.name}</code>: {block.items.map((item, i) => `${i}: ${JSON.stringify(item)}`).join(", ")}</p>
       )}
-      <button id="read" class="primary" type="button">I have read this</button>
-    </section>
-    <section id="examples"><h2>2. Examples</h2><p class="soft">Say what each program prints before you run it. A wrong guess is useful too.</p><div class="tasks"></div></section>
-    <section id="use"><h2>3. Use it</h2><div class="tasks"></div></section>
-    <section id="test"><h2>4. Final test</h2><p class="soft">These may need this topic, an earlier one, or both. Working out which is part of the problem.</p><div class="tasks"></div></section>
-    <section id="more">
-      <details><summary>More examples, practice and reading</summary>
-        <div class="tasks"></div>
-        <ul>{lesson.more.links.map(({ title, url }) => <li><a href={url}>{title}</a></li>)}</ul>
-      </details>
-      <p><button id="known" type="button">I know this already</button></p>
-      <p class="soft credit">The text of this lesson is by the Jacquard Engine contributors, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
-    </section>
-    </div>
-  </article>
-</Page>
-<script src="../../scripts/lesson.ts"></script>
-<style is:global>
-  .head { padding: 0 1.5rem 1rem; } .head > p { margin: 0; } .head .goal { font-size: 1.15rem; margin: .3rem 0 .6rem; }
-  .head summary, article details summary { cursor: pointer; } .head .group[open] summary { margin-bottom: .6rem; }
-  .bar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; justify-content: space-between; padding: .55rem 1.5rem; background: var(--paper); border-block: 1px solid var(--rule); }
-  .steps { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
-  .steps a::before { content: "○ "; color: var(--gilt); } .steps a.done::before { content: "● "; color: var(--ok); }
-
-  /* The lesson is one notebook: cells of text and cells of code, in the colours of the editor, which is always dark. */
-  .notebook { --ink: #dbe2ee; --soft: #a3aec2; --crimson: #7cc0ff; --gilt: #5b7bb4; --rule: #333d52; --panel: #171c28; --field: #1d2330; --ok: #6fdca6; --wrong: #ff9a9a; --gutter: 7rem;
-    color-scheme: dark; color: var(--ink); background: #10141d; padding: 1.25rem 1.5rem 4rem var(--gutter); font: 1rem/1.6 system-ui, "Segoe UI", sans-serif; }
-  .notebook :is(h2, h3) { font-family: inherit; font-weight: 650; } .notebook h2 { font-size: 1.5rem; } .notebook h3 { font-size: 1.12rem; }
-  .notebook :is(p, h2, h3, li, figcaption) { max-width: 60rem; }
-  .notebook section { margin-top: 2.25rem; padding-top: 1.75rem; border-top: 1px solid var(--rule); } .how + section { margin-top: 0; }
-  .notebook pre { margin: 0 0 .75rem; padding: .6rem 1rem; overflow-x: auto; background: var(--field); border: 1px solid var(--rule); border-radius: 4px; line-height: 1.5; }
-  .notebook button:not(.jq-box *) { border-color: var(--rule); border-radius: 4px; } .notebook button.primary { background: #2f6fb7; border-color: #2f6fb7; color: #fff; }
-  .notebook :focus-visible { outline-color: #7cc0ff; }
-  .editor { position: relative; margin: 0 0 1.5rem; }
-  .editor textarea { display: block; width: 100%; padding: .6rem 1rem; color: inherit; background: var(--field); border: 1px solid var(--rule); border-radius: 4px; line-height: 1.5; resize: vertical; white-space: pre; overflow-x: auto; }
-  .prompt { position: absolute; top: .3rem; right: 100%; width: calc(var(--gutter) - 1.4rem); margin-right: .9rem; text-align: right; font: .85rem/1.5 ui-monospace, Consolas, Menlo, monospace; color: #7cc0ff; white-space: nowrap; }
-  .prompt button { display: block; margin: .35rem 0 0 auto; padding: .2rem .6rem; font: 600 .85rem system-ui, sans-serif; background: #1f7a4f; color: #fff; } .prompt.result { color: #ffb07c; } .prompt.quiet { color: var(--soft); }
-  .code-cell .jq-box { min-height: 4.6rem; }
-  .editor:focus-within > .jq-box { box-shadow: -4px 0 0 #4d9be6; }
-  .jq-box { margin-bottom: .6rem; } .jq-box h3 { font-family: inherit; } .jq-box .cm-content:focus-visible { outline: none; }
-  .buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin: .6rem 0; }
-  .out-row { position: relative; } .notebook .out { white-space: pre-wrap; overflow-wrap: anywhere; background: none; border-color: transparent; padding-block: .3rem; }
-  .task { padding-top: 1.25rem; } .task + .task, .tasks > div + div { border-top: 1px dashed var(--rule); }
-  .task > :last-child { margin-bottom: 1.25rem; }
-  .right, .wrong { font-weight: 700; margin: .75rem 0 .5rem; } .right { color: var(--ok); } .wrong { color: var(--wrong); }
-  .checks, .reasons { margin: 0 0 1rem; padding: 0; list-style: none; } .checks li, .reasons li { margin-bottom: .4rem; }
-  .option { display: block; width: 100%; text-align: left; margin-bottom: .5rem; white-space: pre-wrap; }
-  .option.picked { outline: 2px solid #7cc0ff; }
-  .list { margin: 0 0 1.25rem; } .list ol { display: flex; flex-wrap: wrap; gap: .3rem; list-style: none; padding: 0; margin: .4rem 0 0; }
-  .list li { text-align: center; } .list li code { display: block; padding: .5rem .9rem; border: 1px solid var(--gilt); background: var(--field); } .list li span { font-size: .9rem; color: var(--soft); }
-  .task details { margin: .75rem 0; }
-  #more > details > .tasks { margin-top: 1rem; } .credit { font-size: .95rem; }
-  kbd { padding: .05em .4em; border: 1px solid var(--rule); border-radius: 3px; font: .85em ui-monospace, Consolas, monospace; }
-  @media (max-width: 48rem) {
-    .notebook { --gutter: 1rem; padding-right: 1rem; } .head, .bar { padding-inline: 1rem; }
-    .prompt { position: static; width: auto; margin: 0 0 .35rem; display: flex; align-items: center; gap: .8rem; } .prompt button { margin: 0; }
-  }
-</style>
+    </main>
+  </noscript>
+  <script>
+    import { Device, LessonProgress, lessons, mountNotebook, type StepName } from "@engine/index";
+    const parent = document.getElementById("notebook")!;
+    const steps: StepName[] = ["explain", "examples", "use", "test"];
+    const stepInAddress = () => steps.find((step) => location.hash === `#${step}`);
+    const pathOf = (id: string) => `/lessons/${id.toLowerCase()}/`;
+    try {
+      const progress = await LessonProgress.open((await Device.open()).progress());
+      const notebook = mountNotebook(parent, parent.dataset.lesson!, {
+        progress,
+        step: stepInAddress(),
+        home: { label: "Jacquard Academy", onClick: () => location.assign("/") },
+        onShow(id) {
+          document.title = `${lessons[id]!.title} · Jacquard Academy`;
+          if (location.pathname !== pathOf(id)) history.pushState(null, "", pathOf(id));
+        },
+      });
+      // The browser's Back and Forward buttons, between lessons.
+      addEventListener("popstate", () => {
+        const lesson = Object.values(lessons).find(({ id }) => pathOf(id) === location.pathname);
+        if (lesson) notebook.open(lesson.id, stepInAddress());
+      });
+    } catch (error) {
+      console.error(error);
+      const note = document.createElement("p");
+      note.className = "notice";
+      note.textContent = "The lesson could not load. Check your connection, then reload the page.";
+      parent.replaceChildren(note);
+    }
+  </script>
+</body>
+</html>
