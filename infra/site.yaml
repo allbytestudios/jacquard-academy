@@ -1,0 +1,312 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Hosting for jacquardacademy.com. A private bucket behind CloudFront, a deploy role, and a cost guard.
+
+# Deploy with --tags Project=jacquard-academy: the budget counts only what carries that tag.
+# Never tag the domain registration with it. The yearly renewal alone would trip the shutoff.
+
+Parameters:
+  DomainName: { Type: String, Default: jacquardacademy.com }
+  ConnectDomain:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+    Description: Creates the certificate and DNS records, and puts the site on the domain.
+  HostedZoneId: { Type: String, Default: "" }
+  WebAclArn:
+    Type: String
+    Default: ""
+    Description: The web ACL that the CloudFront pricing plan adds. Pass it on every update once the plan is attached.
+  OidcProviderArn: { Type: String }
+  OidcSubject:
+    Type: String
+    Description: >-
+      The sub claim of this repo's main branch. GitHub puts numeric IDs in it for new repos. See sub_claim_prefix in
+      `gh api repos/OWNER/REPO/actions/oidc/customization/sub`, and add ":ref:refs/heads/main".
+  AlertEmail: { Type: String, NoEcho: true }
+  MonthlyLimit: { Type: Number, Default: 10 }
+
+Conditions:
+  Connected: !Equals [!Ref ConnectDomain, "true"]
+  HasWebAcl: !Not [!Equals [!Ref WebAclArn, ""]]
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${Bucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  OriginAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  RequestFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${AWS::StackName}-request"
+      AutoPublish: true
+      FunctionConfig: { Comment: www redirect and clean URLs, Runtime: cloudfront-js-2.0 }
+      FunctionCode: !Sub |
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri;
+          var last = uri.split("/").pop();
+          var www = request.headers.host && request.headers.host.value === "www.${DomainName}";
+          var bare = last !== "" && last.indexOf(".") === -1;
+          if (www || bare) {
+            // One leading slash only, so a path like //other.site can't turn into a redirect to another site.
+            var path = "/" + uri.replace(/^[\/\\]+/, "") + (bare ? "/" : "");
+            return {
+              statusCode: 301,
+              statusDescription: "Moved Permanently",
+              headers: { location: { value: (www ? "https://${DomainName}" : "") + path } }
+            };
+          }
+          if (last === "") request.uri = uri + "index.html";
+          return request;
+        }
+
+  ResponseFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${AWS::StackName}-response"
+      AutoPublish: true
+      FunctionConfig: { Comment: Content security policy, Runtime: cloudfront-js-2.0 }
+      # Learner code runs in srcdoc frames, which inherit this policy.
+      FunctionCode: !Sub |
+        function handler(event) {
+          var headers = event.response.headers;
+          headers["content-security-policy"] = { value: "default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" };
+          var host = event.request.headers.host;
+          if (!host || host.value !== "${DomainName}") headers["x-robots-tag"] = { value: "noindex" };
+          return event.response;
+        }
+
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Condition: Connected
+    Properties:
+      DomainName: !Ref DomainName
+      SubjectAlternativeNames: [!Sub "www.${DomainName}"]
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - { DomainName: !Ref DomainName, HostedZoneId: !Ref HostedZoneId }
+        - { DomainName: !Sub "www.${DomainName}", HostedZoneId: !Ref HostedZoneId }
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: Jacquard Academy
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        DefaultRootObject: index.html
+        Aliases: !If [Connected, [!Ref DomainName, !Sub "www.${DomainName}"], !Ref "AWS::NoValue"]
+        ViewerCertificate: !If
+          - Connected
+          - { AcmCertificateArn: !Ref Certificate, SslSupportMethod: sni-only, MinimumProtocolVersion: TLSv1.2_2021 }
+          - !Ref AWS::NoValue
+        WebACLId: !If [HasWebAcl, !Ref WebAclArn, !Ref "AWS::NoValue"]
+        Origins:
+          - Id: site
+            DomainName: !GetAtt Bucket.RegionalDomainName
+            OriginAccessControlId: !Ref OriginAccess
+            S3OriginConfig: { OriginAccessIdentity: "" }
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # AWS managed: CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # AWS managed: SecurityHeadersPolicy
+          FunctionAssociations:
+            - { EventType: viewer-request, FunctionARN: !GetAtt RequestFunction.FunctionARN }
+            - { EventType: viewer-response, FunctionARN: !GetAtt ResponseFunction.FunctionARN }
+        CustomErrorResponses:
+          # S3 answers 403 for a missing file, because CloudFront isn't allowed to list the bucket.
+          - { ErrorCode: 403, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 10 }
+          - { ErrorCode: 404, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 10 }
+
+  Records:
+    Type: AWS::Route53::RecordSetGroup
+    Condition: Connected
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - { Name: !Ref DomainName, Type: A, AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 } }
+        - { Name: !Ref DomainName, Type: AAAA, AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 } }
+        - { Name: !Sub "www.${DomainName}", Type: A, AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 } }
+        - { Name: !Sub "www.${DomainName}", Type: AAAA, AliasTarget: { DNSName: !GetAtt Distribution.DomainName, HostedZoneId: Z2FDTNDATAQYW2 } }
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref OidcProviderArn }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref OidcSubject
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: "s3:ListBucket", Resource: !GetAtt Bucket.Arn }
+              - { Effect: Allow, Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource: !Sub "${Bucket.Arn}/*" }
+              - Effect: Allow
+                Action: ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"]
+                Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  # --- Cost guard ---
+  NoticeTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref AlertEmail }]
+
+  ShutoffTopic:
+    Type: AWS::SNS::Topic
+
+  TopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref NoticeTopic, !Ref ShutoffTopic]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: [budgets.amazonaws.com, cloudwatch.amazonaws.com] }
+            Action: sns:Publish
+            Resource: "*"
+            Condition: { StringEquals: { "aws:SourceAccount": !Ref "AWS::AccountId" } }
+
+  ShutoffRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: "sts:AssumeRole" }]
+      ManagedPolicyArns: ["arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+      Policies:
+        - PolicyName: shutoff
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ["cloudfront:GetDistributionConfig", "cloudfront:UpdateDistribution"]
+                Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+              - { Effect: Allow, Action: "sns:Publish", Resource: !Ref NoticeTopic }
+
+  ShutoffFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: index.handler
+      Timeout: 60
+      Role: !GetAtt ShutoffRole.Arn
+      Environment:
+        Variables: { DISTRIBUTION: !Ref Distribution, NOTICE: !Ref NoticeTopic }
+      Code:
+        ZipFile: |
+          import os
+          import boto3
+
+          def handler(event, context):
+              cdn, sns = boto3.client("cloudfront"), boto3.client("sns")
+              site, notice = os.environ["DISTRIBUTION"], os.environ["NOTICE"]
+              try:
+                  current = cdn.get_distribution_config(Id=site)
+                  config = current["DistributionConfig"]
+                  if not config["Enabled"]:
+                      return "already off"
+                  config["Enabled"] = False
+                  cdn.update_distribution(Id=site, DistributionConfig=config, IfMatch=current["ETag"])
+              except Exception as error:
+                  sns.publish(TopicArn=notice, Subject="Jacquard Academy: automatic shutoff FAILED",
+                              Message=f"The spending limit was reached, but the site could not be turned off: {error}\n\n"
+                                      f"Turn it off by hand: AWS console, CloudFront, distribution {site}, Disable.")
+                  raise
+              sns.publish(TopicArn=notice, Subject="Jacquard Academy was turned off (spending limit)",
+                          Message="The monthly spending limit was reached, so the site was turned off.\n\n"
+                                  "To turn it back on: find out what cost the money, then AWS console, CloudFront, "
+                                  f"distribution {site}, Enable. It takes a few minutes.")
+              return "turned off"
+
+  ShutoffPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ShutoffFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref ShutoffTopic
+
+  ShutoffSubscription:
+    Type: AWS::SNS::Subscription
+    Properties: { TopicArn: !Ref ShutoffTopic, Protocol: lambda, Endpoint: !GetAtt ShutoffFunction.Arn }
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    DependsOn: TopicPolicy
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-monthly"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyLimit, Unit: USD }
+        CostFilters: { TagKeyValue: ["user:Project$jacquard-academy"] }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }
+          Subscribers: [{ SubscriptionType: SNS, Address: !Ref NoticeTopic }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: SNS, Address: !Ref ShutoffTopic }]
+
+  # Email only. A burst costs nothing on the flat-rate plan. If the site ever moves to pay-as-you-go, send this to
+  # ShutoffTopic first: billing data lags by hours, and this doesn't.
+  TrafficAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DependsOn: TopicPolicy
+    Properties:
+      AlarmDescription: More than 25 GB served in an hour.
+      Namespace: AWS/CloudFront
+      MetricName: BytesDownloaded
+      Dimensions: [{ Name: DistributionId, Value: !Ref Distribution }, { Name: Region, Value: Global }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 25000000000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref NoticeTopic]
+
+Outputs:
+  BucketName: { Value: !Ref Bucket }
+  DistributionId: { Value: !Ref Distribution }
+  TestAddress: { Value: !Sub "https://${Distribution.DomainName}/" }
+  DeployRoleArn: { Value: !GetAtt DeployRole.Arn }
+  ShutoffTopicArn: { Value: !Ref ShutoffTopic }
