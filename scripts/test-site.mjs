@@ -93,6 +93,9 @@ const parts = {
     await page.locator('[data-book="1"] .done').waitFor();
     await page.locator('[data-book="2"] .lessons a').click();
     await page.locator(".jq-page").waitFor();
+    assert.equal(await page.title(), "Text · Jacquard Academy");
+    await go("/lessons/d2/");
+    await page.locator(".jq-page").waitFor();
     assert.equal(await page.title(), "Lists · Jacquard Academy");
     await shot("lesson", false);
 
@@ -141,7 +144,7 @@ const parts = {
       else { await box.locator("textarea").fill(item.output.join(" ")); await run(); }
       await says(box, "Right.");
     }
-    await page.getByText("Lists is completed.").waitFor();
+    await page.getByText("Lists is complete!").waitFor();
     const [folder] = /\d+%/.exec(await page.locator(".jq-folder", { hasText: "Intro to data" }).textContent());
     assert.notEqual(folder, "0%");
     await page.setViewportSize({ width: 375, height: 800 });
@@ -152,9 +155,7 @@ const parts = {
     await page.locator('[data-book="2"] .percent', { hasText: folder }).waitFor();
     assert.equal(await page.locator('[data-book="2"] progress').evaluate((bar) => `${bar.value}%`), folder);
     await shot("home-progress", false);
-    // Nothing left to do in the chapter, so its card opens the overview.
-    await page.locator('[data-book="2"] .lessons a').click();
-    await page.waitForURL("**/course/2/");
+    await go("/course/2/");
     await page.locator('.status[data-status="completed"]').waitFor();
     await shot("book", false);
     assert.deepEqual(errors, []);
