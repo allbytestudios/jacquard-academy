@@ -49,7 +49,7 @@ const parts = {
   async "home shows the curriculum and progress"() {
     const { page, errors, shot, go, fits } = await open();
     await go("/");
-    await page.locator("[data-group]", { hasText: "0 of 5 completed" }).waitFor();
+    await page.locator("[data-group]", { hasText: "0 of 5" }).waitFor();
     await shot("home");
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("home");
@@ -59,7 +59,7 @@ const parts = {
   async "a lesson runs code and remembers progress"() {
     const { page, errors, shot, go, fits } = await open();
     await go("/");
-    await page.locator("[data-topic] a").first().click();
+    await page.locator('[data-group="1.1"]').click();
     const editor = page.locator("#explain .editor").first();
     await editor.locator("textarea").fill('console.log("hello", 1 + 1);\nconsole.log(typeof document, typeof localStorage);');
     await editor.getByRole("button", { name: "Run" }).click();
@@ -84,14 +84,24 @@ const parts = {
     await fits("lesson");
     await shot("lesson-phone");
     await go("/");
-    await page.locator('.status[data-status="in progress"]').waitFor();
+    // The card leads to the first step that isn't finished, and that step must be in view.
+    await page.locator('[data-group="1.1"][href="/lessons/d2/#examples"]').click();
+    await page.locator("#examples .task").first().waitFor();
+    await page.waitForFunction(() => Math.abs(document.querySelector("#examples").getBoundingClientRect().top) < 200);
+    await page.locator('[data-topic="D2"] .status[data-status="in progress"]').waitFor();
+    await go("/");
     // "I know this already" completes the topic, which must show on its card.
-    await page.locator("[data-topic] a").first().click();
+    await page.locator('[data-group="1.1"]').click();
     await page.getByRole("button", { name: "I know this already" }).click();
     await go("/");
-    await page.locator("[data-group]", { hasText: "1 of 5 completed" }).waitFor();
+    await page.locator("[data-group]", { hasText: "1 of 5" }).waitFor();
     assert.equal(await page.locator('[data-group="1.1"] progress').evaluate((bar) => bar.value), 1);
     await shot("home-progress", false);
+    // Nothing left to do in the group, so its card opens the overview.
+    await page.locator('[data-group="1.1"]').click();
+    await page.waitForURL("**/course/1-1/");
+    await page.locator('.status[data-status="completed"]').waitFor();
+    await shot("group", false);
     assert.deepEqual(errors, []);
   },
   async "tic-tac-toe opens in the studio"() {

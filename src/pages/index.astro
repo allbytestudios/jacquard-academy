@@ -1,7 +1,7 @@
 ---
 import { course, lessons } from "@jacquard-engine/lessons";
 import Page from "../layouts/Page.astro";
-import { groups } from "../lib/groups";
+import { groupPath, groups } from "../lib/groups";
 ---
 <Page title="Jacquard Academy">
   <div class="hero">
@@ -13,33 +13,18 @@ import { groups } from "../lib/groups";
 
   <section id="curriculum" aria-label="Curriculum">
     <div class="cards">
-      {course.map(({ id, title, topics }) => (
-        <section class="card" data-group={id}>
-          <p class="num">{id}</p>
-          <h2>{groups[id]?.title ?? title}</h2>
-          <p class="about">{groups[id]?.about}</p>
-          <div class="meter"><progress max={topics.length} value="0" aria-label={`${groups[id]?.title ?? title}: lessons completed`}></progress><span class="done-count">0 of {topics.length} completed</span></div>
-          <ul>
-            {topics.map((topic) => lessons[topic.id]
-              ? <li data-topic={topic.id}><a href={`/lessons/${topic.id.toLowerCase()}/`}>{topic.title}</a><span class="status">Not started</span></li>
-              : <li class="later"><span>{topic.title}</span><span class="status">Coming soon</span></li>)}
-          </ul>
-        </section>
-      ))}
-      <section class="card milestone">
-        <p class="num">Milestone</p>
-        <h2>Guess the number</h2>
-        <p class="about">Show that you understood 1.1 to 1.4 by building a game with them. The computer picks a number, you guess, and your code says too low, too high or correct.</p>
-        <p class="proof">Build it, pass its tests, play it.</p>
-        <p class="foot">Coming soon</p>
-      </section>
-      <section class="card milestone">
-        <p class="num">Milestone</p>
-        <h2>Tic-tac-toe</h2>
-        <p class="about">Twelve small functions make a complete game. Each one has its own tests, so you know exactly which parts you have right.</p>
-        <p class="proof">Build it, pass its tests, play it.</p>
-        <p class="foot"><a class="button" href="/games/tic-tac-toe/">Open tic-tac-toe</a></p>
-      </section>
+      {course.map(({ id, title, topics }) => {
+        const first = topics.find((topic) => lessons[topic.id]);
+        return (
+          <a class="card" data-group={id} href={first ? `/lessons/${first.id.toLowerCase()}/` : groupPath(id)}>
+            <span class="num">{id}</span>
+            <h2>{groups[id]?.title ?? title}</h2>
+            <span class="meter"><progress max={topics.length} value="0" aria-label="Lessons completed"></progress><span class="done-count">0 of {topics.length}</span></span>
+          </a>
+        );
+      })}
+      <div class="card milestone"><span class="num">Milestone</span><h2>Guess the number</h2><span class="foot">Coming soon</span></div>
+      <a class="card milestone" href="/games/tic-tac-toe/"><span class="num">Milestone</span><h2>Tic-tac-toe</h2></a>
     </div>
   </section>
 
@@ -70,7 +55,7 @@ import { groups } from "../lib/groups";
       </div>
       <div>
         <h3>For parents</h3>
-        <p>It is free, with no ads or tracking. A computer with a keyboard works best. To see how it is going, look at the progress bars above, or ask to be shown the latest game and how one part of it works.</p>
+        <p>It is free, with no ads or tracking. A computer with a keyboard works best. To see how it is going, look at the progress bars on the cards, or ask to be shown the latest game and how one part of it works.</p>
       </div>
       <div>
         <h3>Why “Jacquard”</h3>
@@ -92,25 +77,17 @@ import { groups } from "../lib/groups";
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
   .heading { text-align: center; font-size: clamp(1.7rem, 4vw, 2.2rem); margin: 0 0 1.25rem; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; margin-bottom: 3rem; }
-  .card { display: flex; flex-direction: column; padding: 1.4rem 1.5rem; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); }
-  .card h2 { font-size: 1.6rem; color: var(--crimson); margin: 0 0 .5rem; }
-  .num { color: var(--soft); margin: 0 0 .1rem; }
-  .about { margin-bottom: 1rem; }
-  .foot { margin: auto 0 0; }
-  .meter { display: flex; align-items: center; gap: .9rem; margin-bottom: .8rem; font-size: .95rem; white-space: nowrap; }
+  .card { display: flex; flex-direction: column; min-height: 9.5rem; padding: 1.3rem 1.5rem; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); transition: transform .15s, box-shadow .15s; }
+  a.card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--shadow); }
+  .card h2 { font-size: 1.8rem; color: var(--crimson); margin: 0; }
+  .num, .foot { color: var(--soft); }
+  .meter, .foot { margin-top: auto; }
+  .meter { display: flex; align-items: center; gap: .9rem; white-space: nowrap; }
   progress { appearance: none; flex: 1; min-width: 0; height: .7rem; border: 1px solid var(--gilt); background: var(--field); }
   progress::-webkit-progress-bar { background: var(--field); } progress::-webkit-progress-value { background: var(--ok); } progress::-moz-progress-bar { background: var(--ok); }
-  .card ul { list-style: none; margin: 0; padding: 0; }
-  .card li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .4rem 0; border-top: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); }
-  .card li a { font-weight: 700; }
-  .later { color: var(--soft); }
-  .status { color: var(--soft); font-size: .92rem; white-space: nowrap; }
-  .status[data-status="completed"] { color: var(--ok); font-weight: 700; } .status[data-status="completed"]::before { content: "✓ "; }
-  .status[data-status="in progress"] { color: var(--crimson); font-weight: 700; }
   .milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
   .milestone .num { color: var(--game-ink); font-weight: 700; }
-  .proof { font: 1.15rem AllByteCustom, Georgia, serif; }
-  .milestone .button { background: var(--game-line); border-color: var(--game-line); color: #fff; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } a.card:hover { transform: none; } }
   #about { border-top: 2px solid var(--rule); padding-top: 2.25rem; }
   .intro { max-width: 42rem; margin: 0 auto 2rem; text-align: center; font-size: 1.12rem; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.75rem; }

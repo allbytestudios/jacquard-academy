@@ -1,16 +1,21 @@
 ---
 import { course, lessons, type Lesson } from "@jacquard-engine/lessons";
+import Group from "../../components/Group.astro";
 import Page from "../../layouts/Page.astro";
+import { groups } from "../../lib/groups";
 import { parts } from "../../lib/rich";
 export function getStaticPaths() {
   return Object.values(lessons).map((lesson) => ({ params: { id: lesson.id.toLowerCase() }, props: { lesson } }));
 }
 const { lesson } = Astro.props as { lesson: Lesson };
-const group = course.find(({ topics }) => topics.some(({ id }) => id === lesson.id));
+const group = course.find(({ topics }) => topics.some(({ id }) => id === lesson.id))!;
 ---
 <Page title={lesson.title} description={lesson.goal}>
   <article data-lesson={lesson.id}>
-    <p class="soft crumb"><a href="/#curriculum">Curriculum</a> / {group?.id} {group?.title}</p>
+    <div class="panel group">
+      <p class="group-name"><a href="/#curriculum">Curriculum</a> / {group.id} {groups[group.id]?.title ?? group.title}</p>
+      <Group group={group} current={lesson.id} />
+    </div>
     <h1>{lesson.title}</h1>
     <p class="goal">{lesson.goal}</p>
     <div class="bar">
@@ -49,7 +54,7 @@ const group = course.find(({ topics }) => topics.some(({ id }) => id === lesson.
 <style is:global>
   article { max-width: 46rem; margin: 0 auto; }
   article > section { margin-top: 3rem; }
-  .crumb { margin: 0 0 .4rem; } .goal { font-size: 1.15rem; margin: .5rem 0 1.25rem; }
+  .group { margin-bottom: 2rem; } .group-name { margin: 0 0 .5rem; } .goal { font-size: 1.15rem; margin: .5rem 0 1.25rem; }
   .bar { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; border-block: 1px solid var(--rule); padding: .6rem 0; }
   .steps { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
   .steps a::before { content: "○ "; color: var(--gilt); } .steps a.done::before { content: "● "; color: var(--ok); }

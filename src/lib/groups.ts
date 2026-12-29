@@ -5,3 +5,6 @@ export const groups: Record<string, { title: string; about: string }> = {
   "1.3": { title: "Intro to functions", about: "Split a program into small, reusable pieces, decide what goes in and out, and test that each piece works." },
   "1.4": { title: "Reading and debugging", about: "Make sense of error messages, track down a bug step by step, and find your way around code you didn’t write." },
 };
+
+/** The page with everything in a group. For when there is no lesson to go to. */
+export const groupPath = (id: string) => `/course/${id.replace(".", "-")}/`;

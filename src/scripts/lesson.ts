@@ -1,6 +1,7 @@
 import { course, before, lessons, type Task } from "@jacquard-engine/lessons";
 import { checkChoice, checkPrediction, checkProgram, Device, LessonProgress, runProgram, type ProgramResult, type StepName } from "@engine/index";
 import { parts } from "../lib/rich";
+import { showTopics } from "./topics";
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const article = document.querySelector<HTMLElement>("[data-lesson]")!;
@@ -32,6 +33,7 @@ function addButton(parent: HTMLElement, text: string, action: () => unknown, cla
 }
 
 function refresh(): void {
+  showTopics(progress);
   const status = progress.status(lesson.id);
   at("status").textContent = { "not started": "Not started", "in progress": "In progress", completed: "Completed" }[status];
   for (const link of article.querySelectorAll<HTMLElement>(".steps [data-step]")) {
@@ -218,3 +220,5 @@ at("known").addEventListener("click", () => {
 labelKnown();
 at("unsaved").hidden = device.lasting;
 refresh();
+// The tasks have just been added, so the step in the address has moved.
+if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
