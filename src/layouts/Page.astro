@@ -2,7 +2,7 @@
 import "../styles/site.css";
 import engine from "../engine.json";
 interface Props { title: string; description?: string }
-const { title, description = "Free, open coding lessons in JavaScript and TypeScript. Learn at your own pace, right in the browser." } = Astro.props;
+const { title, description = "Learn to code with short, free lessons, and build small games you can play. JavaScript and TypeScript, right in your browser." } = Astro.props;
 const commit = process.env.SITE_COMMIT ?? "local";
 ---
 <!doctype html>

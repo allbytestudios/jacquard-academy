@@ -1,6 +1,6 @@
 import { course, lessons } from "@jacquard-engine/lessons";
 import { Device, NOBODY } from "@engine/device";
-import { LessonProgress, type StepName, type TopicStatus } from "@engine/progress";
+import { LessonProgress, type TopicStatus } from "@engine/progress";
 
 const at = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const LABELS: Record<TopicStatus, string> = { "not started": "Not started", "in progress": "In progress", completed: "Completed" };
@@ -14,16 +14,17 @@ async function show(): Promise<void> {
     const label = row.querySelector<HTMLElement>(".status")!;
     label.textContent = LABELS[status];
     label.dataset.status = status;
-    for (const step of row.querySelectorAll<HTMLElement>("[data-step]")) {
-      const done = progress.isDone(lesson, step.dataset.step as StepName);
-      step.classList.toggle("done", done);
-      step.querySelector(".sr")!.textContent = done ? ": done" : ": not done";
-    }
+  }
+  for (const { id, topics } of course) {
+    const card = document.querySelector<HTMLElement>(`[data-group="${id}"]`)!;
+    const done = topics.filter((topic) => progress.status(topic.id) === "completed").length;
+    card.querySelector("progress")!.value = done;
+    card.querySelector(".done-count")!.textContent = `${done} of ${topics.length} completed`;
   }
   const ready = course.flatMap(({ topics }) => topics).filter(({ id }) => lessons[id]);
   const done = ready.filter(({ id }) => progress.status(id) === "completed").length;
-  at("who").textContent = device.person ? `${device.person.name}’s progress` : "Your progress";
-  at("count").textContent = `${done} of ${ready.length} ${ready.length === 1 ? "lesson" : "lessons"} completed`;
+  const who = device.person ? `${device.person.name}: ` : "";
+  at("count").textContent = done > 0 || who ? `${who}${done} ${done === 1 ? "lesson" : "lessons"} completed` : "Free, in your browser, with no account";
   const next = progress.suggested();
   const link = at<HTMLAnchorElement>("next");
   const target = next ?? ready[0];

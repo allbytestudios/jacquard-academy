@@ -49,15 +49,15 @@ const parts = {
   async "home shows the curriculum and progress"() {
     const { page, errors, shot, go, fits } = await open();
     await go("/");
-    await page.getByText(/^0 of \d+ lessons? completed$/).waitFor();
+    await page.locator("[data-group]", { hasText: "0 of 5 completed" }).waitFor();
     await shot("home");
     await page.getByText("Someone else uses this device too").click();
     await page.getByLabel("Add someone").fill("Player");
     await page.getByRole("button", { name: "Add", exact: true }).click();
-    await page.getByText("Player’s progress").waitFor();
+    await page.getByText("Player: 0 lessons completed").waitFor();
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Remove this person" }).click();
-    await page.getByText("Your progress", { exact: true }).waitFor();
+    await page.getByText("Free, in your browser, with no account").waitFor();
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("home");
     await shot("home-phone");
@@ -93,7 +93,13 @@ const parts = {
     await go("/");
     await page.locator('.status[data-status="in progress"]').waitFor();
     await page.getByRole("link", { name: /^Continue with/ }).waitFor();
-    assert.equal(await page.locator("[data-topic] .steps .done").count(), 1);
+    // "I know this already" completes the topic, which must show on its card.
+    await page.locator("[data-topic] a").first().click();
+    await page.getByRole("button", { name: "I know this already" }).click();
+    await go("/");
+    await page.locator("[data-group]", { hasText: "1 of 5 completed" }).waitFor();
+    assert.equal(await page.locator('[data-group="1.1"] progress').evaluate((bar) => bar.value), 1);
+    await shot("home-progress", false);
     assert.deepEqual(errors, []);
   },
   async "tic-tac-toe opens in the studio"() {

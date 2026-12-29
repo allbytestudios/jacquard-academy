@@ -1,6 +1,6 @@
 # Jacquard Academy
 
-The website for [jacquardacademy.com](https://jacquardacademy.com): free coding lessons in JavaScript and TypeScript for ages 13 and up.
+The website for [jacquardacademy.com](https://jacquardacademy.com): free coding lessons in JavaScript and TypeScript, with small games to build along the way.
 
 **Status: being set up. The site is not live yet.**
 
