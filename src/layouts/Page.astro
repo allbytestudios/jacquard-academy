@@ -35,13 +35,13 @@ const commit = process.env.SITE_COMMIT ?? "local";
       <meta name="twitter:card" content="summary_large_image" />
     </>}
     {!RELEASED && <script is:inline>
-      // The new version, only in a browser that asked for it: see src/lib/release.ts.
+      // The new version, only in a browser that asked for it: see src/lib/release.ts. The engine uses the same key for unreleased lessons.
       try {
         const wanted = new URLSearchParams(location.search).get("preview");
-        if (wanted === "on") localStorage.setItem("academy:preview", "on");
-        if (wanted === "off") localStorage.removeItem("academy:preview");
+        if (wanted === "on") localStorage.setItem("jacquard:preview", "on");
+        if (wanted === "off") localStorage.removeItem("jacquard:preview");
         if (wanted) history.replaceState(null, "", location.pathname + location.hash);
-        if (localStorage.getItem("academy:preview") === "on") document.documentElement.dataset.next = "";
+        if (localStorage.getItem("jacquard:preview") === "on") document.documentElement.dataset.next = "";
       } catch {}
     </script>}
     <script is:inline>
