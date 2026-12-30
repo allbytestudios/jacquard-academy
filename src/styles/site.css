@@ -7,11 +7,14 @@
 :root[data-theme="dark"] { color-scheme: dark; --paper-tex: url("/art/paper-dark.jpg"); --paper: #1a130b; --veil: rgba(18, 13, 7, .28); --ink: #ecdcbd; --soft: #c9b58c;
   --crimson: #f0876f; --gilt: #c8a24e; --rule: rgba(200, 162, 78, .42); --panel: rgba(38, 29, 18, .72); --field: #15100a; --ok: #7ed29a; --game: #12302a; --game-line: #2b7f6d; --game-ink: #7fdcc4; --shadow: rgba(0, 0, 0, .55); }
 
+:root { --title: AllByteCustom, Georgia, serif; --heading: var(--title); --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --text: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; }
+
 * { box-sizing: border-box; }
 html { scroll-padding-top: 4.5rem; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--ink); font: 1.0625rem/1.62 "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--ink); font: 1.0625rem/1.62 var(--text);
   background: linear-gradient(var(--veil), var(--veil)), var(--paper-tex) center / cover fixed, var(--paper); }
-h1, h2, h3 { font-family: AllByteCustom, Georgia, serif; font-weight: 400; line-height: 1.2; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--heading); font-weight: 400; line-height: 1.2; text-wrap: balance; }
 h1 { color: var(--crimson); font-size: clamp(2rem, 5.5vw, 3rem); margin: 0; }
 h2 { font-size: 1.6rem; margin: 0 0 .75rem; }
 h3 { font-size: 1.2rem; margin: 0 0 .5rem; }
@@ -27,9 +30,9 @@ main { flex: 1; width: 100%; max-width: 58rem; margin: 0 auto; padding: 2rem cla
 
 .nav { position: sticky; top: 0; z-index: 5; background: linear-gradient(var(--veil), var(--veil)), var(--paper-tex) center / cover, var(--paper); border-bottom: 2px solid var(--rule); box-shadow: 0 3px 10px var(--shadow); }
 .nav-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 58rem; margin: 0 auto; padding: .5rem clamp(1.1rem, 4vw, 2.4rem); }
-.brand { display: inline-flex; align-items: center; gap: .55rem; font: 1.2rem AllByteCustom, Georgia, serif; color: var(--crimson); text-decoration: none; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; font: 1.2rem var(--title); color: var(--crimson); text-decoration: none; white-space: nowrap; }
 .nav nav { display: flex; align-items: center; gap: 1.2rem; }
-.nav nav a, .fnav a { font: .95rem AllByteCustom, Georgia, serif; color: var(--soft); text-decoration: none; }
+.nav nav a, .fnav a { font: .95rem var(--heading); color: var(--soft); text-decoration: none; }
 .nav nav a:hover, .fnav a:hover { color: var(--crimson); text-decoration: underline; }
 @media (max-width: 40rem) { .nav-in { flex-wrap: wrap; gap: .3rem 1rem; } .nav nav { width: 100%; justify-content: space-between; } html { scroll-padding-top: 7rem; } }
 
@@ -48,7 +51,11 @@ footer p { margin: .6rem 0 0; } footer p a { color: inherit; }
 
 /* What is new, and what it replaces: see src/lib/release.ts. */
 :root:not([data-next]) .next, :root[data-next] .now { display: none !important; }
-:root[data-next] :is(.nav nav a, .fnav a) { font: 1rem "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; }
+/* Only the name of the site keeps the decorated letters. A monospaced font is wider, so the sizes are smaller. */
+:root[data-next] { --heading: var(--mono); --text: var(--mono); }
+:root[data-next] body { font-size: .95rem; } :root[data-next] :is(h1, h2, h3, h4) { font-weight: 700; letter-spacing: -.02em; }
+:root[data-next] h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); } :root[data-next] main h2 { font-size: 1.25rem; } :root[data-next] :is(.nav nav a, .fnav a) { font-size: .9rem; }
+:root[data-next] .hero h1 { font: 400 clamp(2.7rem, 10vw, 5.5rem)/1.02 var(--title); letter-spacing: normal; }
 
 .draft { margin: 0; padding: .3rem 1rem; text-align: center; background: #7a5c22; color: #fff8e4; font-size: .92rem; }
 .draft a { color: inherit; }

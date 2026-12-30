@@ -76,7 +76,9 @@ import Page from "../layouts/Page.astro";
   .steps { margin: 0 0 2rem; } .steps h2 { text-align: center; font-size: 1.8rem; } .scroll { overflow-x: auto; margin-bottom: 1rem; }
   table { width: 100%; border-collapse: collapse; background: var(--panel); } th, td { padding: .6rem .8rem; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
   tbody th { white-space: nowrap; color: var(--crimson); } pre { margin: 0; padding: .7rem 1rem; overflow-x: auto; background: var(--field); border: 1px solid var(--rule); }
+  :global(:root[data-next]) .goal { font-size: 1.12rem; } :global(:root[data-next]) .intro { font-size: 1rem; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.75rem; }
   .how { margin: 0 0 1rem; padding-left: 1.3rem; } .how li { margin-bottom: .3rem; }
   .reuse { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 1.5rem; } .small { font-size: .95rem; }
+  @media (max-width: 44rem) { thead { display: none; } table, tbody, tr, tbody th, td { display: block; } tr { border-bottom: 1px solid var(--rule); } th, td { border: 0; padding: .3rem .8rem; } }
 </style>

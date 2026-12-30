@@ -298,6 +298,8 @@ const parts = {
     await fits("the new home");
     await go("/about/");
     await fits("the new About page");
+    assert.ok(await page.locator(".scroll").evaluate((box) => box.scrollWidth <= box.clientWidth), "the table fits");
+    await shot("next-about-narrow");
     await go("/");
     await page.setViewportSize({ width: 1280, height: 850 });
     await page.getByRole("button", { name: "Switch between light and dark" }).click();

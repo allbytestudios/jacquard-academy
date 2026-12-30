@@ -63,14 +63,15 @@ import { bookPath, lessonPath } from "../lib/books";
 <style>
   .hero { text-align: center; padding: clamp(1rem, 4vw, 2.5rem) 0 2.5rem; }
   .hero h1 { font-size: clamp(2.7rem, 10vw, 5.5rem); line-height: 1.02; }
-  .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 AllByteCustom, Georgia, serif; margin: .8rem 0 .6rem; }
+  .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 var(--heading); margin: .8rem 0 .6rem; }
+  :global(:root[data-next]) .tagline { font-size: clamp(1.1rem, 2.6vw, 1.45rem); font-weight: 700; } :global(:root[data-next]) .work h2 { font-size: 1.6rem; } :global(:root[data-next]) .work li strong { font-size: 1.05rem; font-weight: 700; } :global(:root[data-next]) .lede { font-size: 1rem; }
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
   .free { margin: .6rem 0 1.3rem; font-weight: 700; } .go { margin: 0; } .go .button { padding: .7rem 1.6rem; font-size: 1.15rem; }
   .count { margin: 0 0 .7rem; font-size: 1.15rem; }
   .unlock { text-align: center; font-size: .9rem; }
   #curriculum { max-width: 46rem; margin: 0 auto 2rem; }
   .book { display: grid; gap: .8rem; margin-bottom: 1.75rem; padding: 1.2rem clamp(.9rem, 3vw, 1.5rem) 1.5rem; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--panel) 45%, transparent); }
-  .book > h2 { margin: 0; font-size: 1.9rem; } .book > h2 .num { display: block; font: 1rem/1.4 "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+  .book > h2 { margin: 0; font-size: 1.9rem; } .book > h2 .num { display: block; font: 1rem/1.4 var(--text); }
   .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; }
   .lock { display: none; margin: 0; font-size: 1.05rem; }
   .card.milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
@@ -90,7 +91,7 @@ import { bookPath, lessonPath } from "../lib/books";
   .work { max-width: 46rem; margin: 0 auto 2.75rem; text-align: center; } .work h2 { font-size: 2.2rem; color: var(--crimson); }
   .work ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .8rem; margin: 0 0 1.2rem; padding: 0; list-style: none; counter-reset: step; }
   .work li { counter-increment: step; padding: .8rem; border: 1px solid var(--gilt); border-radius: 4px; background: var(--panel); line-height: 1.45; }
-  .work li strong { display: block; margin-bottom: .2rem; font: 1.3rem/1.2 AllByteCustom, Georgia, serif; color: var(--crimson); } .work li strong::before { content: counter(step) ". "; }
+  .work li strong { display: block; margin-bottom: .2rem; font: 1.3rem/1.2 var(--heading); color: var(--crimson); } .work li strong::before { content: counter(step) ". "; }
   .card .done { margin-top: auto; color: var(--ok); font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card[href]:hover { transform: none; } }
 </style>
