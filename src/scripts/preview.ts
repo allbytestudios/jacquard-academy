@@ -9,7 +9,7 @@ function showBar(): void {
   off.textContent = "Turn off";
   const banner = document.createElement("p");
   banner.className = "draft";
-  banner.append("Preview: you also see lessons that aren’t released yet, and every book is open. ", off);
+  banner.append("Preview: you also see lessons that aren’t released yet, and every chapter is open. ", off);
   document.body.prepend(banner);
 }
 

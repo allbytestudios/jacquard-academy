@@ -8,10 +8,12 @@ import { bookPath, lessonPath } from "../lib/books";
 <Page title="Jacquard Academy">
   <div class="hero">
     <h1>Jacquard Academy</h1>
-    <p class="tagline">Learn to code. Build games you can play.</p>
+    <p class="tagline now">Learn to code. Build games you can play.</p>
+    <p class="tagline next">Learn to code the way professionals do.</p>
     <div class="next">
-      <p class="lede">Learn JavaScript and TypeScript in short lessons, then use them to build small games.</p>
-      <p class="free">Free. No account. Nothing to install.</p>
+      <p class="lede">Write real code from your first lesson. Learn to design, build, test, and organize software, starting with simple games and working toward complex systems built by teams.</p>
+      <p class="lede">These are the foundations of software development, whether you write the code yourself or work with AI.</p>
+      <p class="free">Free and open to everyone. No account or installation required.</p>
       <p id="chapters-done" class="count" hidden></p>
       <p class="go"><a id="go" class="button primary" href={lessonPath(course[0]!.chapters[0]!.topics[0]!.id)}>Start the first lesson</a></p>
       <p id="up-to-date" hidden>You’ve reached the end of what’s here so far. The next part is on its way.</p>
@@ -22,8 +24,8 @@ import { bookPath, lessonPath } from "../lib/books";
 
   {engine.commit === "preview" && <p class="unlock"><button id="unlock" type="button">Draft only: unlock everything</button></p>}
   <section class="work next" aria-labelledby="work">
-    <h2 id="work">Learn the way professionals work</h2>
-    <p>Good software starts with a spec: exactly what the program should do. Test cases confirm whether code adheres to a spec. Careful programmers have long worked this way. Now that AI can write code, it matters even more: someone still has to say what’s needed, and check that the result is right.</p>
+    <h2 id="work">How every lesson works</h2>
+    <p>Good software starts with a spec: exactly what the program should do. Test cases confirm whether code adheres to a spec.</p>
     <p>Every lesson and game is being built around the same four steps:</p>
     <ol>
       <li><strong>Spec</strong> Read what the program should do.</li>
@@ -66,6 +68,7 @@ import { bookPath, lessonPath } from "../lib/books";
   .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 var(--heading); margin: .8rem 0 .6rem; }
   :global(:root[data-next]) .tagline { font-size: clamp(1.1rem, 2.6vw, 1.45rem); font-weight: 700; } :global(:root[data-next]) .work h2 { font-size: 1.6rem; } :global(:root[data-next]) .work li strong { font-size: 1.05rem; font-weight: 700; } :global(:root[data-next]) .lede { font-size: 1rem; }
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
+  .lede + .lede { margin-top: .7rem; }
   .free { margin: .6rem 0 1.3rem; font-weight: 700; } .go { margin: 0; } .go .button { padding: .7rem 1.6rem; font-size: 1.15rem; }
   .count { margin: 0 0 .7rem; font-size: 1.15rem; }
   .unlock { text-align: center; font-size: .9rem; }

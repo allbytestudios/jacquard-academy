@@ -297,7 +297,8 @@ const parts = {
     await chapter(2).getByText("Opens when you complete Rock, paper, scissors").waitFor();
     await chapter(2).locator("summary").click();
     assert.equal(await page.locator(".play:visible").count(), 0);
-    await page.getByRole("heading", { name: "Learn the way professionals work" }).waitFor();
+    await page.getByRole("heading", { name: "How every lesson works" }).waitFor();
+    assert.equal(await page.locator(".tagline:visible").textContent(), "Learn to code the way professionals do.");
     await shot("next-home");
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("the new home");
@@ -312,7 +313,7 @@ const parts = {
     // It stays on for the other pages.
     await go("/about/");
     if (!released) await page.locator(".draft.next").waitFor();
-    await page.getByRole("heading", { name: "Learn to build software properly" }).waitFor();
+    await page.getByRole("heading", { name: "Learn to code the way professionals do." }).waitFor();
     assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
     await shot("next-about");
     await go("/");
@@ -368,7 +369,7 @@ const parts = {
     await go("/");
     await shot("home-dark", false);
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
-    await page.getByRole("heading", { name: released ? "Learn to build software properly" : "Is this course for you?" }).waitFor();
+    await page.getByRole("heading", { name: released ? "Learn to code the way professionals do." : "Is this course for you?" }).waitFor();
     await shot("about");
     await go("/privacy/");
     await page.getByRole("heading", { name: "Privacy" }).waitFor();
