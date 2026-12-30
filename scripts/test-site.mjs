@@ -294,6 +294,9 @@ const parts = {
     // It stays on for the other pages.
     await go("/about/");
     if (!released) await page.locator(".draft.next").waitFor();
+    await page.getByRole("heading", { name: "Learn to build software properly" }).waitFor();
+    assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
+    await shot("next-about");
     await go("/");
     await save({ E1: { "explain-1": true } });
     await leadsTo("Continue: The editor", /^\/lessons\/e1\//);
@@ -333,7 +336,7 @@ const parts = {
     await go("/");
     await shot("home-dark", false);
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
-    await page.getByRole("heading", { name: "Is this course for you?" }).waitFor();
+    await page.getByRole("heading", { name: released ? "Learn to build software properly" : "Is this course for you?" }).waitFor();
     await shot("about");
     await go("/privacy/");
     await page.getByRole("heading", { name: "Privacy" }).waitFor();

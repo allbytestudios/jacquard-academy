@@ -2,8 +2,13 @@
 import Page from "../layouts/Page.astro";
 ---
 <Page title="About" description="How Jacquard Academy teaches, what completed means, and whether the course suits you or your child.">
-  <h1>Is this course for you?</h1>
-  <p class="intro">Jacquard Academy is for anyone who wants to learn how to program properly, and for parents looking for a course that goes beyond copying code. You learn JavaScript and TypeScript, two languages used every day by professionals.</p>
+  <div class="next">
+    <h1>Learn to build software properly</h1>
+    <p class="goal">Jacquard Academy teaches people to think through, write, debug and test software properly, from the beginning. Games give you a practical reason to develop those skills.</p>
+    <p class="intro">It’s for anyone who wants to learn, and for parents looking for a course that goes beyond copying code. You learn JavaScript and TypeScript, two languages used every day by professionals.</p>
+  </div>
+  <h1 class="now">Is this course for you?</h1>
+  <p class="intro now">Jacquard Academy is for anyone who wants to learn how to program properly, and for parents looking for a course that goes beyond copying code. You learn JavaScript and TypeScript, two languages used every day by professionals.</p>
   <div class="cols">
     <div>
       <h2>How a lesson works</h2>
@@ -45,6 +50,7 @@ import Page from "../layouts/Page.astro";
   h1 { text-align: center; margin: 1rem 0 1.25rem; }
   h2 { font-size: 1.3rem; margin: 0 0 .5rem; }
   .intro { max-width: 42rem; margin: 0 auto 2rem; text-align: center; font-size: 1.12rem; }
+  .goal { max-width: 42rem; margin: 0 auto 1rem; text-align: center; font-size: 1.35rem; line-height: 1.45; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.75rem; }
   .how { margin: 0 0 1rem; padding-left: 1.3rem; } .how li { margin-bottom: .3rem; }
   .reuse { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 1.5rem; } .small { font-size: .95rem; }
