@@ -6,6 +6,16 @@ export const about: Record<string, string> = {
   "4": "Learn to understand error messages, track down bugs step by step, and read code that someone else wrote.",
 };
 
+/** One sentence about the game that ends each chapter, for the new front page. The chapters themselves come from the engine. */
+export const games: Record<string, string> = {
+  "rock-paper-scissors": "Write the rules, then play against the computer.",
+  "guess-the-word": "Find a hidden word, one letter at a time.",
+  "guess-the-number": "Find a secret number, with a hint after each guess: too low or too high.",
+  battleship: "Find the ships hidden on a grid, one shot at a time.",
+  "broken-game": "Work out why a game goes wrong, then fix it.",
+  snake: "Steer a snake that grows with everything it eats.",
+};
+
 /** The page of a lesson, or of a milestone that can be played. */
 export const lessonPath = (id: string) => `/lessons/${id.toLowerCase()}/`;
 

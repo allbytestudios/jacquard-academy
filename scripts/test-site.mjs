@@ -211,8 +211,13 @@ const parts = {
     }
     await go("/?preview=on");
     await page.locator(".draft:visible", { hasText: "Preview:" }).waitFor();
-    assert.equal(await page.locator(".locked").count(), 0);
+    assert.equal(await page.locator(".locked:visible").count(), 0);
     await shot("preview-home");
+    // Every lesson that is written can be opened, also in a locked chapter.
+    await page.locator('[data-chapter="3"] summary').click();
+    await shot("preview-chapter-3");
+    await page.locator('[data-chapter="3"] [data-lesson="F1"] a').click();
+    await page.locator(".jq-page").waitFor();
     for (const id of draftIds) {
       await go(`/course/${bookOf(id)}/`);
       await shot(`preview-book-${bookOf(id)}`);
@@ -319,8 +324,8 @@ const parts = {
     // Its book is behind the learner now, also with lessons left in it.
     await save({ "milestone:rock-paper-scissors": { done: true } });
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const { course, topicsOf } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
-    await leadsTo(`Continue: ${course.flatMap(topicsOf).find(({ id }) => id === "D1").title}`, /^\/lessons\/d1\/$/);
+    const { programming101, topicsOf } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
+    await leadsTo(`Continue: ${programming101.chapters.flatMap(topicsOf).find(({ id }) => id === "D1").title}`, /^\/lessons\/d1\/$/);
     // The finished chapter folds, and still shows which lessons were skipped.
     assert.equal(await states(), "1 completed, 2 current, 3 locked, 4 locked, 5 locked, 6 locked");
     await page.getByText("Programming 101: 1 of 6 chapters completed").waitFor();

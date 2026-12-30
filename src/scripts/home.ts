@@ -1,4 +1,4 @@
-import "./preview";
+import { previewing } from "./preview";
 import { course, lessons } from "@jacquard-engine/lessons";
 import { Device } from "@engine/device";
 import { LessonProgress } from "@engine/progress";
@@ -10,7 +10,8 @@ const device = await Device.open();
 const progress = await LessonProgress.open(device.progress());
 
 function show(): void {
-  for (const { id, chapters, milestone: game } of course) {
+  // With the preview on, `course` has the new chapters, which showChapters fills in. These cards are the older books.
+  for (const { id, chapters, milestone: game } of previewing ? [] : course) {
     const book = document.querySelector<HTMLElement>(`[data-book="${id}"]`)!;
     const milestone = progress.lockedBy(id);
     book.classList.toggle("locked", milestone !== undefined);

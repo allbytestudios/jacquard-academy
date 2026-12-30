@@ -1,7 +1,6 @@
-import { lessons, projects } from "@jacquard-engine/lessons";
+import { lessons, programming101, projects, topicsOf } from "@jacquard-engine/lessons";
 import type { LessonProgress } from "@engine/progress";
 import { lessonPath } from "../lib/books";
-import { BOOK, outline } from "../lib/outline";
 import { hasStarted, stepPath } from "./next-up";
 
 const LABELS = { "not started": "Not started", completed: "Completed" };
@@ -20,11 +19,11 @@ function link(place: Element, href: string): void {
  * that in a preview too: it shows what a visitor would see, although the lessons of every chapter can be opened.
  */
 export function showChapters(progress: LessonProgress): void {
-  const isDone = ({ milestone }: (typeof outline)[number]) => milestone !== undefined && progress.isMilestoneDone(milestone.id);
-  const reached = outline.findIndex((chapter) => !isDone(chapter));
-  const completed = reached < 0 ? outline.length : reached;
-  for (const [i, chapter] of outline.entries()) {
-    const box = document.querySelector<HTMLElement>(`[data-chapter="${chapter.number}"]`)!;
+  const { title, chapters } = programming101;
+  const reached = chapters.findIndex(({ milestone }) => !progress.isMilestoneDone(milestone.id));
+  const completed = reached < 0 ? chapters.length : reached;
+  for (const [i, chapter] of chapters.entries()) {
+    const box = document.querySelector<HTMLElement>(`[data-chapter="${chapter.id}"]`)!;
     const state = i < completed ? "completed" : i === completed ? "current" : "locked";
     box.dataset.state = state;
     if (state === "current") box.setAttribute("aria-current", "step");
@@ -35,14 +34,12 @@ export function showChapters(progress: LessonProgress): void {
       : state === "current" ? (hasStarted(progress) ? "You are here" : "Start here")
       : "🔒 Locked";
 
-    const { milestone } = chapter;
-    const playable = milestone !== undefined && projects[milestone.id] !== undefined;
-    const play = box.querySelector<HTMLAnchorElement>(".play");
-    if (play && playable) play.href = lessonPath(milestone.id);
-    if (play) play.hidden = state !== "completed" || !playable;
+    const { id: game } = chapter.milestone;
+    const play = box.querySelector<HTMLAnchorElement>(".play")!;
+    if (projects[game]) play.href = lessonPath(game);
+    play.hidden = state !== "completed" || !projects[game];
 
-    const percents = chapter.lessons.map(({ id }) => (id ? progress.percent(id) : 0));
-    const percent = Math.floor(percents.reduce((sum, one) => sum + one, 0) / percents.length);
+    const percent = progress.percentOf(topicsOf(chapter));
     box.querySelector("progress")!.value = percent;
     box.querySelector(".percent")!.textContent = `${percent}%`;
 
@@ -57,6 +54,6 @@ export function showChapters(progress: LessonProgress): void {
     }
   }
   const count = document.getElementById("chapters-done")!;
-  count.textContent = `${BOOK}: ${completed} of ${outline.length} chapters completed`;
+  count.textContent = `${title}: ${completed} of ${chapters.length} chapters completed`;
   count.hidden = !hasStarted(progress);
 }
