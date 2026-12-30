@@ -3,6 +3,7 @@ import { course, lessons } from "@jacquard-engine/lessons";
 import { Device } from "@engine/device";
 import { LessonProgress } from "@engine/progress";
 import { bookPath, lessonPath } from "../lib/books";
+import { showChapters } from "./chapters";
 import { hasStarted, nextUp, stepPath } from "./next-up";
 
 const device = await Device.open();
@@ -32,6 +33,7 @@ function show(): void {
       card.href = next ? stepPath(progress, next) : bookPath(id);
     });
   }
+  showChapters(progress);
   const next = nextUp(progress);
   const go = document.querySelector<HTMLAnchorElement>("#go")!;
   if (next) go.href = next.href;

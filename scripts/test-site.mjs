@@ -281,13 +281,24 @@ const parts = {
     assert.equal(new URL(page.url()).search, released ? "?preview=on" : "");
     await leadsTo("Start the first lesson", /^\/lessons\/e1\/$/);
     assert.equal(await page.locator(".now:visible").count(), 0);
-    // The preview opens every book, and each says what is in it.
-    assert.equal(await page.locator(released ? ".locked .inside a:visible" : ".book:not(.locked) .inside a:visible").count(), released ? 3 : 4);
-    await page.locator(".game img").scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => document.querySelector(".game img").naturalWidth > 0);
+    const states = () => page.locator(".chapter").evaluateAll((all) => all.map((box) => `${box.dataset.chapter} ${box.dataset.state}`).join(", "));
+    const chapter = (number) => page.locator(`[data-chapter="${number}"]`);
+    assert.equal(await states(), "1 current, 2 locked, 3 locked, 4 locked, 5 locked, 6 locked");
+    await chapter(1).getByText("Start here").waitFor();
+    await chapter(1).getByRole("link", { name: "The editor" }).waitFor();
+    await chapter(2).getByText("Locked").waitFor();
+    assert.ok((await chapter(2).boundingBox()).height < 60, "a chapter that isn't open is a single line");
+    await chapter(2).locator("summary").click();
+    await chapter(2).getByText("Opens when you complete Rock, paper, scissors").waitFor();
+    await chapter(2).locator("summary").click();
+    assert.equal(await page.locator(".play:visible").count(), 0);
+    await page.getByRole("heading", { name: "Learn the way professionals work" }).waitFor();
     await shot("next-home");
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("the new home");
+    await go("/about/");
+    await fits("the new About page");
+    await go("/");
     await page.setViewportSize({ width: 1280, height: 850 });
     await page.getByRole("button", { name: "Switch between light and dark" }).click();
     await shot("next-home-dark");
@@ -305,9 +316,23 @@ const parts = {
     await leadsTo("Continue: Rock, paper, scissors", /^\/lessons\/rock-paper-scissors\/$/);
     // Its book is behind the learner now, also with lessons left in it.
     await save({ "milestone:rock-paper-scissors": { done: true } });
-    await leadsTo("Continue: Text", /^\/lessons\/d1\/$/);
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const { course, topicsOf } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
+    await leadsTo(`Continue: ${course.flatMap(topicsOf).find(({ id }) => id === "D1").title}`, /^\/lessons\/d1\/$/);
+    // The finished chapter folds, and still shows which lessons were skipped.
+    assert.equal(await states(), "1 completed, 2 current, 3 locked, 4 locked, 5 locked, 6 locked");
+    await page.getByText("Programming 101: 1 of 6 chapters completed").waitFor();
+    await chapter(2).getByText("You are here").waitFor();
+    await chapter(1).getByText("✓ Completed").waitFor();
+    assert.equal(await chapter(1).getByText("Mistakes and errors").isVisible(), false);
+    await shot("next-home-folded");
+    await chapter(1).locator("summary").click();
+    assert.equal(await chapter(1).getByRole("link", { name: "Play your game" }).getAttribute("href"), "/lessons/rock-paper-scissors/");
+    await chapter(1).locator("li", { hasText: "Mistakes and errors" }).getByText("Not started").waitFor();
     await shot("next-home-progress");
-    await save({ "milestone:guess-the-word": { done: true }, "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
+    await save({ "milestone:guess-the-word": { done: true } });
+    assert.equal(await states(), "1 completed, 2 completed, 3 current, 4 locked, 5 locked, 6 locked");
+    await save({ "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
     await page.locator("#up-to-date:visible, #go:visible").first().waitFor();
     if (!released) {
       await page.getByRole("link", { name: "Back to the public version" }).click();

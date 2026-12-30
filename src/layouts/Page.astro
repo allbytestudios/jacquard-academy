@@ -51,7 +51,7 @@ const commit = process.env.SITE_COMMIT ?? "local";
   </head>
   <body>
         {engine.commit === "preview" && <p class="draft">Draft: unpublished lessons, on this computer only</p>}
-    {!RELEASED && <p class="draft next">Preview: new pages and unreleased lessons, with every book open. Only this browser shows them. <a href="/?preview=off">Back to the public version</a></p>}
+    {!RELEASED && <p class="draft next">Preview: new pages and unreleased lessons. You can open every lesson, also in locked chapters. Only this browser shows this. <a href="/?preview=off">Back to the public version</a></p>}
     <a class="skip" href="#main">Skip to the content</a>
         <header class="nav"><div class="nav-in">
           <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />Jacquard Academy</a>

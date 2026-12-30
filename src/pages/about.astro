@@ -4,13 +4,29 @@ import Page from "../layouts/Page.astro";
 <Page title="About" description="How Jacquard Academy teaches, what completed means, and whether the course suits you or your child.">
   <div class="next">
     <h1>Learn to build software properly</h1>
-    <p class="goal">Jacquard Academy teaches people to think through, write, debug and test software properly, from the beginning. Games give you a practical reason to develop those skills.</p>
-    <p class="intro">It’s for anyone who wants to learn, and for parents looking for a course that goes beyond copying code. You learn JavaScript and TypeScript, two languages used every day by professionals.</p>
+    <p class="goal">The aim is to teach people to think through, write, debug and test software properly, from the beginning. Games give you a practical reason to develop those skills.</p>
+    <p class="intro">That includes deciding exactly what a program should do before you build it, and writing code that’s easy to test and extend. The course is still being written. The first lessons cover the basics that all of this builds on.</p>
+    <p class="intro">It’s for anyone who wants to learn, and for parents looking for a course that goes beyond copying code.</p>
+    <section class="steps" aria-labelledby="steps">
+      <h2 id="steps">The four steps</h2>
+      <p>Every lesson and game follows the steps that careful programmers have long worked by: start from a spec, and use tests to show that the program meets it. Now that AI can write code, those two matter even more. Someone still has to say what’s needed, and check that the result is right.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Step</th><th scope="col">What professionals call it</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1. Spec</th><td>Specification or requirements. You’ll also find them in a product requirements document (PRD), a request for comments (RFC) or an architecture decision record (ADR).</td><td>Says what the program must do, its limits and what it won’t do, before any code is written.</td></tr>
+          <tr><th scope="row">2. Test cases</th><td>Test cases, test vectors or fixtures</td><td>Pair inputs with the results they should give, unusual ones included. Test cases confirm whether code adheres to a spec.</td></tr>
+          <tr><th scope="row">3. Development</th><td>Development or implementation</td><td>You write the code that meets the spec and passes the test cases.</td></tr>
+          <tr><th scope="row">4. Verify</th><td>Verification, quality assurance (QA) or acceptance testing</td><td>Checks the finished program against the whole spec. In a team, a colleague also reads the code before it’s added: a pull request (PR) review.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Specs start in plain language. As the course goes on, the technical version is shown next to it, the way it’s written in the industry. For example, “give the highest score, or nothing if there are no scores” becomes:</p>
+      <pre><code>function best(scores: number[]): number | null</code></pre>
+    </section>
   </div>
   <h1 class="now">Is this course for you?</h1>
   <p class="intro now">Jacquard Academy is for anyone who wants to learn how to program properly, and for parents looking for a course that goes beyond copying code. You learn JavaScript and TypeScript, two languages used every day by professionals.</p>
   <div class="cols">
-    <div>
+    <div class="now">
       <h2>How a lesson works</h2>
       <ol class="how">
         <li><strong>Explain.</strong> Read a short explanation and run the example.</li>
@@ -21,7 +37,8 @@ import Page from "../layouts/Page.astro";
     </div>
     <div>
       <h2>Games are the milestones</h2>
-      <p>The course is a series of books, and each book ends with a milestone: a small game you build yourself, with rules you already know. It uses everything from the lessons before it. If your game works, you’ve understood those lessons, and the next book opens. If something doesn’t work yet, the checks show you what to look at again.</p>
+      <p class="next">The course is one book, Programming 101, broken into chapters. Each chapter ends with a milestone, usually a game you build yourself. A milestone is like a test that confirms you’ve understood the chapter, and completing it opens the next one. If something doesn’t work yet, the checks show you what to look at again.</p>
+      <p class="now">The course is a series of books, and each book ends with a milestone: a small game you build yourself, with rules you already know. It uses everything from the lessons before it. If your game works, you’ve understood those lessons, and the next book opens. If something doesn’t work yet, the checks show you what to look at again.</p>
     </div>
     <div>
       <h2>What “completed” means</h2>
@@ -30,6 +47,10 @@ import Page from "../layouts/Page.astro";
     <div>
       <h2>How topics are chosen</h2>
       <p>Each topic is checked against college material, mainly MIT’s <a href="https://web.mit.edu/6.102/www/sp25/">Software Construction</a> course and the AP Computer Science exam. Then a professional programmer reviews it, so that it matches how software is really written.</p>
+    </div>
+    <div class="next">
+      <h2>Ideas first, then TypeScript</h2>
+      <p>You write JavaScript and TypeScript because everything here runs in your browser, and professionals use both every day. But the aim is to explain each idea on its own first, then practise it in TypeScript. Most languages have types, functions and some way to deal with missing values, so what you learn here helps you with the next language too.</p>
     </div>
     <div>
       <h2>For parents</h2>
@@ -51,6 +72,10 @@ import Page from "../layouts/Page.astro";
   h2 { font-size: 1.3rem; margin: 0 0 .5rem; }
   .intro { max-width: 42rem; margin: 0 auto 2rem; text-align: center; font-size: 1.12rem; }
   .goal { max-width: 42rem; margin: 0 auto 1rem; text-align: center; font-size: 1.35rem; line-height: 1.45; }
+  .next .intro:not(:last-child) { margin-bottom: 1rem; }
+  .steps { margin: 0 0 2rem; } .steps h2 { text-align: center; font-size: 1.8rem; } .scroll { overflow-x: auto; margin-bottom: 1rem; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); } th, td { padding: .6rem .8rem; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
+  tbody th { white-space: nowrap; color: var(--crimson); } pre { margin: 0; padding: .7rem 1rem; overflow-x: auto; background: var(--field); border: 1px solid var(--rule); }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.75rem; }
   .how { margin: 0 0 1rem; padding-left: 1.3rem; } .how li { margin-bottom: .3rem; }
   .reuse { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 1.5rem; } .small { font-size: .95rem; }

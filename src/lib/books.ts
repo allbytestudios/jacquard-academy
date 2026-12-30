@@ -6,16 +6,6 @@ export const about: Record<string, string> = {
   "4": "Learn to understand error messages, track down bugs step by step, and read code that someone else wrote.",
 };
 
-/** For the card of a game that can be played: what it is, what it uses from its book, and a picture of the finished game. */
-export const games: Record<string, { what: string; uses: string; picture: string; alt: string }> = {
-  "rock-paper-scissors": {
-    what: "Write the rules, then play your own game against the computer.",
-    uses: "variables, comparing, if and loops",
-    picture: "/art/rock-paper-scissors.png",
-    alt: "The finished game: both players’ choices, the score, and buttons for rock, paper and scissors.",
-  },
-};
-
 /** The page of a lesson, or of a milestone that can be played. */
 export const lessonPath = (id: string) => `/lessons/${id.toLowerCase()}/`;
 

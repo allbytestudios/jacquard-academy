@@ -1,0 +1,64 @@
+---
+/** The chapters of the book, for the new front page. src/scripts/chapters.ts fills in how far the learner is. */
+import { lessons } from "@jacquard-engine/lessons";
+import { lessonPath } from "../lib/books";
+import { BOOK, outline } from "../lib/outline";
+---
+<section class="chapters" aria-labelledby="course-title">
+  <header class="about-book">
+    <h2 id="course-title">{BOOK}</h2>
+    <p>The course is one book, broken into {outline.length} chapters. Each chapter ends with a milestone, usually a game you build yourself. A milestone is like a test that confirms you’ve understood the chapter, and completing it opens the next one.</p>
+  </header>
+  <ol>
+    {outline.map(({ number, title, lessons: list, milestone }) => (
+      <li class="chapter" data-chapter={number} data-state={number === 1 ? "current" : "locked"}>
+        <details open={number === 1}>
+          <summary><span class="num">Chapter {number}</span> <span class="title">{title}</span> <span class="where">{number === 1 ? "Start here" : "🔒 Locked"}</span></summary>
+          {number > 1 && <p class="opens">Opens when you complete {outline[number - 2]!.milestone!.title}.</p>}
+          <p class="covered"><progress max="100" value="0" aria-label={`Lessons of chapter ${number} covered`}></progress><span class="percent">0%</span></p>
+          <ul>
+            {list.map(({ id, title }) => (
+              <li data-lesson={id}>
+                {id && lessons[id] ? <a href={lessonPath(id)}>{title}</a> : <span class="name">{title}</span>}
+                <span class="how-far">{id && lessons[id] ? "Not started" : "Coming soon"}</span>
+              </li>
+            ))}
+          </ul>
+          {milestone && <div class="goal" data-game={milestone.id}>
+            <span class="num">Milestone</span>
+            <h4>{milestone.title}</h4>
+            <p>{milestone.what} <span class="how-far">Coming soon</span></p>
+            <a class="play button" hidden>Play your game</a>
+          </div>}
+        </details>
+      </li>
+    ))}
+  </ol>
+</section>
+<style>
+  .about-book { text-align: center; margin-bottom: 1.5rem; } .about-book h2 { font-size: 2.2rem; color: var(--crimson); margin-bottom: .5rem; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+  .chapter { border: 1px solid var(--rule); border-radius: 4px; }
+  summary { display: flex; align-items: baseline; gap: .8rem; padding: .5rem clamp(.9rem, 3vw, 1.4rem); cursor: pointer; }
+  summary::before { content: "▸"; color: var(--soft); } details[open] > summary::before { content: "▾"; }
+  details > :not(summary) { margin-inline: clamp(.9rem, 3vw, 1.4rem); } details > :last-child:not(summary) { margin-bottom: 1.2rem; }
+  .title { flex: 1; min-width: 0; font: 1.25rem/1.2 AllByteCustom, Georgia, serif; }
+  .num { color: var(--soft); font: .95rem/1.4 "Iowan Old Style", "Palatino Linotype", Georgia, serif; } summary > :is(.num, .where) { white-space: nowrap; }
+  .where { color: var(--soft); font-size: .95rem; } .opens { margin-block: .3rem 0; color: var(--soft); }
+  [data-state="current"] { border: 2px solid var(--gilt); background: var(--panel); box-shadow: 0 2px 10px var(--shadow); }
+  [data-state="current"] summary { padding-top: 1rem; } [data-state="current"] .title { font-size: 1.9rem; color: var(--crimson); }
+  [data-state="current"] .where { padding: .15rem .7rem; border-radius: 1rem; background: #8a2b21; color: #f9efd5; font-weight: 700; }
+  [data-state="completed"] { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); } [data-state="completed"] .where { color: var(--ok); font-weight: 700; }
+  [data-state="locked"] { border-style: dashed; } [data-state="locked"] .title { color: var(--soft); }
+  .covered { display: flex; align-items: center; gap: .9rem; margin-block: .6rem .4rem; } :not([data-state="locked"]) > details > .opens, [data-state="locked"] .covered { display: none; }
+  progress { appearance: none; flex: 1; min-width: 0; height: .7rem; border: 1px solid var(--gilt); background: var(--field); }
+  progress::-webkit-progress-bar { background: var(--field); } progress::-webkit-progress-value { background: var(--ok); } progress::-moz-progress-bar { background: var(--ok); }
+  ul { list-style: none; margin-block: .5rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0 2rem; }
+  ul li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .35rem 0; border-top: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); }
+  ul :global(a) { font-weight: 700; } .name, .how-far { color: var(--soft); } .how-far { font-size: .92rem; white-space: nowrap; }
+  .how-far[data-status="completed"] { color: var(--ok); font-weight: 700; } .how-far[data-status="completed"]::before { content: "✓ "; }
+  .how-far[data-status="in progress"] { color: var(--crimson); font-weight: 700; }
+  .goal { margin-block: 1rem 0; padding: .8rem 1.1rem; border: 2px solid var(--game-line); border-radius: 4px; background: var(--game); }
+  .goal .num, .goal h4 { color: var(--game-ink); } .goal .num { font-weight: 700; } .goal p { margin: 0; } .play[hidden] { display: none; } .play:not([hidden]) { margin-top: .7rem; padding: .25rem .8rem; }
+  h4 { margin: 0 0 .2rem; font: 1.4rem/1.2 AllByteCustom, Georgia, serif; }
+</style>
