@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 const policy = /"content-security-policy"\] = \{ value: "([^"]+)"/.exec(await readFile("infra/site.yaml", "utf8"))[1];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".otf": "font/otf", ".json": "application/json", ".txt": "text/plain" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".otf": "font/otf", ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".xml": "application/xml" };
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://x").pathname;
   const file = join("dist", path.endsWith("/") ? `${path}index.html` : path);
@@ -20,6 +20,7 @@ await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ channel: "msedge" });
 const { SHOTS } = process.env;
+const released = /RELEASED = true/.test(await readFile("src/lib/release.ts", "utf8"));
 
 async function open(options = {}) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 850 }, colorScheme: "light", ...options })).newPage();
@@ -57,7 +58,9 @@ const parts = {
     // Everything after the first milestone is locked until that is completed.
     assert.deepEqual(await page.locator(".locked").evaluateAll((all) => all.map((book) => book.dataset.book)), ["2", "3", "4"]);
     assert.equal(await page.locator(".locked .lock:visible", { hasText: "Complete Rock, paper, scissors to continue" }).count(), 3);
-    assert.equal(await page.locator(".locked a[href]").count(), 0);
+    assert.equal(await page.locator(".locked a.card[href]").count(), 0);
+    // The new version stays out of sight, unless it is out.
+    if (!released) assert.equal(await page.locator(".next:visible").count(), 0);
     await shot("home");
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("home");
@@ -198,6 +201,77 @@ const parts = {
     await page.waitForTimeout(800);
     await shot("studio", false);
     assert.deepEqual(errors, []);
+  },
+  async "the new version shows only where it was asked for, and leads to the next step"() {
+    const { page, errors, shot, go, fits } = await open();
+    const button = page.locator("#go");
+    // Saves progress directly, as if lessons and games had been done.
+    const save = async (records) => {
+      await page.evaluate((records) => new Promise((resolve, reject) => {
+        const opening = indexedDB.open("jacquard", 1);
+        opening.onerror = reject;
+        opening.onsuccess = () => {
+          const change = opening.result.transaction("records", "readwrite");
+          for (const [id, tasks] of Object.entries(records)) change.objectStore("records").put({ tasks, versions: [] }, `topic//${id}`);
+          change.oncomplete = () => { opening.result.close(); resolve(); };
+        };
+      }), records);
+      await page.reload({ waitUntil: "networkidle" });
+    };
+    const leadsTo = async (text, href) => {
+      await page.locator("#go", { hasText: text }).waitFor();
+      assert.equal((await button.textContent()).trim(), text);
+      assert.match(await button.getAttribute("href"), href);
+    };
+    await go("/?preview=on");
+    assert.equal(new URL(page.url()).search, released ? "?preview=on" : "");
+    await leadsTo("Start the first lesson", /^\/lessons\/e1\/$/);
+    assert.equal(await page.locator(".now:visible").count(), 0);
+    assert.equal(await page.locator(".locked .inside a:visible").count(), 3);
+    await page.locator(".game img").scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.querySelector(".game img").naturalWidth > 0);
+    await shot("next-home");
+    await page.setViewportSize({ width: 375, height: 800 });
+    await fits("the new home");
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await page.getByRole("button", { name: "Switch between light and dark" }).click();
+    await shot("next-home-dark");
+    // It stays on for the other pages.
+    await go("/about/");
+    if (!released) await page.locator(".draft.next").waitFor();
+    await go("/");
+    await save({ E1: { "explain-1": true } });
+    await leadsTo("Continue: The editor", /^\/lessons\/e1\//);
+    // A game that was started comes before the lessons that were skipped.
+    await save({ "rock-paper-scissors": { draw: true } });
+    await leadsTo("Continue: Rock, paper, scissors", /^\/lessons\/rock-paper-scissors\/$/);
+    // Its book is behind the learner now, also with lessons left in it.
+    await save({ "milestone:rock-paper-scissors": { done: true } });
+    await leadsTo("Continue: Text", /^\/lessons\/d1\/$/);
+    await shot("next-home-progress");
+    await save({ "milestone:guess-the-word": { done: true }, "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
+    await page.locator("#up-to-date:visible, #go:visible").first().waitFor();
+    if (!released) {
+      await page.getByRole("link", { name: "Back to the public version" }).click();
+      await page.locator(".now").first().waitFor();
+      assert.equal(await page.locator(".next:visible").count(), 0);
+      await page.reload();
+      assert.equal(await page.locator(".next:visible").count(), 0);
+    }
+    assert.deepEqual(errors, []);
+  },
+  async "search engines get the pages once the new version is out"() {
+    const home = await readFile("dist/index.html", "utf8");
+    assert.match(await readFile("dist/robots.txt", "utf8"), /^User-agent: \*\nAllow: \/\n/);
+    assert.equal(home.includes('rel="canonical"'), released);
+    const map = await fetch(`${base}/sitemap.xml`);
+    assert.equal(map.status, released ? 200 : 404);
+    if (!released) return;
+    const addresses = [...(await map.text()).matchAll(/<loc>https:\/\/jacquardacademy\.com([^<]+)/g)].map(([, path]) => path);
+    assert.ok(addresses.length > 10);
+    for (const path of addresses) assert.equal((await fetch(base + path)).status, 200, path);
+    assert.match(home, /<title>Jacquard Academy: Free/);
+    assert.equal((await fetch(`${base}/art/share.png`)).status, 200);
   },
   async "dark, privacy and not found"() {
     const { page, shot, go } = await open({ colorScheme: "dark" });

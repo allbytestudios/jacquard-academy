@@ -2,6 +2,7 @@ import { course, lessons } from "@jacquard-engine/lessons";
 import { Device } from "@engine/device";
 import { LessonProgress } from "@engine/progress";
 import { bookPath, lessonPath } from "../lib/books";
+import { hasStarted, nextUp, stepPath } from "./next-up";
 
 const device = await Device.open();
 const progress = await LessonProgress.open(device.progress());
@@ -27,10 +28,15 @@ function show(): void {
       // Straight to the learner's next step. The first one is the top of the lesson.
       const open = topics.map(({ id: topic }) => topic).filter((topic) => lessons[topic] && progress.status(topic) !== "completed");
       const next = open.find((topic) => progress.status(topic) === "in progress") ?? open[0];
-      const step = next && progress.nextStep(lessons[next]!);
-      card.href = next ? `${lessonPath(next)}${step && step !== "explain" ? `#${step}` : ""}` : bookPath(id);
+      card.href = next ? stepPath(progress, next) : bookPath(id);
     });
   }
+  const next = nextUp(progress);
+  const go = document.querySelector<HTMLAnchorElement>("#go")!;
+  if (next) go.href = next.href;
+  if (next && hasStarted(progress)) go.textContent = `Continue: ${next.title}`;
+  go.hidden = !next;
+  document.getElementById("up-to-date")!.hidden = next !== undefined;
   for (const card of document.querySelectorAll<HTMLElement>("[data-milestone]")) {
     const done = progress.isMilestoneDone(card.dataset.milestone!);
     card.querySelector<HTMLElement>(".done")!.hidden = !done;

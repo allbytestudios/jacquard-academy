@@ -2,13 +2,19 @@
 import { course } from "@jacquard-engine/lessons";
 import Page from "../layouts/Page.astro";
 import engine from "../engine.json";
-import { bookPath, lessonPath } from "../lib/books";
+import { bookPath, games, lessonPath } from "../lib/books";
 ---
 <Page title="Jacquard Academy">
   <div class="hero">
     <h1>Jacquard Academy</h1>
     <p class="tagline">Learn to code. Build games you can play.</p>
-    <p class="lede">Each short lesson teaches one idea. At every milestone, you use those ideas to build a small game, then play it.</p>
+    <div class="next">
+      <p class="lede">Learn JavaScript and TypeScript in short lessons, then use them to build small games.</p>
+      <p class="free">Free. No account. Nothing to install.</p>
+      <p class="go"><a id="go" class="button primary" href={lessonPath(course[0]!.chapters[0]!.topics[0]!.id)}>Start the first lesson</a></p>
+      <p id="up-to-date" hidden>You’ve reached the end of what’s here so far. The next part is on its way.</p>
+    </div>
+    <p class="lede now">Each short lesson teaches one idea. At every milestone, you use those ideas to build a small game, then play it.</p>
   </div>
   <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
 
@@ -28,10 +34,15 @@ import { bookPath, lessonPath } from "../lib/books";
         </div>
         <a class="card milestone" data-milestone={book.milestone.id} href={i === 0 && book.milestone.ready ? lessonPath(book.milestone.id) : undefined}>
           <span class="num">Chapter {book.milestone.chapter} · Milestone</span><h3>{book.milestone.title}</h3>
+          {book.milestone.ready && games[book.milestone.id] && <span class="game next">
+            <img src={games[book.milestone.id]!.picture} alt={games[book.milestone.id]!.alt} width="425" height="388" loading="lazy" />
+            <span>{games[book.milestone.id]!.what}<span class="uses">You’ll use {games[book.milestone.id]!.uses}.</span></span>
+          </span>}
           {!book.milestone.ready && <span class="foot">Coming soon</span>}
           <span class="done" hidden>✓ Completed</span>
         </a>
         <p class="lock">🔒 Complete <strong>{course[0]!.milestone.title}</strong> to continue</p>
+        <p class="inside next"><a href={bookPath(book.id)}>See what’s in Book {book.number}</a></p>
       </section>
     ))}
   </section>
@@ -42,6 +53,7 @@ import { bookPath, lessonPath } from "../lib/books";
   .hero h1 { font-size: clamp(2.7rem, 10vw, 5.5rem); line-height: 1.02; }
   .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 AllByteCustom, Georgia, serif; margin: .8rem 0 .6rem; }
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
+  .free { margin: .6rem 0 1.3rem; font-weight: 700; } .go { margin: 0; } .go .button { padding: .7rem 1.6rem; font-size: 1.15rem; }
   .unlock { text-align: center; font-size: .9rem; }
   #curriculum { max-width: 46rem; margin: 0 auto 2rem; }
   .book { display: grid; gap: .8rem; margin-bottom: 1.75rem; padding: 1.2rem clamp(.9rem, 3vw, 1.5rem) 1.5rem; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--panel) 45%, transparent); }
@@ -62,6 +74,10 @@ import { bookPath, lessonPath } from "../lib/books";
   .meter { display: flex; align-items: center; gap: .9rem; white-space: nowrap; }
   progress { appearance: none; flex: 1; min-width: 0; height: .7rem; border: 1px solid var(--gilt); background: var(--field); }
   progress::-webkit-progress-bar { background: var(--field); } progress::-webkit-progress-value { background: var(--ok); } progress::-moz-progress-bar { background: var(--ok); }
+  .game { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.3rem; margin-top: .7rem; }
+  .game img { width: 15rem; max-width: 100%; height: auto; border: 1px solid var(--game-line); border-radius: 4px; } .game > span { flex: 1 1 13rem; }
+  .uses { display: block; margin-top: .4rem; color: var(--soft); }
+  .inside { margin: 0; }
   .card .done { margin-top: auto; color: var(--ok); font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card[href]:hover { transform: none; } }
 </style>
