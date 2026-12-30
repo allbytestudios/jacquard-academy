@@ -15,6 +15,7 @@ const { book } = Astro.props as { book: Book };
   <div class="panel"><Contents book={book} /></div>
 </Page>
 <script>
+  import "../../scripts/preview";
   import { Device } from "@engine/device";
   import { LessonProgress } from "@engine/progress";
   import { showTopics } from "../../scripts/topics";

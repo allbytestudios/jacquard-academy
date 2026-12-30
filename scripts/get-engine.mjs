@@ -12,8 +12,6 @@ const flag = process.argv.indexOf("--preview");
 const preview = flag > 0 ? resolve(process.argv[flag + 1]) : undefined;
 const dir = preview ? ".engine-preview" : ".engine";
 const commit = preview ? "preview" : readFileSync("ENGINE_COMMIT", "utf8").trim();
-// Browser checks that may fail, for one engine commit only. Both are about the tic-tac-toe studio on Linux, which no page links to.
-const optional = commit === "036bc762b575f709b93ac006fecde3e16652d603" ? ["debugs", "explains"] : [];
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
 const npm = (command) => execSync(`npm ${command}`, { cwd: dir, stdio: "inherit" });
 
@@ -48,15 +46,14 @@ if (process.argv.includes("--test")) {
   if (!parts?.length) throw new Error("Can't find the names of the engine's browser checks");
   // Some depend on timing, so a failed one may try twice more. It must still pass completely.
   const failed = parts.filter((name) => {
-    for (let attempt = 1; attempt <= (optional.includes(name) ? 1 : 3); attempt++) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         execFileSync("node", ["scripts/e2e.mjs", name], { cwd: dir, stdio: "inherit", timeout: 180_000 });
         if (attempt > 1) console.log(`::warning::${name} passed only on attempt ${attempt}`);
         return false;
       } catch { /* the check has printed why */ }
     }
-    if (optional.includes(name)) console.log(`::warning::${name} failed, which is allowed for this engine commit`);
-    return !optional.includes(name);
+    return true;
   });
   if (failed.length > 0) throw new Error(`Failed browser checks of the engine: ${failed.join(", ")}`);
 }

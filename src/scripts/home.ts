@@ -1,3 +1,4 @@
+import "./preview";
 import { course, lessons } from "@jacquard-engine/lessons";
 import { Device } from "@engine/device";
 import { LessonProgress } from "@engine/progress";
@@ -41,7 +42,8 @@ function show(): void {
     const done = progress.isMilestoneDone(card.dataset.milestone!);
     card.querySelector<HTMLElement>(".done")!.hidden = !done;
     const foot = card.querySelector<HTMLElement>(".foot");
-    if (foot) foot.hidden = done;
+    // "Coming soon" goes away when a preview has the game.
+    if (foot) foot.hidden = done || course.some(({ milestone }) => milestone.id === card.dataset.milestone && milestone.ready);
   }
 }
 

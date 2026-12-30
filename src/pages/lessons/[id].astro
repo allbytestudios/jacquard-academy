@@ -1,11 +1,16 @@
 ---
-import { lessons, projects, type Lesson, type Project } from "@jacquard-engine/lessons";
+import { drafts, lessons, projects, type Lesson, type Project } from "@jacquard-engine/lessons";
 import engine from "../../engine.json";
 import { parts } from "../../lib/rich";
 export function getStaticPaths() {
-  return [...Object.values(lessons), ...Object.values(projects)].map((lesson) => ({ params: { id: lesson.id.toLowerCase() }, props: { lesson } }));
+  const page = (draft: boolean) => (lesson: Lesson | Project) => ({ params: { id: lesson.id.toLowerCase() }, props: { lesson, draft } });
+  return [
+    ...[...Object.values(lessons), ...Object.values(projects)].map(page(false)),
+    // Not released yet: these pages only show something with the preview on, and nothing links to them.
+    ...[...Object.values(drafts.lessons), ...Object.values(drafts.projects)].map(page(true)),
+  ];
 }
-const { lesson } = Astro.props as { lesson: Lesson | Project };
+const { lesson, draft } = Astro.props as { lesson: Lesson | Project; draft: boolean };
 ---
 {/* The notebook brings its own breadcrumbs and styles, so this page doesn't use the site's layout. */}
 <!doctype html>
@@ -15,13 +20,14 @@ const { lesson } = Astro.props as { lesson: Lesson | Project };
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
   <meta name="description" content={lesson.goal} />
+  {draft && <meta name="robots" content="noindex" />}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <title>{lesson.title} · Jacquard Academy</title>
   <style is:inline>
     body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #0d1628; color: #e6ebf5; font-family: system-ui, sans-serif; }
     #notebook { flex: 1; min-height: 0; }
     .draft { margin: 0; padding: .25rem 1rem; text-align: center; background: #7a5c22; color: #fff8e4; font-size: .85rem; }
-    .notice { max-width: 46rem; margin: auto; padding: 1.25rem; line-height: 1.6; } .notice a { color: #8ec5ff; }
+    .draft a { color: inherit; } .notice { max-width: 46rem; margin: auto; padding: 1.25rem; line-height: 1.6; } .notice a { color: #8ec5ff; }
   </style>
 </head>
 <body>
@@ -31,15 +37,16 @@ const { lesson } = Astro.props as { lesson: Lesson | Project };
     <main class="notice">
       <p><a href="/">Jacquard Academy</a></p>
       <h1>{lesson.title}</h1>
-      <p>{lesson.goal} Running programs needs JavaScript turned on. This is the explanation:</p>
+      {draft ? <p>This lesson isn’t released yet.</p> : <><p>{lesson.goal} Running programs needs JavaScript turned on. This is the explanation:</p>
       {lesson.explain.map((block) =>
         block.kind === "text" ? <p>{parts(block.text).map(({ kind, text }) => kind === "code" ? <code>{text}</code> : kind === "strong" ? <strong>{text}</strong> : text)}</p>
         : block.kind === "code" ? <pre>{block.code}</pre>
         : <p><code>{block.name}</code>: {block.items.map((item, i) => `${i}: ${JSON.stringify(item)}`).join(", ")}</p>
-      )}
+      )}</>}
     </main>
   </noscript>
   <script>
+    import "../../scripts/preview";
     import { Device, LessonProgress, mountNotebook, type StepName } from "@engine/index";
     import { lessons, projects } from "@jacquard-engine/lessons";
     const pages = { ...lessons, ...projects };
@@ -47,7 +54,15 @@ const { lesson } = Astro.props as { lesson: Lesson | Project };
     const steps: StepName[] = ["explain", "examples", "use", "test"];
     const stepInAddress = () => steps.find((step) => location.hash === `#${step}`);
     const pathOf = (id: string) => `/lessons/${id.toLowerCase()}/`;
-    try {
+    const notice = (text: string, link = false) => {
+      const note = document.createElement("p");
+      note.className = "notice";
+      note.textContent = text;
+      if (link) note.append(Object.assign(document.createElement("a"), { href: "/", textContent: "See what you can learn now" }));
+      parent.replaceChildren(note);
+    };
+    if (!pages[parent.dataset.lesson!]) notice("This lesson isn’t released yet. ", true);
+    else try {
       const progress = await LessonProgress.open((await Device.open()).progress());
       const notebook = mountNotebook(parent, parent.dataset.lesson!, {
         progress,
@@ -65,10 +80,7 @@ const { lesson } = Astro.props as { lesson: Lesson | Project };
       });
     } catch (error) {
       console.error(error);
-      const note = document.createElement("p");
-      note.className = "notice";
-      note.textContent = "The lesson could not load. Check your connection, then reload the page.";
-      parent.replaceChildren(note);
+      notice("The lesson could not load. Check your connection, then reload the page.");
     }
   </script>
 </body>

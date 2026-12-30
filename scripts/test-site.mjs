@@ -193,6 +193,60 @@ const parts = {
     assert.deepEqual(await page.locator(".locked").evaluateAll((all) => all.map((book) => book.dataset.book)), ["3", "4"]);
     assert.deepEqual(errors, []);
   },
+  async "unreleased lessons only show with the preview on"() {
+    const { page, errors, shot, go, fits } = await open();
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const { draftIds } = await import(pathToFileURL(join(dir, "packages/lessons/src/drafts.ts")));
+    const { course } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
+    if (draftIds.length === 0) return;
+    const pathOf = (id) => `/lessons/${id.toLowerCase()}/`;
+    const bookOf = (id) => course.find((book) => [...book.chapters.flatMap(({ topics }) => topics), book.milestone].some((topic) => topic.id === id)).id;
+    for (const id of draftIds) {
+      await go(pathOf(id));
+      await page.getByText("This lesson isn’t released yet.").waitFor();
+      assert.equal(await page.locator(".jq-page").count(), 0);
+      assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex");
+      await go(`/course/${bookOf(id)}/`);
+      assert.equal(await page.locator(`a[href="${pathOf(id)}"]`).count(), 0, `${id} has no link`);
+    }
+    await go("/?preview=on");
+    await page.locator(".draft:visible", { hasText: "Preview:" }).waitFor();
+    assert.equal(await page.locator(".locked").count(), 0);
+    await shot("preview-home");
+    for (const id of draftIds) {
+      await go(`/course/${bookOf(id)}/`);
+      await shot(`preview-book-${bookOf(id)}`);
+      await page.locator(`a[href="${pathOf(id)}"]`).click();
+      await page.locator(".jq-page").waitFor();
+      await shot(`preview-${id}`, false);
+    }
+    await page.setViewportSize({ width: 375, height: 800 });
+    await fits("a previewed lesson");
+    await page.getByRole("link", { name: "Turn off" }).click();
+    await page.getByText("This lesson isn’t released yet.").waitFor();
+    await go("/");
+    await page.locator(".locked").first().waitFor();
+    assert.equal(await page.locator(".draft:visible", { hasText: "Preview:" }).count(), 0);
+    assert.deepEqual(errors, []);
+  },
+  async "a new version of a lesson only shows with the preview on"() {
+    const { page, errors, shot, go } = await open();
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    if (!(await stat(join(dir, "packages/lessons/src/texts/e1-the-editor-new.ts")).catch(() => false))) return; // it is out
+    const added = page.locator(".jq-page").getByText("Now make it yours.");
+    await go("/lessons/e1/");
+    await page.locator(".jq-page .cm-editor").first().waitFor();
+    assert.equal(await added.count(), 0);
+    await go("/lessons/e1/?preview=on");
+    await added.waitFor();
+    const { y, height } = await page.locator(".jq-page .cm-editor").first().boundingBox();
+    assert.ok(y > 0 && y + height < 850, "the first program is in view");
+    await shot("preview-E1", false);
+    await go("/lessons/e1/?preview=off");
+    await page.locator(".jq-page .cm-editor").first().waitFor();
+    assert.equal(await added.count(), 0);
+    assert.deepEqual(errors, []);
+  },
   async "tic-tac-toe opens in the studio"() {
     const { page, errors, shot, go } = await open();
     await go("/games/tic-tac-toe/");
@@ -227,7 +281,8 @@ const parts = {
     assert.equal(new URL(page.url()).search, released ? "?preview=on" : "");
     await leadsTo("Start the first lesson", /^\/lessons\/e1\/$/);
     assert.equal(await page.locator(".now:visible").count(), 0);
-    assert.equal(await page.locator(".locked .inside a:visible").count(), 3);
+    // The preview opens every book, and each says what is in it.
+    assert.equal(await page.locator(released ? ".locked .inside a:visible" : ".book:not(.locked) .inside a:visible").count(), released ? 3 : 4);
     await page.locator(".game img").scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector(".game img").naturalWidth > 0);
     await shot("next-home");

@@ -14,10 +14,12 @@ export const hasStarted = (progress: LessonProgress): boolean =>
 
 /**
  * Where to go on: always in the newest open book, because whoever skipped lessons and finished the game doesn't need
- * to go back. A game that was started comes before the lessons. Undefined when the rest isn't written yet.
+ * to go back. A preview opens every book, but the milestones still decide here, so that it offers what a visitor gets.
+ * A game that was started comes before the lessons. Undefined when the rest isn't written yet.
  */
 export function nextUp(progress: LessonProgress): { title: string; href: string } | undefined {
-  const book = course.filter(({ id }) => progress.isUnlocked(id)).at(-1)!;
+  const reached = (at: number) => course.slice(0, at).every(({ milestone }) => progress.isMilestoneDone(milestone.id));
+  const book = course.filter(({ id }, i) => progress.isUnlocked(id) && reached(i)).at(-1)!;
   const { milestone } = book;
   const game = milestone.ready && !progress.isMilestoneDone(milestone.id) ? { title: milestone.title, href: lessonPath(milestone.id) } : undefined;
   if (game && progress.status(milestone.id) === "in progress") return game;

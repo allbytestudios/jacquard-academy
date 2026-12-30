@@ -23,6 +23,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run engine -- --test
+        env: { E2E_SHOTS: "${{ runner.temp }}/shots/engine" }
       - run: npm run build
         env: { SITE_COMMIT: "${{ github.sha }}" }
       - run: npm test

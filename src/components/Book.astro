@@ -1,24 +1,27 @@
 ---
 /** What a book teaches, and its chapters, with the status of each topic. */
-import { lessons, type Book } from "@jacquard-engine/lessons";
+import { drafts, lessons, type Book } from "@jacquard-engine/lessons";
 import { about, lessonPath } from "../lib/books";
 interface Props { book: Book }
 const { book } = Astro.props;
+const game = book.milestone;
+// Written, but only for the preview: see src/scripts/preview.ts.
+const gameDraft = drafts.projects[game.id] && { "data-draft": game.id, "data-href": lessonPath(game.id) };
 ---
 <p class="about">{about[book.id]}</p>
 {book.chapters.map((chapter) => <h2><span>Chapter {chapter.number}</span> {chapter.title}</h2><ul class="topics">
   {chapter.topics.map(({ id, title, number }) => lessons[id]
     ? <li data-topic={id}><a href={lessonPath(id)}>{number} {title}</a><span class="status">Not started</span></li>
-    : <li class="later"><span>{number} {title}</span><span class="status">Coming soon</span></li>)}
+    : <li class="later" {...drafts.lessons[id] && { "data-draft": id, "data-href": lessonPath(id) }}><span class="name">{number} {title}</span><span class="status">Coming soon</span></li>)}
 </ul>)}
-<h2 class="game"><span>Chapter {book.milestone.chapter} · Milestone</span> {book.milestone.ready ? <a href={lessonPath(book.milestone.id)}>{book.milestone.title}</a> : book.milestone.title}</h2>
-{!book.milestone.ready && <p class="later">Coming soon</p>}
+<h2 class="game" {...gameDraft}><span>Chapter {game.chapter} · Milestone</span> {game.ready ? <a href={lessonPath(game.id)}>{game.title}</a> : <b class="name">{game.title}</b>}</h2>
+{!game.ready && <p class="later" data-soon-draft={gameDraft && ""}>Coming soon</p>}
 <style>
   .about { margin: 0 0 .75rem; }
   .topics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0 2rem; }
   li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .35rem 0; border-top: 1px solid color-mix(in srgb, var(--rule) 45%, transparent); }
   h2 { margin: 1.4rem 0 .5rem; font-size: 1.45rem; } h2 span { display: block; color: var(--soft); font: 1rem/1.4 "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
-  .game, .game span { color: var(--game-ink); } p.later { margin: 0; }
+  .game .name { font-weight: inherit; } .game, .game span { color: var(--game-ink); } p.later { margin: 0; }
   li a { font-weight: 700; }
   .later, .status { color: var(--soft); } .status { font-size: .92rem; white-space: nowrap; }
   .status[data-status="completed"] { color: var(--ok); font-weight: 700; } .status[data-status="completed"]::before { content: "✓ "; }
