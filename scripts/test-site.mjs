@@ -383,7 +383,13 @@ const parts = {
     await leadsTo("Start the first lesson", /^\/lessons\/e1\/$/);
     const states = () => page.locator(".chapter").evaluateAll((all) => all.map((box) => `${box.dataset.chapter} ${box.dataset.state}`).join(", "));
     const chapter = (number) => page.locator(`[data-chapter="${number}"]`);
-    assert.equal(await states(), "1 current, 2 open, 3 open, 4 open, 5 soon, 6 soon");
+    // The chapters after the third are open as soon as course/ has a lesson of theirs.
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const { programming101, topicsOf } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
+    const inCourse = (await readdir("course")).filter((file) => file.endsWith(".jnote")).map((file) => file.split("-")[0]);
+    const firstOf = (number) => topicsOf(programming101.chapters[number - 1]).find(({ id }) => inCourse.includes(id))?.id;
+    const later = [4, 5, 6].map((number) => `${number} ${firstOf(number) ? "open" : "soon"}`).join(", ");
+    assert.equal(await states(), `1 current, 2 open, 3 open, ${later}`);
     await chapter(1).getByText("Start here").waitFor();
     // Anywhere in a card leads to its lesson, and anywhere in the milestone to the game, also further on.
     for (const [part, address] of [[".learn", "/lessons/d1/"], [".milestone", "/lessons/guess-the-word/"]]) {
@@ -392,8 +398,11 @@ const parts = {
       await page.waitForURL(base + address);
       await go("/");
     }
-    assert.equal(await chapter(4).getByRole("link").getAttribute("href"), "/notebooks/o1/");
-    assert.equal(await chapter(5).getByRole("link").count(), 0);
+    for (const number of [4, 5, 6]) {
+      const first = firstOf(number);
+      if (first) assert.equal(await chapter(number).getByRole("link").first().getAttribute("href"), `/notebooks/${first.toLowerCase()}/`);
+      else assert.equal(await chapter(number).getByRole("link").count(), 0);
+    }
     assert.match(await chapter(1).getByRole("link", { name: "First steps" }).getAttribute("href"), /^\/lessons\/e1\//);
     await chapter(2).getByText("Not started").waitFor();
     await chapter(4).getByText("Coming soon").first().waitFor();
@@ -455,10 +464,8 @@ const parts = {
     await leadsTo("Continue: Rock, paper, scissors", /^\/lessons\/rock-paper-scissors\/$/);
     // Its book is behind the learner now, also with lessons left in it.
     await save({ "milestone:rock-paper-scissors": { done: true } });
-    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const { programming101, topicsOf } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
     await leadsTo(`Continue: ${programming101.chapters.flatMap(topicsOf).find(({ id }) => id === "D1").title}`, /^\/lessons\/d1\/$/);
-    assert.equal(await states(), "1 completed, 2 current, 3 open, 4 open, 5 soon, 6 soon");
+    assert.equal(await states(), `1 completed, 2 current, 3 open, ${later}`);
     await page.getByText("Software Development Fundamentals: 1 of 6 chapters completed").waitFor();
     await chapter(2).getByText("You are here").waitFor();
     assert.equal(await chapter(2).getByRole("link").first().getAttribute("href"), "/lessons/d1/");
@@ -468,7 +475,7 @@ const parts = {
     assert.deepEqual(await marks(), ["Milestone Rock, paper, scissors"]);
     assert.equal(await chapter(1).getByRole("link", { name: "Rock, paper, scissors" }).getAttribute("href"), "/lessons/rock-paper-scissors/");
     await save({ "milestone:guess-the-word": { done: true } });
-    assert.equal(await states(), "1 completed, 2 completed, 3 current, 4 open, 5 soon, 6 soon");
+    assert.equal(await states(), `1 completed, 2 completed, 3 current, ${later}`);
     await save({ "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
     await page.locator("#up-to-date:visible, #go:visible").first().waitFor();
     assert.deepEqual(errors, []);
