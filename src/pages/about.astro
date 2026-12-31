@@ -21,6 +21,10 @@ import Page from "../layouts/Page.astro";
       <p>Specs start in plain language. As the course goes on, the technical version is shown next to it, the way it’s written in the industry. For example, “give the highest score, or nothing if there are no scores” becomes:</p>
       <pre><code>function best(scores: number[]): number | null</code></pre>
     </section>
+    <section class="pieces">
+      <h2>Big problems, small pieces</h2>
+      <p>Most of engineering is breaking a big problem into smaller ones, until each is small enough to understand, build and test on its own. You’ll start with small pieces here. Later classes teach you how to choose them well, which matters even more when AI writes some of the code.</p>
+    </section>
   </div>
   <h1 class="now">Is this course for you?</h1>
   <p class="intro now">Jacquard Academy is for anyone who wants to learn how to program properly, and for parents looking for a course that goes beyond copying code. You learn JavaScript and TypeScript, two languages used every day by professionals.</p>
@@ -72,6 +76,7 @@ import Page from "../layouts/Page.astro";
   .intro { max-width: 42rem; margin: 0 auto 2rem; text-align: center; font-size: 1.12rem; }
   .next .intro:has(+ .intro) { margin-bottom: 1rem; }
   .steps { margin: 0 0 2rem; } .steps h2 { text-align: center; font-size: 1.8rem; } .scroll { overflow-x: auto; margin-bottom: 1rem; }
+  .pieces { max-width: 42rem; margin: 0 auto 2rem; } .pieces h2 { text-align: center; font-size: 1.8rem; }
   table { width: 100%; border-collapse: collapse; background: var(--panel); } th, td { padding: .6rem .8rem; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
   tbody th { white-space: nowrap; color: var(--crimson); } pre { margin: 0; padding: .7rem 1rem; overflow-x: auto; background: var(--field); border: 1px solid var(--rule); }
   :global(:root[data-next]) .intro { font-size: 1rem; }

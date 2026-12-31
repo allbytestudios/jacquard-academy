@@ -393,6 +393,7 @@ const parts = {
     await go("/about/");
     if (!released) await page.locator(".draft.next").waitFor();
     await page.getByRole("heading", { name: "Learn to code the way professionals do." }).waitFor();
+    await page.getByRole("heading", { name: "Big problems, small pieces" }).waitFor();
     assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
     await shot("next-about");
     await go("/");
@@ -448,6 +449,7 @@ const parts = {
     await shot("home-dark", false);
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
     await page.getByRole("heading", { name: released ? "Learn to code the way professionals do." : "Is this course for you?" }).waitFor();
+    assert.equal(await page.getByRole("heading", { name: "Big problems, small pieces" }).count(), released ? 1 : 0);
     await shot("about");
     await go("/privacy/");
     await page.getByRole("heading", { name: "Privacy" }).waitFor();
