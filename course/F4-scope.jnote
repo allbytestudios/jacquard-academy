@@ -2,7 +2,7 @@
 jnote: 1
 id: F4
 title: Scope
-goal: Know where a variable exists, and choose the right place to create it.
+goal: Know where you can use a variable, choose the right place to create it, and see what happens to it afterward.
 license: CC BY-SA 4.0
 bits: no
 released: no
@@ -11,6 +11,12 @@ released: no
 ## Spec
 
 A variable doesn't exist everywhere in your program. If you create it between `{` and `}`, it only exists there. The part of the program where a variable exists is called its **scope**.
+
+Scope answers three questions:
+
+1. Which variables can you use here?
+2. Where should you create a new one?
+3. When is a variable no longer needed, so that the computer can use its memory for something else?
 
 ### Outside its scope {#outside-scope}
 
@@ -100,7 +106,42 @@ console.log(visit());
 
 ### Where should you create a variable?
 
-As far inside as you can, in the smallest part of the program that needs it. Then nothing else can change it by accident, and you can understand the function without reading the rest of the program. If a function needs a value from outside, it's usually best to give it as an input.
+As far inside as you can, in the smallest part of the program that needs it. That has several advantages:
+
+- **Nothing else can change it by accident.** If a value is wrong, you only have to look inside that one function.
+- **There's less to keep in mind.** You can understand the function without reading the rest of the program, so you can change it faster and with less risk.
+- **It doesn't stay around longer than needed.** More about that below.
+
+Create a variable outside only if it has a reason to be there: several functions need it, like `fee`, or it has to remember something between calls, like `visits`. If a function just needs a value from outside, it's usually best to give it as an input.
+
+### What happens to it afterward?
+
+Every value takes up some of the computer's **memory**, and there's only so much of that. So a program has to clean up what it doesn't need anymore. How does it know what that is? Compare `total` and `history` here.
+
+```ts
+const history = [];
+
+function average(grades) {
+  let total = 0;
+  for (const grade of grades) {
+    total = total + grade;
+  }
+  history.push(total);
+  return total / grades.length;
+}
+
+console.log(average([7, 9]));
+console.log(average([6]));
+console.log(history);
+```
+
+`total` only exists while the function runs. When the call is finished, nothing can use that variable anymore, so its memory can be used for something else. `history` was created outside, so the program can use it until the very end. It has to stay, and it grows with every call. In a program that runs for months, an array like that can fill up the memory. That's called a **memory leak**.
+
+Many languages clean up by themselves, such as Java, C#, Python, Go and the one you're using. The part that does this is the **garbage collector**. It looks for values that nothing in the program can reach anymore, and frees their memory. The end of a scope is what often makes a value unreachable. But if you `return` it, or store it somewhere outside, it's still in use, so it stays.
+
+Not every language has a garbage collector. In C, programmers free much of the memory themselves, and forgetting it is a well-known mistake. Rust uses scope directly: when the variable that owns a value goes out of scope, the value is cleaned up right there.
+
+You don't have to think about memory in these lessons. If you keep your variables in a small scope, most of it takes care of itself. In later books, you'll learn about different kinds of scope, and how languages use them to help you write programs faster and to make those programs run faster. Book 205, C, Memory and Assembly, looks at memory itself.
 
 ## Test cases
 
