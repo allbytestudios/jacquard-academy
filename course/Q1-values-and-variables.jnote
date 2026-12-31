@@ -1,0 +1,541 @@
+---
+jnote: 1
+id: Q1
+title: Values and variables
+goal: Store numbers and strings in variables, calculate with them, and change them.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec {#spec}
+
+Programs work with **values**. Numbers are written as they are, like `12` or `1.5`. Text goes inside quotes, like `"Ana"`, and programmers call it a **string**.
+
+A **variable** gives a value a name, so you can use it again later. To create one, write `const`, a name, `=`, and the value. What do you think this prints?
+
+```ts
+const price = 4;
+const name = "Ana";
+
+console.log(price);
+console.log(name);
+console.log("name");
+```
+
+Without quotes, `name` is the variable, so the program prints its value. With quotes, `"name"` is just a string.
+
+You can calculate with numbers. Use `+` to add, `-` to subtract, `*` to multiply and `/` to divide. Just like in math, multiplying and dividing happen first, unless you use parentheses.
+
+```ts
+console.log(2 + 3 * 4);
+console.log((2 + 3) * 4);
+console.log(7 / 2);
+```
+
+Without parentheses, JavaScript works out 3 times 4 first. With them, it starts with 2 plus 3.
+
+When you use `+` with strings, it does something else. Look closely at the quotes on the second line.
+
+```ts
+console.log("Hello " + "Ana");
+console.log("2" + "3");
+console.log(2 + 3);
+```
+
+`+` joins strings together. `"2"` looks like a number, but it's a string because of the quotes. That's why `"2" + "3"` gives you `23`.
+
+A variable made with `const` always keeps the same value. If we want a variable to change, we use `let` instead. After that, we can give it a new value with `=`. We only write `let` the first time, when we create the variable. Read this program line by line and keep track of `score`.
+
+```ts
+let score = 0;
+score = 5;
+score = score + 1;
+
+console.log(score);
+```
+
+In code, `=` doesn't mean "is equal to". It means "work out the right side, then store it in the variable on the left". So `score = score + 1` takes the old value, adds 1, and stores the result.
+
+Use `const` unless you know the value will change. That way, anyone reading your code can see what stays the same. Pick names that describe the value, too: `price` says more than `p`.
+
+Numbers and strings are two of the **primitive types**. These are the basic kinds of value that everything else is built from, and you'll find them in nearly every programming language. There are a few more. The next lesson has **booleans**, which are just `true` and `false`, and chapter 2 has `null` and `undefined`, for when there's no value at all.
+
+**Why use `const`** when you could write `let` and just never change the variable? Because `const` is a promise, and the computer checks it. This program breaks its promise. Run it to see what happens, and then fix it by taking out the line that changes the limit.
+
+```ts
+const MAX_GUESSES = 8;
+let guesses = 3;
+
+guesses = guesses + 1;
+MAX_GUESSES = 100;
+
+console.log(MAX_GUESSES - guesses);
+```
+
+```test
+the limit stays 8, so 4 guesses are left
+  prints "4"
+```
+
+::: One way to fix it
+```ts solution
+const MAX_GUESSES = 8;
+let guesses = 3;
+
+guesses = guesses + 1;
+
+console.log(MAX_GUESSES - guesses);
+```
+:::
+
+With `let`, the limit would have changed without anyone noticing. With `const`, you find out right away, and whoever reads your program knows that this is one thing they can stop watching.
+
+You'll make choices like this all the time. You could also store yes or no as 1 or 0, but a boolean says what you mean. Several tools would work, and the right one helps the next person who reads your code.
+
+Most programmers follow the same few habits:
+
+- Start with `const`, and only use `let` when the value has to change.
+- Put fixed settings together at the top of the program, with a name that explains the number. `MAX_GUESSES` says much more than an 8 somewhere in the middle. Many people write these names in capitals.
+- Create every other variable close to where you use it.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### A new value {#new-value}
+
+Read the program line by line and keep track of `lives`. What does it print?
+
+```ts
+let lives = 3;
+lives = lives - 1;
+console.log(lives);
+lives = 10;
+console.log(lives);
+```
+
+::: Why does it print that?
+First, `lives` becomes 3 minus 1, which is 2. Then 10 replaces that, and the old value is gone.
+:::
+
+Make it print `2` and then `4`. Use `lives * 2` in the line that changes `lives` last.
+
+```test
+it prints 2, then 4
+  prints "2"
+  prints "4"
+```
+
+::: One way to do it
+```ts solution
+let lives = 3;
+lives = lives - 1;
+console.log(lives);
+lives = lives * 2;
+console.log(lives);
+```
+:::
+
+### Two variables {#a-copy}
+
+`b` gets the value of `a`, and after that, `a` changes. What does this print?
+
+```ts
+let a = 1;
+const b = a;
+a = 5;
+
+console.log(a);
+console.log(b);
+```
+
+::: Why does it print that?
+Line 2 gives `b` the value that `a` has at that moment. If `a` changes later, `b` stays the same.
+:::
+
+Make it print `5` and `5` by moving just one line.
+
+```test
+it prints 5, then 5
+  prints "5"
+  prints "5"
+```
+
+::: One way to do it
+```ts solution
+let a = 1;
+a = 5;
+const b = a;
+
+console.log(a);
+console.log(b);
+```
+:::
+
+### String or number {#text-or-number}
+
+Look closely at the quotes. What does this print?
+
+```ts
+const tickets = 2;
+const label = "2";
+
+console.log(tickets + 1);
+console.log(label + "1");
+```
+
+::: Why does it print that?
+`tickets` is a number, so `+` adds. `label` is a string, so `+` joins the two strings together.
+:::
+
+Make it print `5` and `41`.
+
+```test
+it prints 5, then 41
+  prints "5"
+  prints "41"
+```
+
+::: One way to do it
+```ts solution
+const tickets = 4;
+const label = "4";
+
+console.log(tickets + 1);
+console.log(label + "1");
+```
+:::
+
+## Development
+
+### Create a variable {#make-variable}
+
+`price` and `amount` are numbers. Create a variable named `total` and set it to the price times the amount. The result should be a **number**.
+
+```ts
+const price = 3;
+const amount = 4;
+
+```
+
+```test
+4 times 3 is 12
+  expect total is 12
+it works for other numbers
+  given price = 5
+  given amount = 6
+  expect total is 30
+```
+
+::: Hint 1
+Start your line with `const total =`.
+:::
+
+::: Hint 2
+Use the names `price` and `amount` instead of the numbers 3 and 4.
+:::
+
+::: One way to do it
+```ts solution
+const price = 3;
+const amount = 4;
+
+const total = price * amount;
+```
+:::
+
+### A greeting {#greeting}
+
+`name` is a string. Create a variable named `greeting` that says hello to this person. It should be a **string**: the word `Hello`, a space, and then the name.
+
+```ts
+const name = "Ana";
+
+```
+
+```test
+it says Hello Ana
+  expect greeting is "Hello Ana"
+it works for another name
+  given name = "Ben"
+  expect greeting is "Hello Ben"
+```
+
+::: Hint 1
+`+` joins two strings together.
+:::
+
+::: Hint 2
+Put the space inside the quotes: `"Hello "`.
+:::
+
+::: One way to do it
+```ts solution
+const name = "Ana";
+
+const greeting = "Hello " + name;
+```
+:::
+
+### Change a variable {#add-points}
+
+`score` and `bonus` are numbers. Add the `bonus` to the `score`, and store the result, a **number**, in `score` again. You don't need a new variable for this.
+
+```ts
+let score = 10;
+const bonus = 5;
+
+```
+
+```test
+10 plus 5 is 15
+  expect score is 15
+it works for other numbers
+  given score = 2
+  given bonus = 7
+  expect score is 9
+```
+
+::: Hint 1
+`score` already exists, so don't write `let` or `const` in front of it.
+:::
+
+::: Hint 2
+Use the old value on the right side: `score = score + ...`
+:::
+
+::: One way to do it
+```ts solution
+let score = 10;
+const bonus = 5;
+
+score = score + bonus;
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### The trip {#travel-cost}
+
+A group of people is going on a trip. `people` is the number of travelers, and `ticket` is the price of one ticket. They also pay 6 for parking, once for the whole group. Create a variable named `cost` and set it to the price of the whole trip, as a **number**.
+
+```ts
+const people = 3;
+const ticket = 8;
+
+```
+
+```test
+3 tickets at 8, plus parking, cost 30
+  expect cost is 30
+it works for other numbers
+  given people = 5
+  given ticket = 2
+  expect cost is 16
+```
+
+::: Hint 1
+Start by working out what all the tickets cost together.
+:::
+
+::: Hint 2
+Add the 6 for parking once, not once per person.
+:::
+
+::: One way to do it
+```ts solution
+const people = 3;
+const ticket = 8;
+
+const cost = people * ticket + 6;
+```
+:::
+
+### What does it print? {#follow-steps}
+
+Read the program line by line. What will it print?
+
+```ts
+let steps = 4;
+const start = steps;
+steps = steps * 2;
+steps = steps + start;
+
+console.log(steps);
+```
+
+::: Why does it print that?
+`start` stays 4 the whole time. `steps` becomes 8, and then 8 plus 4.
+:::
+
+### Find the mistake {#repair-const}
+
+This program should add one to `count`, so that `count` is a **number** that's one higher than it was at the start. But the program stops with an error. Run it, read the message, and fix the program.
+
+```ts
+const count = 1;
+count = count + 1;
+
+console.log(count);
+```
+
+```test
+1 becomes 2
+  expect count is 2
+it works for other starting values
+  given count = 8
+  expect count is 9
+```
+
+::: Hint 1
+Which keyword says that a variable never changes?
+:::
+
+::: Hint 2
+Create `count` with `let` instead.
+:::
+
+::: One way to do it
+```ts solution
+let count = 1;
+count = count + 1;
+
+console.log(count);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Money left {#money-left}
+
+`money` is how much money you have, and `drinks` is how many drinks you buy. Both are numbers, and one drink costs 2. Create a variable named `left` and set it to the amount of money you have left, as a **number**.
+
+```ts
+const money = 20;
+const drinks = 3;
+
+```
+
+```test
+20 minus 3 drinks at 2 leaves 14
+  expect left is 14
+it works for other numbers
+  given money = 11
+  given drinks = 5
+  expect left is 1
+```
+
+::: Hint 1
+Start by working out what the drinks cost together.
+:::
+
+::: Hint 2
+Then subtract that from `money`.
+:::
+
+::: One way to do it
+```ts solution
+const money = 20;
+const drinks = 3;
+
+const left = money - drinks * 2;
+```
+:::
+
+### What does it print? {#follow-coins}
+
+Read the program line by line. What will it print?
+
+```ts
+let coins = 10;
+const before = coins;
+coins = coins - 3;
+coins = before - coins;
+
+console.log(coins);
+```
+
+::: Why does it print that?
+`before` stays 10 the whole time. `coins` becomes 7, and then 10 minus 7.
+:::
+
+### Find the mistake {#repair-order}
+
+`half` should be a **number**: `whole` divided by 2. But this program stops with an error. Run it, read the message, and fix the program.
+
+```ts
+const half = whole / 2;
+const whole = 10;
+
+console.log(half);
+```
+
+```test
+half of 10 is 5
+  expect half is 5
+it works for another number
+  given whole = 6
+  expect half is 3
+```
+
+::: Hint 1
+Programs run from top to bottom. Does `whole` already exist when line 1 needs it?
+:::
+
+::: Hint 2
+Swap the first two lines.
+:::
+
+::: One way to do it
+```ts solution
+const whole = 10;
+const half = whole / 2;
+
+console.log(half);
+```
+:::
+
+### Swap two values {#swap}
+
+`left` and `right` are strings. Swap them, so that each variable ends up with the **string** that was in the other one. Your code should work for any two strings.
+
+```ts
+let left = "tea";
+let right = "milk";
+
+```
+
+```test
+tea and milk have switched places
+  expect left is "milk"
+  expect right is "tea"
+it works for other strings
+  given left = "a"
+  given right = "b"
+  expect left is "b"
+  expect right is "a"
+```
+
+::: Hint 1
+Once you run `left = right;`, the old value of `left` is gone.
+:::
+
+::: Hint 2
+Store the old value in a third variable first.
+:::
+
+::: One way to do it
+```ts solution
+let left = "tea";
+let right = "milk";
+
+const kept = left;
+left = right;
+right = kept;
+```
+:::

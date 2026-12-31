@@ -1,0 +1,728 @@
+---
+jnote: 1
+id: O1
+title: Maps
+goal: Store values under a key, so that you can look them up right away.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+Say you want to know how old Ben is, and you have an array with everyone's name and age. You'd need a loop that goes through the array until it finds Ben. An object won't help much either, because you'd have to know everyone's name when you write the program, and new people keep coming in while it runs.
+
+A **map** solves this. It stores pairs of a **key** and a **value**. You give it the key, and it gives you the value, just like a dictionary, where you look up a word to find its meaning.
+
+```ts
+const ages: Map<string, number> = new Map();
+ages.set("Ana", 14);
+ages.set("Ben", 40);
+
+console.log(ages.get("Ben"));
+console.log(ages.size);
+```
+
+`new Map()` creates a map with nothing in it. `set` stores a value under a key, `get` looks it up, and `size` is the number of pairs.
+
+The type `Map<string, number>` says that every key is a string and every value is a number. The type of the keys always comes first.
+
+Ana has her birthday, so we store her age again under the same key. How many pairs do you think there are now?
+
+```ts
+ages.set("Ana", 15);
+
+console.log(ages.get("Ana"));
+console.log(ages.size);
+```
+
+::: How many are there?
+There are still two, because the new value replaced the old one.
+:::
+
+**Each key is in a map only once.** Two keys can have the same value, though, because two people can be the same age.
+
+What happens when you ask for a key that isn't there?
+
+```ts
+console.log(ages.get("Cleo"));
+console.log(ages.has("Cleo"));
+console.log(ages.get("Cleo") ?? 0);
+```
+
+You get `undefined`. TypeScript can't know which keys will be in the map, so the type of `ages.get("Cleo")` is `number | undefined`, and you have to deal with the missing value before you can calculate with it. As you recall from Optional values and narrowing, `??` gives you a default for that.
+
+If you only want to know whether a key is there, use `has`, which gives you `true` or `false`.
+
+Maps are very good at counting. This program counts how many people want each drink. The keys come from the data, so it works for any drink, even one that nobody thought of when the program was written.
+
+```ts
+const votes: string[] = ["tea", "milk", "tea"];
+const counts: Map<string, number> = new Map();
+
+for (const vote of votes) {
+  counts.set(vote, (counts.get(vote) ?? 0) + 1);
+}
+console.log(counts);
+```
+
+Read the line in the loop from the inside out. `counts.get(vote) ?? 0` is the count so far, or 0 if this is the first vote for that drink. Then we add 1, and `set` stores the result under the same key.
+
+You can also go through everything in a map with a loop. You get a key and its value in each round, so you write two names between square brackets.
+
+```ts
+for (const [drink, count] of counts) {
+  console.log(drink + ": " + count);
+}
+```
+
+The pairs come out in the order in which their keys were first added. To take a pair out of a map, use `delete`, as in `counts.delete("milk")`.
+
+**Array, object or map?** Ask yourself how you'll find a value later.
+
+- Use an **array** when the order matters, or when you always go through all the values.
+- Use an **object** when you know the names of the properties while you're writing the program, like the title and the pages of a book.
+- Use a **map** when the keys are data that can grow, like the names of people or the words in a text.
+
+Nearly every language has maps, but the name differs. Python calls it a dictionary, Java has `HashMap`, and in general, you'll hear **hash table** or **key-value pairs**.
+
+A map also finds a key without going through all the others, so it stays fast even with a million pairs. How it does that is a clever idea, and we'll discuss it in more detail in a later class.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### The same key twice {#same-key-twice}
+
+Read the program line by line. What does it print?
+
+```ts
+const stock: Map<string, number> = new Map();
+stock.set("apple", 3);
+stock.set("pear", 5);
+stock.set("apple", 7);
+
+console.log(stock.get("apple"));
+console.log(stock.size);
+```
+
+::: Why does it print that?
+The last `set` replaces the 3 that was stored under `"apple"`. There are two different keys, so the size is 2.
+:::
+
+Make it print `7` and `3`, by adding one more fruit.
+
+```test
+it prints 7, then 3
+  prints "7"
+  prints "3"
+```
+
+::: One way to do it
+```ts solution
+const stock: Map<string, number> = new Map();
+stock.set("apple", 3);
+stock.set("pear", 5);
+stock.set("apple", 7);
+stock.set("plum", 1);
+
+console.log(stock.get("apple"));
+console.log(stock.size);
+```
+:::
+
+### A key that isn't there {#key-not-there}
+
+What does this print?
+
+```ts
+const prices: Map<string, number> = new Map();
+prices.set("pear", 2);
+prices.set("melon", 5);
+
+console.log(prices.get("plum") ?? 0);
+console.log(prices.has("plum"));
+```
+
+::: Why does it print that?
+Nothing is stored under `"plum"`, so `get` gives `undefined`, and `??` turns that into 0. Asking for a key doesn't add it to the map.
+:::
+
+Make it print `4` and `true`, by adding a line that stores a price.
+
+```test
+it prints 4, then true
+  prints "4"
+  prints "true"
+```
+
+::: One way to do it
+```ts solution
+const prices: Map<string, number> = new Map();
+prices.set("pear", 2);
+prices.set("melon", 5);
+prices.set("plum", 4);
+
+console.log(prices.get("plum") ?? 0);
+console.log(prices.has("plum"));
+```
+:::
+
+### Count the letters {#count-letters}
+
+What does this print?
+
+```ts
+const word = "banana";
+const counts: Map<string, number> = new Map();
+
+for (const letter of word) {
+  counts.set(letter, (counts.get(letter) ?? 0) + 1);
+}
+console.log(counts.get("a"));
+console.log(counts.size);
+```
+
+::: Why does it print that?
+There are 3 letters a in banana. The size is also 3, because the word has three different letters: b, a and n.
+:::
+
+Make it print `2` and `4`, by choosing another word. It doesn't have to be a real one.
+
+```test
+it prints 2, then 4
+  prints "2"
+  prints "4"
+```
+
+::: One way to do it
+```ts solution
+const word = "salad";
+const counts: Map<string, number> = new Map();
+
+for (const letter of word) {
+  counts.set(letter, (counts.get(letter) ?? 0) + 1);
+}
+console.log(counts.get("a"));
+console.log(counts.size);
+```
+:::
+
+## Development
+
+### Create a map {#make-a-map}
+
+Give `stock` a type. It's a map with **strings** as its keys, which are the names of fruits, and **numbers** as its values, which say how many there are. Then store 3 under `"apple"` and 5 under `"pear"`.
+
+```ts
+const stock = new Map();
+
+```
+
+```test
+every key is a string, and every value is a number
+  allows stock.set("plum", 2);
+  refuses stock.set("plum", "two");
+  refuses stock.set(5, 2);
+there are 3 apples and 5 pears
+  expect stock is new Map([["apple",3],["pear",5]])
+```
+
+::: Hint 1
+The type comes after the name of the variable: `const stock: Map<..., ...> = new Map();`
+:::
+
+::: Hint 2
+Put the type of the keys first, and then the type of the values.
+:::
+
+::: Hint 3
+Store the first one with `stock.set("apple", 3);`
+:::
+
+::: One way to do it
+```ts solution
+const stock: Map<string, number> = new Map();
+
+stock.set("apple", 3);
+stock.set("pear", 5);
+```
+:::
+
+### Look up a price {#look-up-price}
+
+`prices` is a map with the price of each fruit, and `fruit` is the name of the fruit that someone wants. Look up its price, and store that **number** in `price`. If the shop doesn't have that fruit, `price` should be 0.
+
+```ts
+const prices: Map<string, number> = new Map();
+prices.set("pear", 2);
+prices.set("melon", 5);
+const fruit = "melon";
+
+```
+
+```test
+`price` is always a number
+  allows const half: number = price / 2;
+  refuses const half: string = price;
+a melon costs 5
+  expect price is 5
+a pear costs 2
+  given fruit = "pear"
+  expect price is 2
+a kiwi isn't there, so its price is 0
+  given fruit = "kiwi"
+  expect price is 0
+```
+
+::: Hint 1
+`prices.get(fruit)` gives you the price, or `undefined` when the key isn't there.
+:::
+
+::: Hint 2
+Use `??` for the default value.
+:::
+
+::: One way to do it
+```ts solution
+const prices: Map<string, number> = new Map();
+prices.set("pear", 2);
+prices.set("melon", 5);
+const fruit = "melon";
+
+const price = prices.get(fruit) ?? 0;
+```
+:::
+
+### Count the words {#count-words}
+
+`words` is an array of strings. Use a loop to count how often each word is in it, and store that in `counts`, a map with the words as its keys and **numbers** as its values. We've already created `counts` for you.
+
+```ts
+const words: string[] = ["tea", "milk", "tea", "tea"];
+const counts: Map<string, number> = new Map();
+
+```
+
+```test
+there are three teas and one milk
+  expect counts is new Map([["tea",3],["milk",1]])
+it works for other words
+  given words = ["a","b","b","c"]
+  expect counts is new Map([["a",1],["b",2],["c",1]])
+without any words, the map stays empty
+  given words = []
+  expect counts is new Map([])
+```
+
+::: Hint 1
+Go through the array with `for (const word of words)`.
+:::
+
+::: Hint 2
+The count so far is `counts.get(word) ?? 0`.
+:::
+
+::: Hint 3
+Add 1 to it, and store the result under the same key with `set`.
+:::
+
+::: One way to do it
+```ts solution
+const words: string[] = ["tea", "milk", "tea", "tea"];
+const counts: Map<string, number> = new Map();
+
+for (const word of words) {
+  counts.set(word, (counts.get(word) ?? 0) + 1);
+}
+```
+:::
+
+### Go through a map {#plenty-of-fruit}
+
+The loop that's already there puts every box in the map `stock`. If a fruit comes up twice, the last amount counts. Write a second loop that goes through `stock` and adds the names of the fruits with **more than 10** to `plenty`, in the same order, so that `plenty` becomes an array of **strings**.
+
+```ts
+const boxes = [{ fruit: "apple", amount: 12 }, { fruit: "pear", amount: 4 }, { fruit: "plum", amount: 30 }];
+const stock: Map<string, number> = new Map();
+const plenty: string[] = [];
+
+for (const box of boxes) {
+  stock.set(box.fruit, box.amount);
+}
+
+```
+
+```test
+there are plenty of apples and plums
+  expect plenty is ["apple","plum"]
+exactly 10 isn't more than 10
+  given boxes = [{"fruit":"fig","amount":10},{"fruit":"kiwi","amount":11}]
+  expect plenty is ["kiwi"]
+the last amount of a fruit counts
+  given boxes = [{"fruit":"apple","amount":40},{"fruit":"apple","amount":2}]
+  expect plenty is []
+```
+
+::: Hint 1
+Start with `for (const [fruit, amount] of stock) { }`.
+:::
+
+::: Hint 2
+Check `amount`, but add `fruit` to the array.
+:::
+
+::: One way to do it
+```ts solution
+const boxes = [{ fruit: "apple", amount: 12 }, { fruit: "pear", amount: 4 }, { fruit: "plum", amount: 30 }];
+const stock: Map<string, number> = new Map();
+const plenty: string[] = [];
+
+for (const box of boxes) {
+  stock.set(box.fruit, box.amount);
+}
+
+for (const [fruit, amount] of stock) {
+  if (amount > 10) {
+    plenty.push(fruit);
+  }
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Who paid how much? {#paid-by-each}
+
+`payments` is an array of objects, and one person can be in it several times. Use the loop to add up what each person paid, and store that in `paid`, a map with the names as its keys and **numbers** as its values.
+
+```ts
+const payments = [{ name: "Ana", amount: 5 }, { name: "Ben", amount: 8 }, { name: "Ana", amount: 10 }];
+const paid: Map<string, number> = new Map();
+
+for (const payment of payments) {
+  
+}
+```
+
+```test
+Ana paid 15 and Ben paid 8
+  expect paid is new Map([["Ana",15],["Ben",8]])
+it works for other people
+  given payments = [{"name":"Cleo","amount":1},{"name":"Dev","amount":2}]
+  expect paid is new Map([["Cleo",1],["Dev",2]])
+without any payments, the map stays empty
+  given payments = []
+  expect paid is new Map([])
+```
+
+::: Hint 1
+What has this person paid so far? If they aren't in the map yet, that's 0.
+:::
+
+::: Hint 2
+Add `payment.amount` to it, and store the result under `payment.name`.
+:::
+
+::: One way to do it
+```ts solution
+const payments = [{ name: "Ana", amount: 5 }, { name: "Ben", amount: 8 }, { name: "Ana", amount: 10 }];
+const paid: Map<string, number> = new Map();
+
+for (const payment of payments) {
+  paid.set(payment.name, (paid.get(payment.name) ?? 0) + payment.amount);
+}
+```
+:::
+
+### Which one fits best? {#store-phone-numbers}
+
+A phone stores the numbers of your contacts. You add new people all the time, and when you type a name, you want that person's number. Which one fits best?
+
+Decide first, and then open the answers.
+
+::: An array with a name and a number for each contact
+This works, but for every name you need a loop that searches the whole array.
+:::
+
+::: A map with the names as keys and the numbers as values
+**This is the best choice.** The names are data that keeps growing, and you look things up by name. That's exactly what a map is for.
+:::
+
+::: An object with a property for each contact
+You don't know who will be added, so you can't write down a type with everyone's name in it.
+:::
+
+### Find the mistake {#repair-free-water}
+
+`menu` is a map with the price of everything that a restaurant has. The **string** in `answer` should be `"coming up"` for everything on the menu, and `"we don't have that"` for anything else. Water is free, and it's on the menu, but the answer is wrong. Run the program and fix it.
+
+```ts
+const menu: Map<string, number> = new Map();
+menu.set("soup", 6);
+menu.set("water", 0);
+const order = "water";
+
+let answer = "we don't have that";
+if (menu.get(order)) {
+  answer = "coming up";
+}
+console.log(answer);
+```
+
+```test
+water is coming up
+  expect answer is "coming up"
+soup is coming up
+  given order = "soup"
+  expect answer is "coming up"
+they don't have pizza
+  given order = "pizza"
+  expect answer is "we don't have that"
+```
+
+::: Hint 1
+What does `menu.get("water")` give you, and how does an `if` treat that value?
+:::
+
+::: Hint 2
+You don't need the price here. You only need to know whether the key is in the map.
+:::
+
+::: One way to do it
+```ts solution
+const menu: Map<string, number> = new Map();
+menu.set("soup", 6);
+menu.set("water", 0);
+const order = "water";
+
+let answer = "we don't have that";
+if (menu.has(order)) {
+  answer = "coming up";
+}
+console.log(answer);
+```
+:::
+
+### The first long word {#first-long-word}
+
+Write the body of `firstLong`. It gives back the first word with **more than 4** letters, which is a **string**, or `null` if there isn't one. You'll need a loop. The last line stores what it gives back in `result`.
+
+```ts
+const words: string[] = ["tea", "coffee", "lemonade"];
+
+function firstLong(words: string[]): string | null {
+  
+}
+
+const result = firstLong(words);
+```
+
+```test
+coffee is the first long word
+  expect result is "coffee"
+a word with 4 letters isn't long enough
+  given words = ["milk","water"]
+  expect result is "water"
+without a long word, it's `null`
+  given words = ["tea","milk"]
+  expect result is null
+```
+
+::: Hint 1
+As soon as you find a long word, you can `return` it. That ends the function.
+:::
+
+::: Hint 2
+If the loop ends without finding one, return `null` after it.
+:::
+
+::: One way to do it
+```ts solution
+const words: string[] = ["tea", "coffee", "lemonade"];
+
+function firstLong(words: string[]): string | null {
+  for (const word of words) {
+    if (word.length > 4) {
+      return word;
+    }
+  }
+  return null;
+}
+
+const result = firstLong(words);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Goals of each team {#goals-by-team}
+
+`matches` is an array of objects, and one team can be in it several times. Use the loop to add up the goals of each team, and store that in `total`, a map with the teams as its keys and **numbers** as its values.
+
+```ts
+const matches = [{ team: "Reds", goals: 2 }, { team: "Blues", goals: 1 }, { team: "Reds", goals: 3 }];
+const total: Map<string, number> = new Map();
+
+for (const match of matches) {
+  
+}
+```
+
+```test
+the Reds have 5 goals and the Blues have 1
+  expect total is new Map([["Reds",5],["Blues",1]])
+a team without goals is there too
+  given matches = [{"team":"Greens","goals":0},{"team":"Reds","goals":1}]
+  expect total is new Map([["Greens",0],["Reds",1]])
+without any matches, the map stays empty
+  given matches = []
+  expect total is new Map([])
+```
+
+::: Hint 1
+How many goals does this team have so far? If it isn't in the map yet, that's 0.
+:::
+
+::: Hint 2
+Add `match.goals` to it, and store the result under `match.team`.
+:::
+
+::: One way to do it
+```ts solution
+const matches = [{ team: "Reds", goals: 2 }, { team: "Blues", goals: 1 }, { team: "Reds", goals: 3 }];
+const total: Map<string, number> = new Map();
+
+for (const match of matches) {
+  total.set(match.team, (total.get(match.team) ?? 0) + match.goals);
+}
+```
+:::
+
+### Which one fits best? {#store-settings}
+
+A music player has three settings: the volume, which is a number, the language, which is a string, and whether the dark theme is on. There are always exactly these three. Which one fits best?
+
+Decide first, and then open the answers.
+
+::: An array with the three values
+Nobody can tell from `settings[1]` that it's the language.
+:::
+
+::: A map with the names of the settings as keys
+All the values in a map share one type, so you'd have to check every time whether you got a number, a string or a boolean. And if you misspell a key, TypeScript doesn't notice.
+:::
+
+::: An object with three properties
+**This is the best choice.** You know the names while you're writing the program, and each property can have its own type.
+:::
+
+### Find the mistake {#repair-no-children}
+
+`children` is a map with everyone who is invited, and how many children they're bringing. The **string** in `answer` should be `"welcome"` for everyone who's invited, and `"not invited"` for anyone else. Ben is invited, but the answer is wrong. Run the program and fix it.
+
+```ts
+const children: Map<string, number> = new Map();
+children.set("Ana", 2);
+children.set("Ben", 0);
+const guest = "Ben";
+
+let answer = "not invited";
+if (children.get(guest)) {
+  answer = "welcome";
+}
+console.log(answer);
+```
+
+```test
+Ben is welcome
+  expect answer is "welcome"
+Ana is welcome
+  given guest = "Ana"
+  expect answer is "welcome"
+Cleo isn't invited
+  given guest = "Cleo"
+  expect answer is "not invited"
+```
+
+::: Hint 1
+What does `children.get("Ben")` give you, and how does an `if` treat that value?
+:::
+
+::: Hint 2
+You don't need the number of children here. You only need to know whether the key is in the map.
+:::
+
+::: One way to do it
+```ts solution
+const children: Map<string, number> = new Map();
+children.set("Ana", 2);
+children.set("Ben", 0);
+const guest = "Ben";
+
+let answer = "not invited";
+if (children.has(guest)) {
+  answer = "welcome";
+}
+console.log(answer);
+```
+:::
+
+### The first low value {#first-low-value}
+
+Write the body of `firstLow`. It gives back the first value **below 10**, which is a **number**, or `null` if there isn't one. You'll need a loop. The last line stores what it gives back in `result`.
+
+```ts
+const values: number[] = [30, 12, 7, 4];
+
+function firstLow(values: number[]): number | null {
+  
+}
+
+const result = firstLow(values);
+```
+
+```test
+7 is the first low value
+  expect result is 7
+10 isn't low enough
+  given values = [10,9]
+  expect result is 9
+without a low value, it's `null`
+  given values = [50,60]
+  expect result is null
+```
+
+::: Hint 1
+As soon as you find a low value, you can `return` it. That ends the function.
+:::
+
+::: Hint 2
+If the loop ends without finding one, return `null` after it.
+:::
+
+::: One way to do it
+```ts solution
+const values: number[] = [30, 12, 7, 4];
+
+function firstLow(values: number[]): number | null {
+  for (const value of values) {
+    if (value < 10) {
+      return value;
+    }
+  }
+  return null;
+}
+
+const result = firstLow(values);
+```
+:::
+
+## Elsewhere
+
+- [Map in MDN's JavaScript reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map)

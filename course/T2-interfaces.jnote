@@ -1,0 +1,859 @@
+---
+jnote: 1
+id: T2
+title: Interfaces
+goal: Describe your own type of object once, and use it everywhere.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec {#spec}
+
+You can already write the type of an object, such as `{ title: string; pages: number }`. But a program about books needs that type for every variable, every array and every function that works with a book. You'd have to write it out again and again, and if a book gets an author one day, you'd have to change it in all of those places.
+
+An **interface** solves this. It describes an object once and gives that description a name.
+
+```ts
+interface Book {
+  title: string;
+  pages: number;
+}
+
+const book: Book = { title: "Dune", pages: 412 };
+const others: Book[] = [{ title: "Emma", pages: 474 }, { title: "Momo", pages: 304 }];
+
+console.log(book.title);
+console.log(others.length);
+```
+
+`Book` is now a type, just like `string` and `number`, and you made it yourself. `Book[]` is an array of books.
+
+Write the name with a capital letter, and use the word for **one** of them: `Book`, not `Books`. Inside the curly braces, there's a line for each property, with its name and its type.
+
+Think of an interface as the **spec** for an object. It says which properties the object must have, and TypeScript checks that it really has them. One of these books doesn't follow the spec. Point at the red line to see why, and fix it. Emma has 474 pages.
+
+```ts
+interface Book {
+  title: string;
+  pages: number;
+}
+
+const short: Book = { title: "Momo", pages: 304 };
+const long: Book = { title: "Emma" };
+
+console.log(short.pages + long.pages);
+```
+
+```test
+both books follow the spec
+  prints "778"
+```
+
+::: One way to fix it
+```ts solution
+interface Book {
+  title: string;
+  pages: number;
+}
+
+const short: Book = { title: "Momo", pages: 304 };
+const long: Book = { title: "Emma", pages: 474 };
+
+console.log(short.pages + long.pages);
+```
+:::
+
+Without the interface, the program would have run, and it would have printed `NaN`, because a number plus `undefined` isn't a number. Now you find out before it runs, and the red line is at the book with the mistake.
+
+Interfaces are most useful in functions. This function receives two books and gives one of them back. Which title do you think it prints?
+
+```ts
+interface Book {
+  title: string;
+  pages: number;
+}
+
+/** Gives back the book with more pages. If they have the same number, it gives back the first one. */
+function longer(a: Book, b: Book): Book {
+  if (b.pages > a.pages) {
+    return b;
+  }
+  return a;
+}
+
+const dune: Book = { title: "Dune", pages: 412 };
+const emma: Book = { title: "Emma", pages: 474 };
+
+console.log(longer(dune, emma).title);
+```
+
+The first line of the function reads almost like a sentence: it takes two books and gives back a book. Inside the function, TypeScript knows that `a.pages` is a number, so it can check what you do with it.
+
+The function gives back a whole `Book`, so you can put `.title` right after the call.
+
+An interface can use another one. That way, you can build a large type from small ones that are easy to understand.
+
+```ts
+interface Player {
+  name: string;
+  points: number;
+}
+
+interface Team {
+  city: string;
+  players: Player[];
+}
+
+const team: Team = {
+  city: "Oslo",
+  players: [{ name: "Ana", points: 12 }, { name: "Ben", points: 7 }],
+};
+
+for (const player of team.players) {
+  console.log(player.name);
+}
+console.log(team.players[0].points);
+```
+
+A `Team` has a city, and an array in which every value is a `Player`. Read `team.players[0].points` from left to right: the team, its players, the first one, and that player's points.
+
+A property can also be optional, or have a union as its type, just as you've seen before.
+
+```ts
+type Size = "small" | "medium" | "large";
+
+interface Shirt {
+  size: Size;
+  name?: string;
+}
+
+const shirts: Shirt[] = [{ size: "small", name: "Ana" }, { size: "large" }];
+
+for (const shirt of shirts) {
+  console.log(shirt.size, shirt.name ?? "no name");
+}
+```
+
+`name?` says that a shirt can have a name on it, but doesn't need one. So you have to think about shirts without a name before you use it.
+
+**`interface` or `type`?** You used `type` to give a union a name, and it can name an object as well: `type Book = { title: string; pages: number };` does nearly the same as the interface. Both are fine, and you'll see both in other people's code. We'll keep it simple:
+
+- Use `interface` for objects.
+- Use `type` for everything else, such as unions.
+
+**Interface or map?** Both store values under a name. If you know the names while you're writing the program, use an interface: every book has a title. If the names are data that can grow, use a map, such as the price of every fruit in a shop.
+
+An interface only describes objects, and it doesn't create any. It's there for you and for TypeScript, and it's gone by the time the program runs. Java, C# and Go have interfaces too, and there they mostly describe what an object can **do**. We'll get to that when objects have functions of their own.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### The oldest pet {#oldest-pet}
+
+Read the program line by line. What does it print?
+
+```ts
+interface Pet {
+  name: string;
+  age: number;
+}
+
+const pets: Pet[] = [{ name: "Rex", age: 4 }, { name: "Tom", age: 9 }, { name: "Kit", age: 2 }];
+let oldest: Pet = pets[0];
+
+for (const pet of pets) {
+  if (pet.age > oldest.age) {
+    oldest = pet;
+  }
+}
+console.log(oldest.name);
+```
+
+::: Why does it print that?
+`oldest` starts as Rex, who is 4. Tom is 9, so `oldest` becomes Tom. Kit is younger, so nothing changes after that. `oldest` holds a whole pet, so you can ask for its name.
+:::
+
+Make it print `Kit`, by changing only the condition, so that it finds the youngest pet.
+
+```test
+it prints Kit
+  prints "Kit"
+```
+
+::: One way to do it
+```ts solution
+interface Pet {
+  name: string;
+  age: number;
+}
+
+const pets: Pet[] = [{ name: "Rex", age: 4 }, { name: "Tom", age: 9 }, { name: "Kit", age: 2 }];
+let oldest: Pet = pets[0];
+
+for (const pet of pets) {
+  if (pet.age < oldest.age) {
+    oldest = pet;
+  }
+}
+console.log(oldest.name);
+```
+:::
+
+### A cheaper ticket {#cheaper-ticket}
+
+What does this print?
+
+```ts
+interface Ticket {
+  seat: string;
+  price: number;
+}
+
+function cheaper(ticket: Ticket): Ticket {
+  return { seat: ticket.seat, price: ticket.price - 5 };
+}
+
+const first: Ticket = { seat: "A4", price: 20 };
+const second = cheaper(first);
+
+console.log(first.price);
+console.log(second.price);
+```
+
+::: Why does it print that?
+The function creates a new ticket with a lower price and gives it back. The first ticket stays as it was.
+:::
+
+Make it print `20` and `10`, by changing the function.
+
+```test
+it prints 20, then 10
+  prints "20"
+  prints "10"
+```
+
+::: One way to do it
+```ts solution
+interface Ticket {
+  seat: string;
+  price: number;
+}
+
+function cheaper(ticket: Ticket): Ticket {
+  return { seat: ticket.seat, price: ticket.price - 10 };
+}
+
+const first: Ticket = { seat: "A4", price: 20 };
+const second = cheaper(first);
+
+console.log(first.price);
+console.log(second.price);
+```
+:::
+
+### Free rooms {#free-rooms}
+
+What does this print?
+
+```ts
+interface Room {
+  name: string;
+  guest?: string;
+}
+
+const rooms: Room[] = [{ name: "Blue", guest: "Ana" }, { name: "Green" }];
+
+for (const room of rooms) {
+  console.log(room.guest ?? "free");
+}
+```
+
+::: Why does it print that?
+The green room doesn't have a guest. That's allowed, because the property has a `?`. Then `room.guest` is `undefined`, and `??` gives you the default.
+:::
+
+Make it print `Ana`, `free` and `Ben`, by adding a room.
+
+```test
+it prints Ana, then free, then Ben
+  prints "Ana"
+  prints "free"
+  prints "Ben"
+```
+
+::: One way to do it
+```ts solution
+interface Room {
+  name: string;
+  guest?: string;
+}
+
+const rooms: Room[] = [{ name: "Blue", guest: "Ana" }, { name: "Green" }, { name: "Red", guest: "Ben" }];
+
+for (const room of rooms) {
+  console.log(room.guest ?? "free");
+}
+```
+:::
+
+## Development
+
+### Describe a song {#song-interface}
+
+This program uses a type named `Song`, but nobody has created it yet. Write the interface above the program. A song has a `title`, which is a **string**, and `seconds`, which is a **number**. The program then stores the length of the song in `minutes`.
+
+```ts
+const song: Song = { title: "Hello", seconds: 215 };
+const minutes = song.seconds / 60;
+```
+
+```test
+a song has a title and seconds
+  allows const other: Song = { title: "Bye", seconds: 180 };
+  refuses const other: Song = { title: "Bye", seconds: "long" };
+  refuses const other: Song = { title: 5, seconds: 180 };
+a song needs both of them
+  allows const other: Song = { title: "Bye", seconds: 180 };
+  refuses const other: Song = { title: "Bye" };
+  refuses const other: Song = { seconds: 180 };
+215 seconds are about 3.6 minutes
+  expect minutes is 215 / 60
+```
+
+::: Hint 1
+Start with `interface Song { }`, and put the properties between the curly braces.
+:::
+
+::: Hint 2
+Each property has a line of its own, with its name, a `:`, its type and a `;`.
+:::
+
+::: One way to do it
+```ts solution
+interface Song {
+  title: string;
+  seconds: number;
+}
+
+const song: Song = { title: "Hello", seconds: 215 };
+const minutes = song.seconds / 60;
+```
+:::
+
+### An interface and a function {#area-of-rectangle}
+
+Write an interface named `Rectangle` above the program. A rectangle has a `width` and a `height`, which are both **numbers**. Then write the body of `area`, which gives back the area of a rectangle: its width times its height. The last line stores what it gives back in `result`.
+
+```ts
+const room: Rectangle = { width: 4, height: 3 };
+
+function area(shape: Rectangle): number {
+  
+}
+
+const result = area(room);
+```
+
+```test
+a rectangle needs a width and a height
+  allows area({ width: 1, height: 2 });
+  refuses area({ width: 1 });
+  refuses area({ width: 1, height: "2" });
+4 times 3 is 12
+  expect result is 12
+it works for another rectangle
+  given room = {"width":10,"height":2}
+  expect result is 20
+```
+
+::: Hint 1
+The interface looks like the one for a book, but with two numbers.
+:::
+
+::: Hint 2
+In the function, the rectangle is called `shape`. So its width is `shape.width`.
+:::
+
+::: One way to do it
+```ts solution
+interface Rectangle {
+  width: number;
+  height: number;
+}
+
+const room: Rectangle = { width: 4, height: 3 };
+
+function area(shape: Rectangle): number {
+  return shape.width * shape.height;
+}
+
+const result = area(room);
+```
+:::
+
+### One inside another {#interface-in-interface}
+
+The interface `Address` is already there. Write another one below it, named `Customer`. A customer has a `name`, which is a **string**, and an `address`, which is an `Address`. A customer can also have an `email`, a **string** that can be left out. Then create a variable `customer` for Ana, who lives at 5 Main Street in Oslo. She doesn't have an email address. Write the street as `"5 Main Street"`.
+
+```ts
+interface Address {
+  street: string;
+  city: string;
+}
+
+```
+
+```test
+the email can be left out
+  allows const other: Customer = { name: "Ben", address: { street: "1 Hill", city: "Rome" } };
+  allows const other: Customer = { name: "Ben", address: { street: "1 Hill", city: "Rome" }, email: "ben" };
+  refuses const other: Customer = { name: "Ben", address: { street: "1 Hill", city: "Rome" }, email: 5 };
+the address needs a street and a city
+  allows const other: Customer = { name: "Ben", address: { street: "1 Hill", city: "Rome" } };
+  refuses const other: Customer = { name: "Ben", address: { city: "Rome" } };
+  refuses const other: Customer = { name: "Ben", address: "Rome" };
+  refuses const other: Customer = { name: "Ben" };
+Ana lives at 5 Main Street in Oslo
+  expect customer is {"name":"Ana","address":{"street":"5 Main Street","city":"Oslo"}}
+```
+
+::: Hint 1
+The type of a property can be your own type: `address: Address;`
+:::
+
+::: Hint 2
+Put a `?` after the name of the property that can be left out.
+:::
+
+::: Hint 3
+The address in the variable is an object inside an object: `address: { street: "5 Main Street", city: "Oslo" }`.
+:::
+
+::: One way to do it
+```ts solution
+interface Address {
+  street: string;
+  city: string;
+}
+
+interface Customer {
+  name: string;
+  address: Address;
+  email?: string;
+}
+
+const customer: Customer = { name: "Ana", address: { street: "5 Main Street", city: "Oslo" } };
+```
+:::
+
+### An array of your own type {#short-movies}
+
+`shortMovies` receives an array of movies and a limit. It gives back the titles of all the movies that take **at most** that many minutes, as an array of **strings**, in the same order. Write the loop that's missing. The last line stores what the function gives back in `result`.
+
+```ts
+interface Movie {
+  title: string;
+  minutes: number;
+}
+
+const movies: Movie[] = [{ title: "Up", minutes: 96 }, { title: "Coco", minutes: 105 }, { title: "Dune", minutes: 155 }];
+
+function shortMovies(movies: Movie[], limit: number): string[] {
+  const titles: string[] = [];
+  
+  return titles;
+}
+
+const result = shortMovies(movies, 110);
+```
+
+```test
+Up and Coco take at most 110 minutes
+  expect result is ["Up","Coco"]
+exactly 110 minutes is still short
+  given movies = [{"title":"A","minutes":110},{"title":"B","minutes":111}]
+  expect result is ["A"]
+without any movies, the array stays empty
+  given movies = []
+  expect result is []
+```
+
+::: Hint 1
+Go through the array with `for (const movie of movies)`.
+:::
+
+::: Hint 2
+Compare `movie.minutes` with `limit`, and add `movie.title` to `titles`.
+:::
+
+::: One way to do it
+```ts solution
+interface Movie {
+  title: string;
+  minutes: number;
+}
+
+const movies: Movie[] = [{ title: "Up", minutes: 96 }, { title: "Coco", minutes: 105 }, { title: "Dune", minutes: 155 }];
+
+function shortMovies(movies: Movie[], limit: number): string[] {
+  const titles: string[] = [];
+  for (const movie of movies) {
+    if (movie.minutes <= limit) {
+      titles.push(movie.title);
+    }
+  }
+  return titles;
+}
+
+const result = shortMovies(movies, 110);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### What's in the basket? {#price-of-basket}
+
+Write an interface named `Fruit` above the program. A fruit has a `name`, which is a **string**, and a `price`, which is a **number**. Then use a loop to add up the prices of everything in `basket`, and store the result in `total`, a **number**.
+
+```ts
+const basket: Fruit[] = [{ name: "apple", price: 2 }, { name: "melon", price: 5 }];
+let total = 0;
+
+```
+
+```test
+a fruit needs a name and a price
+  allows basket.push({ name: "fig", price: 1 });
+  refuses basket.push({ name: "fig" });
+  refuses basket.push({ name: "fig", price: "1" });
+  refuses basket.push({ name: 1, price: 1 });
+2 and 5 add up to 7
+  expect total is 7
+it works for another basket
+  given basket = [{"name":"kiwi","price":1},{"name":"fig","price":1},{"name":"plum","price":4}]
+  expect total is 6
+an empty basket costs 0
+  given basket = []
+  expect total is 0
+```
+
+::: Hint 1
+Start with `interface Fruit { }`.
+:::
+
+::: Hint 2
+In each round of the loop, add `fruit.price` to `total`.
+:::
+
+::: One way to do it
+```ts solution
+interface Fruit {
+  name: string;
+  price: number;
+}
+
+const basket: Fruit[] = [{ name: "apple", price: 2 }, { name: "melon", price: 5 }];
+let total = 0;
+
+for (const fruit of basket) {
+  total = total + fruit.price;
+}
+```
+:::
+
+### Which one fits best? {#type-for-flight}
+
+An airport shows its flights on a screen. Every flight has a number, a city it flies to, and a gate. You need a type for **one** flight. Which one fits best?
+
+Decide first, and then open the answers.
+
+::: `Map<string, string>`, with keys like `"city"`
+This can store a flight, but any key is allowed. If one flight has no gate, or someone writes `"ctiy"`, TypeScript doesn't notice.
+:::
+
+::: An interface `Flight` with three properties
+**This is the best choice.** Every flight has the same three facts, and you know their names while you're writing the program. TypeScript checks that none of them is missing.
+:::
+
+::: `string[]`, with the three values in a fixed order
+Then you'd have to remember that `flight[2]` is the gate, and nothing tells you when two values are in the wrong order.
+:::
+
+### Find the mistake {#repair-largest-city}
+
+This program uses a loop to find the city with the most people. It should store the whole city in `answer`, with its name, a **string**, and its people, a **number**. But it doesn't compile. Find the mistake and fix it. The interface is right.
+
+```ts
+interface City {
+  name: string;
+  people: number;
+}
+
+const cities: City[] = [{ name: "Oslo", people: 700 }, { name: "Rome", people: 2800 }];
+let largest: City = cities[0];
+
+for (const city of cities) {
+  if (city.poeple > largest.people) {
+    largest = city;
+  }
+}
+const answer = largest;
+```
+
+```test
+a city still has a name and people
+  allows cities.push({ name: "Bern", people: 130 });
+  refuses cities.push({ name: "Bern" });
+Rome is larger than Oslo
+  expect answer is {"name":"Rome","people":2800}
+it can be the first city
+  given cities = [{"name":"Lima","people":9000},{"name":"Bern","people":130}]
+  expect answer is {"name":"Lima","people":9000}
+```
+
+::: Hint 1
+Point at the red line. Which property does it say a `City` doesn't have?
+:::
+
+::: Hint 2
+Compare the spelling with the interface, letter by letter.
+:::
+
+::: One way to do it
+```ts solution
+interface City {
+  name: string;
+  people: number;
+}
+
+const cities: City[] = [{ name: "Oslo", people: 700 }, { name: "Rome", people: 2800 }];
+let largest: City = cities[0];
+
+for (const city of cities) {
+  if (city.people > largest.people) {
+    largest = city;
+  }
+}
+const answer = largest;
+```
+:::
+
+### Count the votes {#count-colors}
+
+`votes` is an array of strings with the color that each person likes best. Use a loop to count the votes for each color, and store that in `counts`, a map with the colors as its keys and **numbers** as its values.
+
+```ts
+const votes: string[] = ["red", "blue", "red"];
+const counts: Map<string, number> = new Map();
+
+```
+
+```test
+red has 2 votes and blue has 1
+  expect counts is new Map([["red",2],["blue",1]])
+it works for other colors
+  given votes = ["green","pink","pink","pink"]
+  expect counts is new Map([["green",1],["pink",3]])
+without any votes, the map stays empty
+  given votes = []
+  expect counts is new Map([])
+```
+
+::: Hint 1
+How many votes does this color have so far? If it isn't in the map yet, that's 0.
+:::
+
+::: Hint 2
+`counts.get(vote) ?? 0` gives you the count so far. Store one more under the same key.
+:::
+
+::: One way to do it
+```ts solution
+const votes: string[] = ["red", "blue", "red"];
+const counts: Map<string, number> = new Map();
+
+for (const vote of votes) {
+  counts.set(vote, (counts.get(vote) ?? 0) + 1);
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### How heavy is it all? {#weight-of-parcels}
+
+Write an interface named `Parcel` above the program. A parcel has `to`, which is the **string** with the name of the person who gets it, and a `weight`, which is a **number**. Then use a loop to add up the weights of everything in `parcels`, and store the result in `total`, a **number**.
+
+```ts
+const parcels: Parcel[] = [{ to: "Ana", weight: 3 }, { to: "Ben", weight: 8 }];
+let total = 0;
+
+```
+
+```test
+a parcel needs a person and a weight
+  allows parcels.push({ to: "Fay", weight: 1 });
+  refuses parcels.push({ to: "Fay" });
+  refuses parcels.push({ to: "Fay", weight: "1" });
+  refuses parcels.push({ to: 1, weight: 1 });
+3 and 8 add up to 11
+  expect total is 11
+it works for other parcels
+  given parcels = [{"to":"Cleo","weight":2},{"to":"Dev","weight":2},{"to":"Eli","weight":5}]
+  expect total is 9
+without any parcels, it's 0
+  given parcels = []
+  expect total is 0
+```
+
+::: Hint 1
+Start with `interface Parcel { }`.
+:::
+
+::: Hint 2
+In each round of the loop, add `parcel.weight` to `total`.
+:::
+
+::: One way to do it
+```ts solution
+interface Parcel {
+  to: string;
+  weight: number;
+}
+
+const parcels: Parcel[] = [{ to: "Ana", weight: 3 }, { to: "Ben", weight: 8 }];
+let total = 0;
+
+for (const parcel of parcels) {
+  total = total + parcel.weight;
+}
+```
+:::
+
+### Which one fits best? {#type-for-dictionary}
+
+An app helps people learn Spanish. It stores what each word means in English, and people add new words all the time. You need a type for **all** of the words together. Which one fits best?
+
+Decide first, and then open the answers.
+
+::: An interface with a property for each word
+You don't know all the words while you're writing the program. You'd have to change the interface for every new one.
+:::
+
+::: `Map<string, string>`, with the Spanish words as keys
+**This is the best choice.** The words are data that keeps growing, and you look up a meaning by its word. That's what a map is for.
+:::
+
+::: A union with all the words
+A union says which values are allowed. It doesn't store anything, so there's no place for the meanings.
+:::
+
+### Find the mistake {#repair-longest-run}
+
+This program uses a loop to find the longest run. It should store the whole run in `answer`, with its day, a **string**, and its kilometers, a **number**. But it doesn't compile. Find the mistake and fix it. The interface is right.
+
+```ts
+interface Run {
+  day: string;
+  km: number;
+}
+
+const runs: Run[] = [{ day: "Mon", km: 5 }, { day: "Wed", km: 12 }];
+let longest: Run = runs[0];
+
+for (const run of runs) {
+  if (run.km > longest) {
+    longest = run;
+  }
+}
+const answer = longest;
+```
+
+```test
+a run still has a day and kilometers
+  allows runs.push({ day: "Fri", km: 2 });
+  refuses runs.push({ day: "Fri" });
+the run on Wednesday is the longest
+  expect answer is {"day":"Wed","km":12}
+it can be the first run
+  given runs = [{"day":"Sat","km":21},{"day":"Sun","km":3}]
+  expect answer is {"day":"Sat","km":21}
+```
+
+::: Hint 1
+What are the types of the two values that the red line compares?
+:::
+
+::: Hint 2
+`longest` is a whole run. You want to compare the kilometers of both.
+:::
+
+::: One way to do it
+```ts solution
+interface Run {
+  day: string;
+  km: number;
+}
+
+const runs: Run[] = [{ day: "Mon", km: 5 }, { day: "Wed", km: 12 }];
+let longest: Run = runs[0];
+
+for (const run of runs) {
+  if (run.km > longest.km) {
+    longest = run;
+  }
+}
+const answer = longest;
+```
+:::
+
+### Count the visits {#count-visits}
+
+`visits` is an array of strings with the name of everyone who came to the library, once for each visit. Use a loop to count how often each person came, and store that in `times`, a map with the names as its keys and **numbers** as its values.
+
+```ts
+const visits: string[] = ["Ana", "Ben", "Ana", "Ana"];
+const times: Map<string, number> = new Map();
+
+```
+
+```test
+Ana came 3 times and Ben came once
+  expect times is new Map([["Ana",3],["Ben",1]])
+it works for other people
+  given visits = ["Cleo","Dev","Dev"]
+  expect times is new Map([["Cleo",1],["Dev",2]])
+without any visits, the map stays empty
+  given visits = []
+  expect times is new Map([])
+```
+
+::: Hint 1
+How often has this person come so far? If they aren't in the map yet, that's 0.
+:::
+
+::: Hint 2
+`times.get(name) ?? 0` gives you the count so far. Store one more under the same key.
+:::
+
+::: One way to do it
+```ts solution
+const visits: string[] = ["Ana", "Ben", "Ana", "Ana"];
+const times: Map<string, number> = new Map();
+
+for (const name of visits) {
+  times.set(name, (times.get(name) ?? 0) + 1);
+}
+```
+:::
+
+## Elsewhere
+
+- [Object types in the TypeScript handbook](https://www.typescriptlang.org/docs/handbook/2/objects.html)
