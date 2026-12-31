@@ -30,7 +30,7 @@ console.log(others.length);
 
 `Book` is now a type, just like `string` and `number`, and you made it yourself. `Book[]` is an array of books.
 
-Write the name with a capital letter, and use the word for **one** of them: `Book`, not `Books`. Inside the curly braces, there's a line for each property, with its name and its type.
+By habit, the name starts with a capital letter, as with every type in TypeScript. Use the word for **one** of them: `Book`, not `Books`. Inside the curly braces, there's a line for each property, with its name and its type.
 
 Think of an interface as the **spec** for an object. It says which properties the object must have, and TypeScript checks that it really has them. One of these books doesn't follow the spec. Point at the red line to see why, and fix it. Emma has 474 pages.
 
@@ -138,10 +138,10 @@ for (const shirt of shirts) {
 
 `name?` says that a shirt can have a name on it, but doesn't need one. So you have to think about shirts without a name before you use it.
 
-**`interface` or `type`?** You used `type` to give a union a name, and it can name an object as well: `type Book = { title: string; pages: number };` does nearly the same as the interface. Both are fine, and you'll see both in other people's code. We'll keep it simple:
+**`interface` or `type`?** You used `type` to give an enumeration a name, and it can name an object as well: `type Book = { title: string; pages: number };` does nearly the same as the interface. Both are fine, and you'll see both in other people's code. We'll keep it simple:
 
 - Use `interface` for objects.
-- Use `type` for everything else, such as unions.
+- Use `type` for everything else, such as enumerations and other unions.
 
 **Interface or map?** Both store values under a name. If you know the names while you're writing the program, use an interface: every book has a title. If the names are data that can grow, use a map, such as the price of every fruit in a shop.
 
@@ -751,8 +751,8 @@ You don't know all the words while you're writing the program. You'd have to cha
 **This is the best choice.** The words are data that keeps growing, and you look up a meaning by its word. That's what a map is for.
 :::
 
-::: A union with all the words
-A union says which values are allowed. It doesn't store anything, so there's no place for the meanings.
+::: An enumeration with all the words
+An enumeration says which values are valid. It doesn't store anything, so there's no place for the meanings.
 :::
 
 ### Find the mistake {#repair-longest-run}

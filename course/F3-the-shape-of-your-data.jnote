@@ -67,7 +67,7 @@ console.log(free);
 
 - **Will you calculate with it?** Then it's a number. A phone number isn't one, although it's made of digits. Nobody adds up phone numbers, and as a number, it would lose the 0 at the start.
 - **Is it yes or no?** Then it's a boolean. You could write 1 and 0, but `true` and `false` say what you mean.
-- **Is it one of a few values that you know?** Then it's a union, such as `"small" | "medium" | "large"`.
+- **Is it one of a few values that you know?** Then it's an enumeration, such as `"small" | "medium" | "large"`.
 - **Can there be several of them?** Then it's an array. A book can have two authors, so `authors: string[]` is safer than `author: string`.
 - **Can it be missing?** Then say so in the type, with `| null` or `?`.
 
@@ -332,7 +332,7 @@ the three booleans are gone
 ```
 
 ::: Hint 1
-Three booleans can be combined in eight ways, but only a few of them make sense. A union has exactly the values that you write down.
+Three booleans can be combined in eight ways, but only a few of them make sense. An enumeration has exactly the values that you write down.
 :::
 
 ::: Hint 2

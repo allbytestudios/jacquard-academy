@@ -22,9 +22,15 @@ console.log(size);
 
 It doesn't. `"lagre"` is a string like any other, so the type is right and the program runs. Nobody told TypeScript which sizes there are.
 
+The type `string` is simply too wide here. We need a type of our own, with exactly three valid values: small, medium and large.
+
 ### Only these values {#allowed-values}
 
-You can tell TypeScript which values are allowed, by writing them down with a `|` between them. Read that sign as "or". Now the same mistake gets a red line. Fix it, and run the program.
+A type that lists all of its valid values is called an **enumeration**, or **enum** for short. To enumerate means to list things one by one. The days of the week, the suits in a deck of cards and the states of a traffic light are good examples. Most programming languages have enumerations, and each has its own way to write them.
+
+In TypeScript, you usually write the values with a `|` between them. Read that sign as "or": small **or** medium **or** large.
+
+Look at the type of `size` in this program. **It isn't `string` anymore. It's an enumeration with three valid values**, and anything else gets a red line. Fix the mistake, and run the program.
 
 ```ts
 let size: "small" | "medium" | "large" = "small";
@@ -50,13 +56,17 @@ console.log(size);
 ```
 :::
 
-A type is really a set of values: all the values that are allowed. `string` is the set of all strings, and `"small"` is a set with a single value in it. With `|` you join several sets into one. Mathematics calls that a **union**, and so do programmers.
+The three values are still written as strings, with quotes around them. But the type of `size` only allows these three, and no other string.
+
+**How other languages write it.** Java, C++ and C# have a special word for it. In Java, for example, you'd write `enum Size { SMALL, MEDIUM, LARGE }`, and the values are names of their own, not strings. TypeScript has the word `enum`, too, but most people use the form with `|`, so we'll do that as well. The idea is the same everywhere: you list the valid values, and the language refuses all the others.
+
+**Why it's called a union.** You can see a type as a set of values. `string` is the set of all strings, and `"small"` is a set with a single value in it. The `|` joins several sets into one. Mathematics calls that a **union**, and so does TypeScript. So this is an enumeration, written as a union.
 
 Be careful not to mix up the two signs. Between types you write a single `|`. Between two conditions you write `||`, as before.
 
 ### Give it a name
 
-A union can get long, and you often need it in more than one place. So you can give it a name with `type`. The names of types usually start with a capital letter, which makes them easy to tell from variables.
+An enumeration can get long, and you often need it in more than one place. So you can give it a name with `type`.
 
 ```ts
 type Size = "small" | "medium" | "large";
@@ -71,11 +81,13 @@ for (const order of orders) {
 console.log(small);
 ```
 
-`Size` now means the same as the whole union, and `Size[]` is an array of sizes. If the shop adds a size later, there's only one line to change.
+`Size` is now a type of its own, just like `string` or `number`, but with three valid values. `Size[]` is an array of sizes. If the shop adds a size later, there's only one line to change.
+
+**Why does `Size` have a capital letter?** That's a habit, not a rule. In TypeScript, names of types start with a capital letter and names of variables don't, so you can tell `Size` and `size` apart. TypeScript itself doesn't care. If a name has several words, each one gets a capital, as in `ShirtSize`, and that's known as **Pascal case**. Java and C# have the same habit for their types. But it isn't the same everywhere. In Go, a capital letter really does something: it decides whether other parts of a program may use that name. So when you learn a new language, find out what capitals mean there.
 
 ### It checks your questions, too {#check-questions}
 
-Once TypeScript knows which values are possible, it also checks your questions. This program asks for a size that doesn't exist. Find the mistake and fix it.
+Once TypeScript knows which values are valid, it also checks your questions. This program asks for a size that doesn't exist. Find the mistake and fix it.
 
 ```ts
 type Size = "small" | "medium" | "large";
@@ -104,15 +116,9 @@ if (shirt.size === "medium") {
 
 With `string` as the type, this mistake would have been hard to find. The condition would just be false every time, without any error.
 
-### Enumerations
-
-A type that lists all of its possible values is also called an **enumeration**, because to enumerate means to list things one by one. The days of the week, the suits in a deck of cards and the states of a traffic light are good examples.
-
-Most languages have enumerations. Java, C++ and C# have a special word for them, `enum`, and TypeScript has that word too. But a union of strings does the same job in TypeScript, and the values are still ordinary strings when the program runs. So that's what most people write, and what we'll use.
-
 ### Join whole types
 
-You can also join whole types. Some houses have a number like 12, and others have one like 12a, which has to be a string.
+The `|` can do more than list values. You can also join whole types with it. Some houses have a number like 12, and others have one like 12a, which has to be a string.
 
 ```ts
 const houses: (number | string)[] = [12, "12a", 14];
@@ -125,11 +131,13 @@ The parentheses show what belongs together: every value in the array is a number
 
 There's a price for this. TypeScript only lets you do things that work for both types, so you can't calculate with a value like this until you've checked which one it is. That's what the next lesson is about.
 
+This is a union, too, but it isn't an enumeration, because nobody could list all the numbers and strings.
+
 ### How precise should a type be?
 
 Ask yourself whether you could write down all the values today.
 
-- If you can, and there are only a few, use a union. It shows the reader every possible value, and it catches spelling mistakes.
+- If you can, and there are only a few, use an enumeration. It shows the reader every possible value, and it catches spelling mistakes.
 - If there are only two values and they mean yes and no, use a `boolean`.
 - If it could be anything, like someone's name, use `string`. A list of allowed names would shut people out.
 
@@ -206,7 +214,7 @@ switch (crossing.light) {
 ```
 
 ::: Why does it print that?
-The light is `"yellow"`, so the second `case` matches. A `switch` works well with a union, because you can write one `case` for each possible value. If you misspell one of them, you get a red line.
+The light is `"yellow"`, so the second `case` matches. A `switch` works well with an enumeration, because you can write one `case` for each valid value. If you misspell one of them, you get a red line.
 :::
 
 Make it print `go`. You only have to change one word.
@@ -479,7 +487,7 @@ the array has one seat
 ```
 
 ::: Hint 1
-Give the union a name with `type`.
+Give the enumeration a name with `type`.
 :::
 
 ::: Hint 2
@@ -629,7 +637,7 @@ the array has one suit
 ```
 
 ::: Hint 1
-Give the union a name with `type`.
+Give the enumeration a name with `type`.
 :::
 
 ::: Hint 2
@@ -652,7 +660,7 @@ On a form, people type the name of the city where they were born. All of these t
 Decide first, and then open the answers.
 
 ::: `"Rome" | "Paris" | "London"`
-This would shut out everyone who was born somewhere else. You can't write down all the cities, so a union doesn't fit here.
+This would shut out everyone who was born somewhere else. You can't write down all the cities, so an enumeration doesn't fit here.
 :::
 
 ::: `string`
