@@ -10,6 +10,20 @@ released: no
 
 ## Spec
 
+Here's an old riddle:
+
+- Nothing is better than eternal happiness.
+- A ham sandwich is better than nothing.
+- So a ham sandwich is better than eternal happiness.
+
+The first two sentences sound true, but the third one is nonsense. How is that possible?
+
+The trick is that "nothing" means two different things. In the second sentence, it's an amount: one sandwich is better than **0** sandwiches. In the first sentence, it isn't an amount at all. It says that if you look for something better than eternal happiness, **there isn't anything**.
+
+In everyday language, we use the same word for both, and people understand us anyway. A program needs to keep them apart. For the amount, there's the number `0`. This lesson is about the other one.
+
+### When there's no answer
+
 Some questions have no answer. Who's sitting in an empty seat? What's the highest number in an empty array? A program still has to store something there, so most languages have a special value that means **there is no value**. Java, C# and SQL call it `null`, and Python calls it `None`.
 
 Most languages have just one such value. The one we're using, JavaScript, has two: `undefined` and `null`. You've already seen the first one.
