@@ -1,0 +1,626 @@
+---
+jnote: 1
+id: R1
+title: Error messages
+goal: Read an error message, find the line it's about, and work back to the mistake that caused it.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+When a program doesn't work, most people look at their code and start guessing. But often, the computer has already told them what's wrong. Reading error messages well is one of the quickest ways to become better at programming, and few people take the time to learn it.
+
+A good message answers two questions: **what** went wrong, and **where**. It can't tell you **why**, because it doesn't know what you wanted. That part is up to you.
+
+You've met both kinds of messages already:
+
+- **Before the program runs**, a red line shows code that can't be read, or types that don't fit. Nothing has happened yet.
+- **While it runs**, the program can stop in the middle. Everything up to that line did happen.
+
+### Take a message apart
+
+Run this program, and read everything it says.
+
+```ts
+interface Player {
+  name: string;
+  points: number;
+}
+
+const players: Player[] = [{ name: "Ana", points: 3 }];
+
+console.log("start");
+console.log(players[1].name);
+```
+
+It printed `start`, so it got at least that far. Then it stopped on line 9. The last line of the message is what JavaScript itself says: `Cannot read properties of undefined (reading 'name')`. We explain it in plain words, but most other places don't, so let's take it apart:
+
+- `reading 'name'` tells you which property it wanted. Look for `.name` on that line.
+- `properties of undefined` tells you what it found **before the dot**: nothing.
+
+So `players[1]` is `undefined`. There's only one player, and she's at position 0. You'll probably see this message more often than any other, in every program you ever write in JavaScript.
+
+TypeScript didn't warn you here. It knows that `players` has players in it, but not how many.
+
+### Where it stops isn't always where the mistake is
+
+This program stops on line 7. But is line 7 wrong?
+
+```ts
+interface Runner {
+  name: string;
+  seconds: number;
+}
+
+function label(runner: Runner): string {
+  return `${runner.name}: ${runner.seconds}`;
+}
+
+const runners: Runner[] = [{ name: "Ana", seconds: 61 }, { name: "Ben", seconds: 58 }];
+
+for (let i = 0; i <= runners.length; i++) {
+  console.log(label(runners[i]));
+}
+```
+
+Line 7 is fine: it works for Ana and Ben. The function simply received something that isn't a runner. So the question becomes: **who gave it that?**
+
+Go back one step at a time. `label` gets its runner from line 13, which uses position `i`. And `i` comes from the loop on line 12, which goes on while `i <= runners.length`. With two runners, that's 0, 1 and also 2, but there's nobody at position 2. The mistake is `<=`, and it should be `<`.
+
+A message shows you where the problem **came to light**. From there, follow the wrong value back to where it was made.
+
+Many tools help you with that. Below the message, they show a list of the functions that were running, called a **stack trace**. The top line says where it stopped, the next line says who called that function, and so on. Read it from top to bottom, and look for the first line that's in your own code.
+
+### One mistake, many messages
+
+Sometimes a small change gives you ten red lines at once. That's often a single mistake: if you misspell a property in an interface, every line that uses it gets a red line. So **start with one message, fix it, and look again.** Often the first one is the best place to start, but if they all complain about the same name, go to where that name is created.
+
+### Messages that you'll meet often
+
+| JavaScript or TypeScript says | It means | Look at |
+|---|---|---|
+| `Cannot read properties of undefined` | There's nothing before the dot | The position in the array, or the value that a function received |
+| `x is not defined` | There's no variable with that name here | The spelling, and where the variable was created |
+| `x is not a function` | You're calling something that isn't a function | The name before the parentheses |
+| `Type 'string' is not assignable to type 'number'` | It needs a number, but gets a string | Where the value comes from |
+| `'x' is possibly 'null'` | You haven't dealt with the case that it's missing | An `if` before that line |
+| `Property 'x' does not exist on type 'Y'` | There's no such property | The spelling, then the interface |
+
+**You can search for a message.** Millions of people have seen it before you. Leave out the names from your own program, because nobody else has those.
+
+### Read first, then think
+
+The message describes the problem, not the best repair. If TypeScript says that a value can be `null`, you could change types until the red line disappears. But then the program has the same problem, and nobody warns you anymore. Always ask what the program **should** do, and change it so that it does that.
+
+## Test cases
+
+Before you run each program, decide what you think it does. Then run it and compare.
+
+### How far does it get? {#how-far}
+
+What does this program print before it stops?
+
+```ts
+const names: string[] = ["Ana", "Ben"];
+
+console.log(names[0].length);
+console.log(names[1].toUpperCase());
+console.log(names[2].toUpperCase());
+console.log("done");
+```
+
+::: Why does it do that?
+There are only two names, so `names[2]` is `undefined`, and the program stops on line 5. The lines before it have already printed something. The line after it never runs.
+:::
+
+There should have been a third name. Add `"Cleo"` to the array, so that the program gets to the end.
+
+```test
+it gets to the end
+  prints "3"
+  prints "BEN"
+  prints "CLEO"
+  prints "done"
+```
+
+::: One way to do it
+```ts solution
+const names: string[] = ["Ana", "Ben", "Cleo"];
+
+console.log(names[0].length);
+console.log(names[1].toUpperCase());
+console.log(names[2].toUpperCase());
+console.log("done");
+```
+:::
+
+### Count the mistakes {#count-the-mistakes}
+
+There are several red lines here. How many mistakes are there?
+
+```ts
+interface Book {
+  titel: string;
+  pages: number;
+}
+
+const first: Book = { title: "Dune", pages: 412 };
+const second: Book = { title: "Emma", pages: 474 };
+
+console.log(first.title);
+console.log(second.title);
+```
+
+::: How many are there?
+Only one. The interface says `titel`, and all the other lines are right. If you fixed the red lines one by one, you'd misspell the word everywhere.
+:::
+
+Fix the program by changing one word.
+
+```test
+it prints both titles
+  prints "Dune"
+  prints "Emma"
+a book has a title
+  allows const other: Book = { title: "Momo", pages: 304 };
+  refuses const other: Book = { titel: "Momo", pages: 304 };
+```
+
+::: One way to do it
+```ts solution
+interface Book {
+  title: string;
+  pages: number;
+}
+
+const first: Book = { title: "Dune", pages: 412 };
+const second: Book = { title: "Emma", pages: 474 };
+
+console.log(first.title);
+console.log(second.title);
+```
+:::
+
+## Development
+
+In these problems, run the program first and read the message. Say in your own words what it means, before you change anything.
+
+### Somewhere earlier {#somewhere-earlier}
+
+`greeting` should be a **string** that greets the last person in the array. The program stops with an error. Find out which value is missing, follow it back to where it comes from, and fix the mistake there.
+
+```ts
+const people: string[] = ["Ana", "Ben", "Cleo"];
+
+/** Gives back the last name in the array. There's always at least one. */
+function lastOf(names: string[]): string {
+  return names[names.length];
+}
+
+/** Gives back a greeting in capital letters. */
+function greet(name: string): string {
+  return `HELLO ${name.toUpperCase()}`;
+}
+
+const greeting = greet(lastOf(people));
+```
+
+```test
+it greets Cleo
+  expect greeting is "HELLO CLEO"
+it works for other people
+  given people = ["Dev", "Eli"]
+  expect greeting is "HELLO ELI"
+it works for one person
+  given people = ["Fay"]
+  expect greeting is "HELLO FAY"
+```
+
+::: Hint 1
+It stops in `greet`, because `name` is `undefined`. Who gives `greet` its name?
+:::
+
+::: Hint 2
+With three names, the positions are 0, 1 and 2. Which position does `lastOf` ask for?
+:::
+
+::: One way to do it
+```ts solution
+const people: string[] = ["Ana", "Ben", "Cleo"];
+
+/** Gives back the last name in the array. There's always at least one. */
+function lastOf(names: string[]): string {
+  return names[names.length - 1];
+}
+
+/** Gives back a greeting in capital letters. */
+function greet(name: string): string {
+  return `HELLO ${name.toUpperCase()}`;
+}
+
+const greeting = greet(lastOf(people));
+```
+:::
+
+### It can be null {#can-be-null}
+
+`find` looks for a player by name, and gives back `null` if there isn't one. The program should store the player's points, a **number**, in `result`. If there's no such player, `result` should be 0. Read what the red line says, and fix the program below the functions.
+
+```ts
+interface Player {
+  name: string;
+  points: number;
+}
+
+const players: Player[] = [{ name: "Ana", points: 7 }, { name: "Ben", points: 4 }];
+const wanted = "Ben";
+
+/** Gives back the player with this name, or null if there isn't one. */
+function find(players: Player[], name: string): Player | null {
+  for (const player of players) {
+    if (player.name === name) {
+      return player;
+    }
+  }
+  return null;
+}
+
+const player = find(players, wanted);
+let result = 0;
+result = player.points;
+```
+
+```test
+Ben has 4 points
+  expect result is 4
+Ana has 7
+  given wanted = "Ana"
+  expect result is 7
+someone who isn't playing gets 0
+  given wanted = "Cleo"
+  expect result is 0
+```
+
+::: Hint 1
+The red line is right: there may not be a player. What should happen then?
+:::
+
+::: Hint 2
+Put the last line in an `if` that asks whether `player` isn't `null`.
+:::
+
+::: One way to do it
+```ts solution
+interface Player {
+  name: string;
+  points: number;
+}
+
+const players: Player[] = [{ name: "Ana", points: 7 }, { name: "Ben", points: 4 }];
+const wanted = "Ben";
+
+/** Gives back the player with this name, or null if there isn't one. */
+function find(players: Player[], name: string): Player | null {
+  for (const player of players) {
+    if (player.name === name) {
+      return player;
+    }
+  }
+  return null;
+}
+
+const player = find(players, wanted);
+let result = 0;
+if (player !== null) {
+  result = player.points;
+}
+```
+:::
+
+### A message that points the wrong way {#wrong-way}
+
+`text` should be the **string** `"game over"` when there are no lives left, and `"go on"` otherwise. The message tells you to use `let`. Is that really the problem? Think about what the line should do, and fix it. `lives` stays a `const`.
+
+```ts
+const lives: number = 3;
+let text = "go on";
+
+if (lives = 0) {
+  text = "game over";
+}
+```
+
+```test
+with 3 lives, the game goes on
+  expect text is "go on"
+without lives, it's over
+  given lives = 0
+  expect text is "game over"
+`lives` is still a const
+  allows text = "bye";
+  refuses lives = 5;
+```
+
+::: Hint 1
+What does a single `=` do? And what did the programmer want to ask here?
+:::
+
+::: Hint 2
+To ask whether two values are the same, use `===`. With `let`, the red line would be gone, but the line would set the lives to 0.
+:::
+
+::: One way to do it
+```ts solution
+const lives: number = 3;
+let text = "go on";
+
+if (lives === 0) {
+  text = "game over";
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Two messages {#two-messages}
+
+`total` should be a **number**: how many pages all the books have together. This program has two mistakes. You'll only see the second one after you've fixed the first.
+
+```ts
+interface Book {
+  title: string;
+  pages: number;
+}
+
+const books: Book[] = [{ title: "Dune", pages: 412 }, { title: "Momo", pages: 304 }];
+let total = "0";
+
+for (let i = 1; i <= books.length; i++) {
+  total = total + books[i].pages;
+}
+```
+
+```test
+the two books have 716 pages
+  expect total is 716
+it works for one book
+  given books = [{ title: "Emma", pages: 474 }]
+  expect total is 474
+without any books, it's 0
+  given books = []
+  expect total is 0
+```
+
+::: Hint 1
+What's the type of `total` on the line that creates it?
+:::
+
+::: Hint 2
+The loop starts at 1 and also uses the position `books.length`. At which position is the first book, and at which one is the last?
+:::
+
+::: One way to do it
+```ts solution
+interface Book {
+  title: string;
+  pages: number;
+}
+
+const books: Book[] = [{ title: "Dune", pages: 412 }, { title: "Momo", pages: 304 }];
+let total = 0;
+
+for (let i = 0; i < books.length; i++) {
+  total = total + books[i].pages;
+}
+```
+:::
+
+### What does it tell you? {#what-it-tells}
+
+A program stops with `Cannot read properties of undefined (reading 'price')` on the line `const cost = order.item.price;`. What do you know now?
+
+Decide first, and then open the answers.
+
+::: `price` is `undefined`
+If only the price were missing, the program wouldn't stop here. `cost` would be `undefined`, and it would go on.
+:::
+
+::: `order` is `undefined`
+Then the message would say `reading 'item'`, because JavaScript would already get stuck at the first dot.
+:::
+
+::: `order.item` is `undefined`
+**That's right.** It wanted to read `price`, and what comes before that dot is `order.item`. Next, find out where the order was made, and why it has no item.
+:::
+
+### No message at all {#no-message}
+
+Not every mistake gives you a message. `average` should be a **number**: the average of the three grades, which is 8 here. This program runs without an error, but its answer is wrong. Fix it.
+
+```ts
+const first = 7;
+const second = 8;
+const third = 9;
+const average = first + second + third / 3;
+```
+
+```test
+the average of 7, 8 and 9 is 8
+  expect average is 8
+it works for other grades
+  given first = 4
+  given second = 5
+  expect average is 6
+```
+
+::: Hint
+What does JavaScript work out first: the `+` or the `/`?
+:::
+
+::: One way to do it
+```ts solution
+const first = 7;
+const second = 8;
+const third = 9;
+const average = (first + second + third) / 3;
+```
+:::
+
+### A thermometer {#thermometer}
+
+Write the class `Thermometer` above the program. It remembers the highest temperature that it has measured. The method `measure` receives a temperature, a **number**. The method `getHighest` gives back the highest one so far, or `null` if nothing has been measured yet. The property is private. The program stores the results in `before` and `after`.
+
+```ts
+const second = -2;
+const thermometer = new Thermometer();
+const before = thermometer.getHighest();
+thermometer.measure(-5);
+thermometer.measure(second);
+thermometer.measure(-9);
+const after = thermometer.getHighest();
+```
+
+```test
+-2 is the highest
+  expect before is null
+  expect after is -2
+it works for another temperature
+  given second = 0
+  expect after is 0
+the first one can be the highest
+  given second = -7
+  expect after is -5
+the types are right
+  allows const highest: number | null = thermometer.getHighest();
+  refuses const highest: number = thermometer.getHighest();
+  refuses thermometer.measure("5");
+```
+
+::: Hint 1
+Create the property with `private highest: number | null = null;`
+:::
+
+::: Hint 2
+In `measure`, the temperature is the new highest if `this.highest` is still `null`, or if the temperature is higher.
+:::
+
+::: One way to do it
+```ts solution
+class Thermometer {
+  private highest: number | null = null;
+
+  measure(temperature: number): void {
+    if (this.highest === null || temperature > this.highest) {
+      this.highest = temperature;
+    }
+  }
+
+  getHighest(): number | null {
+    return this.highest;
+  }
+}
+
+const second = -2;
+const thermometer = new Thermometer();
+const before = thermometer.getHighest();
+thermometer.measure(-5);
+thermometer.measure(second);
+thermometer.measure(-9);
+const after = thermometer.getHighest();
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Three steps back {#three-steps-back}
+
+`text` should be a **string** with the price of the cheapest ticket. The program stops in `show`, but the mistake is somewhere else. Follow the missing value back, one function at a time.
+
+```ts
+interface Ticket {
+  seat: string;
+  price: number;
+}
+
+const tickets: Ticket[] = [{ seat: "A1", price: 12 }, { seat: "B7", price: 9 }];
+
+/** Gives back the position of the cheapest ticket. There's always at least one. */
+function cheapestPosition(tickets: Ticket[]): number {
+  let best = 0;
+  for (let i = 1; i < tickets.length; i++) {
+    if (tickets[i].price < tickets[best].price) {
+      best = tickets[i].price;
+    }
+  }
+  return best;
+}
+
+function cheapest(tickets: Ticket[]): Ticket {
+  return tickets[cheapestPosition(tickets)];
+}
+
+function show(ticket: Ticket): string {
+  return `Seat ${ticket.seat} costs ${ticket.price}`;
+}
+
+const text = show(cheapest(tickets));
+```
+
+```test
+seat B7 is the cheapest
+  expect text is "Seat B7 costs 9"
+the first one can be the cheapest
+  given tickets = [{ seat: "A1", price: 5 }, { seat: "A2", price: 8 }]
+  expect text is "Seat A1 costs 5"
+```
+
+::: Hint 1
+`show` gets its ticket from `cheapest`, and `cheapest` gets a position from `cheapestPosition`. Which position does that one give back?
+:::
+
+::: Hint 2
+`best` is a position, so it should get the value of `i`, not a price. Both are numbers, so TypeScript can't see the difference.
+:::
+
+::: One way to do it
+```ts solution
+interface Ticket {
+  seat: string;
+  price: number;
+}
+
+const tickets: Ticket[] = [{ seat: "A1", price: 12 }, { seat: "B7", price: 9 }];
+
+/** Gives back the position of the cheapest ticket. There's always at least one. */
+function cheapestPosition(tickets: Ticket[]): number {
+  let best = 0;
+  for (let i = 1; i < tickets.length; i++) {
+    if (tickets[i].price < tickets[best].price) {
+      best = i;
+    }
+  }
+  return best;
+}
+
+function cheapest(tickets: Ticket[]): Ticket {
+  return tickets[cheapestPosition(tickets)];
+}
+
+function show(ticket: Ticket): string {
+  return `Seat ${ticket.seat} costs ${ticket.price}`;
+}
+
+const text = show(cheapest(tickets));
+```
+:::
+
+## Elsewhere
+
+- [JavaScript error reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors) at MDN, which explains every message with an example
