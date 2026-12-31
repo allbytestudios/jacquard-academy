@@ -37,6 +37,27 @@ async function open(options = {}) {
   return { page, errors, shot, go, fits };
 }
 
+/** Solves each step of a milestone with its solution, and plays the game until it is over. */
+async function buildAndPlay(page, steps, choices) {
+  const section = (title) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 2 }) }).last();
+  for (const [i, { solution }] of steps.entries()) {
+    const step = section(`Step ${i + 1}`);
+    await step.locator(".cm-content").last().click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.insertText(solution);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await step.getByRole("heading", { name: /Cleared/ }).waitFor();
+  }
+  await page.getByTitle("Play with your own program").click();
+  const over = section("Play").getByText("The game is over.");
+  for (let turn = 0; turn < 60 && !(await over.isVisible()); turn++) {
+    const choice = section("Play").getByRole("button", { name: choices[turn % choices.length], exact: true });
+    if (await choice.isEnabled()) await choice.click();
+    await page.waitForTimeout(100);
+  }
+  assert.ok(await over.isVisible(), "the game must end");
+}
+
 const parts = {
   async "every link inside the site works"() {
     const files = (await readdir("dist", { recursive: true })).filter((file) => file.endsWith(".html"));
@@ -165,32 +186,32 @@ const parts = {
   },
   async "the first milestone can be built and played, and opens the next book"() {
     const { page, errors, go } = await open();
-    const section = (title) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 2 }) }).last();
     await go("/");
     await page.locator('[data-milestone="rock-paper-scissors"]').click();
     await page.locator(".jq-page").waitFor();
     assert.equal(await page.title(), "Rock, paper, scissors · Jacquard Academy");
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
     const { rockPaperScissors } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/rock-paper-scissors.ts")));
-    for (const [i, { solution }] of rockPaperScissors.steps.entries()) {
-      const step = section(`Step ${i + 1}`);
-      await step.locator(".cm-content").last().click();
-      await page.keyboard.press("ControlOrMeta+A");
-      await page.keyboard.insertText(solution);
-      await page.keyboard.press("ControlOrMeta+Enter");
-      await step.getByRole("heading", { name: /Cleared/ }).waitFor();
-    }
-    await page.getByTitle("Play with your own program").click();
-    const rock = section("Play").getByRole("button", { name: "rock", exact: true });
-    const over = section("Play").getByText("The game is over.");
-    for (let round = 0; round < 60 && !(await over.isVisible()); round++) {
-      if (await rock.isEnabled()) await rock.click();
-      await page.waitForTimeout(100);
-    }
-    assert.ok(await over.isVisible(), "the game must end");
+    await buildAndPlay(page, rockPaperScissors.steps, ["rock"]);
     await go("/");
     await page.locator('[data-book="1"] .done').waitFor();
     assert.deepEqual(await page.locator(".locked").evaluateAll((all) => all.map((book) => book.dataset.book)), ["3", "4"]);
+    assert.deepEqual(errors, []);
+  },
+  async "the new milestones can be built and played with the preview on"() {
+    const { page, errors, shot, go } = await open();
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const text = (name) => pathToFileURL(join(dir, `packages/lessons/src/texts/${name}.ts`));
+    if (!(await stat(text("rock-paper-scissors-new")).catch(() => false))) return; // it is out
+    const { rockPaperScissorsNew } = await import(text("rock-paper-scissors-new"));
+    const { guessTheWord } = await import(text("guess-the-word"));
+    await go("/lessons/rock-paper-scissors/?preview=on");
+    await buildAndPlay(page, rockPaperScissorsNew.steps, ["rock"]);
+    assert.match(await page.locator(".jq-table-stars").allTextContents().then((all) => all.join(" ")), /\*\*\*/, "the winner has a star for each point");
+    await shot("preview-played-rock-paper-scissors", false);
+    await go("/lessons/guess-the-word/");
+    await buildAndPlay(page, guessTheWord.steps, [..."etaoinshrdlucmfwypvbgkjqxz"]);
+    await shot("preview-played-guess-the-word", false);
     assert.deepEqual(errors, []);
   },
   async "unreleased lessons only show with the preview on"() {
