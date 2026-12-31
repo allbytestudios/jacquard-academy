@@ -1,0 +1,807 @@
+---
+jnote: 1
+id: F3
+title: The shape of your data
+goal: Decide what your program needs to remember, and choose types that leave no room for mistakes.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+You know how to write an interface. The harder question is what belongs in it. Which properties do you need? Which type should each one have? What could be missing?
+
+It pays to answer that **before** you write the rest of the program. Every function you write depends on the shape of your data, so changing it later means changing all of them. Programmers call the shape of the data a **schema**, and deciding on it is called **schema design**.
+
+Let's design a book for a small library. Start with the questions that the program has to answer, because they tell you what it needs to remember:
+
+- Which books do we have?
+- Who has borrowed Dune?
+- How many books can someone borrow right now?
+
+So we need the title, and something about who has the book. We don't need the color of the cover, because none of the questions ask for it. Here's a first try.
+
+```ts
+interface Book {
+  title: string;
+  lent: boolean;
+  borrowedBy: string;
+}
+
+const book: Book = { title: "Dune", lent: false, borrowedBy: "Ana" };
+
+console.log(book.lent);
+console.log(book.borrowedBy);
+```
+
+Look at what this book says. It isn't lent, but Ana has borrowed it. Both can't be true, and nobody can tell which one is wrong. TypeScript doesn't complain, because every type is right.
+
+The mistake is in the design: **the same fact is stored twice**. If Ana has the book, it's lent, so `lent` tells us nothing new. And whatever you store twice will sooner or later disagree. So let's keep only `borrowedBy`. But what should it be when nobody has the book?
+
+```ts
+interface Book {
+  title: string;
+  borrowedBy: string | null;
+}
+
+const books: Book[] = [
+  { title: "Dune", borrowedBy: "Ana" },
+  { title: "Emma", borrowedBy: null },
+  { title: "Momo", borrowedBy: null },
+];
+let free = 0;
+
+for (const book of books) {
+  if (book.borrowedBy === null) {
+    free = free + 1;
+  }
+}
+console.log(free);
+```
+
+`null` says that nobody has the book. Now it can't contradict itself anymore, and the interface still answers all three questions. Whether a book is lent, and how many are free, are things the program can **work out** from what it remembers.
+
+**Choose the type by what the value means.** Ask yourself what you'll do with it, and which values make sense:
+
+- **Will you calculate with it?** Then it's a number. A phone number isn't one, although it's made of digits. Nobody adds up phone numbers, and as a number, it would lose the 0 at the start.
+- **Is it yes or no?** Then it's a boolean. You could write 1 and 0, but `true` and `false` say what you mean.
+- **Is it one of a few values that you know?** Then it's a union, such as `"small" | "medium" | "large"`.
+- **Can there be several of them?** Then it's an array. A book can have two authors, so `authors: string[]` is safer than `author: string`.
+- **Can it be missing?** Then say so in the type, with `| null` or `?`.
+
+The functions are part of the design, too. For each one, decide what it receives and what it gives back. This one lends a book to someone. What does it give back?
+
+```ts
+interface Book {
+  title: string;
+  borrowedBy: string | null;
+}
+
+/** Gives back the book as it is after this person has borrowed it. */
+function lend(book: Book, name: string): Book {
+  return { title: book.title, borrowedBy: name };
+}
+
+const before: Book = { title: "Emma", borrowedBy: null };
+const after = lend(before, "Ben");
+
+console.log(after);
+```
+
+It receives a book and a name, and gives back a book. You can see that in its first line, without reading the rest. If you can't say in one sentence what goes in and what comes out, the function probably does too much, or the data doesn't have the right shape yet.
+
+**In short**, before you write a program:
+
+1. Write down the questions that it has to answer.
+2. Give it the properties that it needs for them, and no others.
+3. Choose the type of each one by what it means.
+4. Decide what can be missing.
+5. Take out whatever you can work out from the rest.
+
+The first design is rarely the best one. Try it with a few real examples, as we did with Dune, and look for one that doesn't fit.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### A phone number {#phone-number}
+
+Someone types in their phone number, and this program turns it into a number.
+
+```ts
+const typed = "0612";
+const phone = Number(typed);
+
+console.log(phone);
+```
+
+::: Why does it print that?
+A number doesn't remember zeros at the start, because they don't change how much it is. For a phone number, they do matter, so now it's wrong.
+:::
+
+Make `phone` keep the whole phone number, as a **string**.
+
+```test
+it keeps the 0
+  expect phone is "0612"
+it works for another phone number
+  given typed = "0049"
+  expect phone is "0049"
+```
+
+::: One way to do it
+```ts solution
+const typed = "0612";
+const phone = typed;
+
+console.log(phone);
+```
+:::
+
+### Stored twice {#stored-twice}
+
+Someone puts one more thing in their shopping cart. What does this print?
+
+```ts
+interface Cart {
+  prices: number[];
+  total: number;
+}
+
+const cart: Cart = { prices: [4, 6], total: 10 };
+cart.prices.push(5);
+
+console.log(cart.total);
+```
+
+::: Why does it print that?
+Only the array has changed. The total is stored separately, and nobody updated it, so now the two disagree.
+:::
+
+Change the design. Take `total` out of the interface and out of the cart. Then work it out with a loop, and store it in a variable named `total`, a **number**. Keep the line that adds the 5.
+
+```test
+the total is 15
+  expect total is 15
+it works for another cart
+  given cart = { prices: [1, 2] }
+  expect total is 8
+a cart doesn't store its total
+  allows const other: Cart = { prices: [1] };
+  refuses const other: Cart = { prices: [1], total: 1 };
+```
+
+::: One way to do it
+```ts solution
+interface Cart {
+  prices: number[];
+}
+
+const cart: Cart = { prices: [4, 6] };
+cart.prices.push(5);
+
+let total = 0;
+for (const price of cart.prices) {
+  total = total + price;
+}
+console.log(total);
+```
+:::
+
+### Nothing or zero {#nothing-or-zero}
+
+A weather station stores how much rain fell each day. On Tuesday, the station was broken.
+
+```ts
+interface Day {
+  name: string;
+  rain: number | null;
+}
+
+const days: Day[] = [
+  { name: "Mon", rain: 0 },
+  { name: "Tue", rain: null },
+  { name: "Wed", rain: 12 },
+];
+
+for (const day of days) {
+  console.log(day.rain ?? "unknown");
+}
+```
+
+::: Why does it print that?
+On Monday, it was dry, and that's a real result: 0. On Tuesday, nobody knows, and that's `null`. If the station stored 0 for both, you couldn't tell them apart anymore.
+:::
+
+The station works again on Thursday, and it's dry. Add that day, so that the program prints one more line.
+
+```test
+it also prints Thursday's 0
+  prints "0"
+  prints "unknown"
+  prints "12"
+  prints "0"
+```
+
+::: One way to do it
+```ts solution
+interface Day {
+  name: string;
+  rain: number | null;
+}
+
+const days: Day[] = [
+  { name: "Mon", rain: 0 },
+  { name: "Tue", rain: null },
+  { name: "Wed", rain: 12 },
+  { name: "Thu", rain: 0 },
+];
+
+for (const day of days) {
+  console.log(day.rain ?? "unknown");
+}
+```
+:::
+
+## Development
+
+### Design a game {#design-game}
+
+The library lends board games as well. The program has to answer these questions: What's the game called? Can we play it with four people? Who has it right now?
+
+Write the interface `Game` above the program, with these properties:
+
+- `title` is a **string**.
+- `minPlayers` and `maxPlayers` are the smallest and the largest number of players, both **numbers**.
+- `borrowedBy` is the **string** with someone's name, or `null` when nobody has the game.
+
+```ts
+const game: Game = { title: "Chess", minPlayers: 2, maxPlayers: 2, borrowedBy: null };
+const forFour = game.minPlayers <= 4 && game.maxPlayers >= 4;
+```
+
+```test
+four people can't play chess
+  expect forFour is false
+a game can be borrowed, or not
+  allows const other: Game = { title: "Go", minPlayers: 2, maxPlayers: 2, borrowedBy: "Ana" };
+  allows const other: Game = { title: "Go", minPlayers: 2, maxPlayers: 2, borrowedBy: null };
+  refuses const other: Game = { title: "Go", minPlayers: 2, maxPlayers: 2, borrowedBy: false };
+nobody can forget to say who has it
+  allows const other: Game = { title: "Go", minPlayers: 2, maxPlayers: 2, borrowedBy: null };
+  refuses const other: Game = { title: "Go", minPlayers: 2, maxPlayers: 2 };
+the numbers of players are numbers
+  allows const other: Game = { title: "Go", minPlayers: 2, maxPlayers: 2, borrowedBy: null };
+  refuses const other: Game = { title: "Go", minPlayers: "2", maxPlayers: 2, borrowedBy: null };
+  refuses const other: Game = { title: "Go", minPlayers: 2, maxPlayers: "2", borrowedBy: null };
+```
+
+::: Hint 1
+Start with `interface Game { }`, and write one line for each property.
+:::
+
+::: Hint 2
+A string that can be missing is `string | null`.
+:::
+
+::: One way to do it
+```ts solution
+interface Game {
+  title: string;
+  minPlayers: number;
+  maxPlayers: number;
+  borrowedBy: string | null;
+}
+
+const game: Game = { title: "Chess", minPlayers: 2, maxPlayers: 2, borrowedBy: null };
+const forFour = game.minPlayers <= 4 && game.maxPlayers >= 4;
+```
+:::
+
+### No room for nonsense {#no-nonsense}
+
+A shop sends parcels. First a parcel is packed, then it's sent, and then it's delivered. This design uses three booleans, and it allows nonsense: the parcel below was delivered, but never sent.
+
+Replace the three booleans with one property named `status`. It can be exactly one of these **strings**: `"packed"`, `"sent"` or `"delivered"`. Then give `parcel` the status `"delivered"`.
+
+```ts
+interface Parcel {
+  to: string;
+  packed: boolean;
+  sent: boolean;
+  delivered: boolean;
+}
+
+const parcel: Parcel = { to: "Ana", packed: true, sent: false, delivered: true };
+```
+
+```test
+Ana's parcel is delivered
+  expect parcel is { to: "Ana", status: "delivered" }
+only the three words are allowed
+  allows const other: Parcel = { to: "Ben", status: "packed" };
+  allows const other: Parcel = { to: "Ben", status: "sent" };
+  allows const other: Parcel = { to: "Ben", status: "delivered" };
+  refuses const other: Parcel = { to: "Ben", status: "lost" };
+  refuses const other: Parcel = { to: "Ben", status: true };
+the three booleans are gone
+  allows const other: Parcel = { to: "Ben", status: "sent" };
+  refuses const other: Parcel = { to: "Ben", status: "sent", packed: true };
+```
+
+::: Hint 1
+Three booleans can be combined in eight ways, but only a few of them make sense. A union has exactly the values that you write down.
+:::
+
+::: Hint 2
+The type is `"packed" | "sent" | "delivered"`.
+:::
+
+::: One way to do it
+```ts solution
+interface Parcel {
+  to: string;
+  status: "packed" | "sent" | "delivered";
+}
+
+const parcel: Parcel = { to: "Ana", status: "delivered" };
+```
+:::
+
+### Only if it's free {#lend-if-free}
+
+This time, `lend` should be more careful. Write its body, following the spec above it. The last line stores the book that it gives back in `after`. Its title and the name in `borrowedBy` are both **strings**.
+
+```ts
+interface Book {
+  title: string;
+  borrowedBy: string | null;
+}
+
+const before: Book = { title: "Dune", borrowedBy: null };
+const person = "Ben";
+
+/** Gives back the book as it is after this person has borrowed it. If someone else has it, it gives back the same book. */
+function lend(book: Book, name: string): Book {
+  
+}
+
+const after = lend(before, person);
+```
+
+```test
+Ben gets the book
+  expect after is { title: "Dune", borrowedBy: "Ben" }
+it works for another person and another book
+  given before = { title: "Momo", borrowedBy: null }
+  given person = "Cleo"
+  expect after is { title: "Momo", borrowedBy: "Cleo" }
+if Ana has it, she keeps it
+  given before = { title: "Dune", borrowedBy: "Ana" }
+  expect after is { title: "Dune", borrowedBy: "Ana" }
+```
+
+::: Hint 1
+First ask whether someone has the book: `if (book.borrowedBy !== null) { }`
+:::
+
+::: Hint 2
+Inside the `if`, give back `book`. After it, give back a new object with the same title and the new name.
+:::
+
+::: One way to do it
+```ts solution
+interface Book {
+  title: string;
+  borrowedBy: string | null;
+}
+
+const before: Book = { title: "Dune", borrowedBy: null };
+const person = "Ben";
+
+/** Gives back the book as it is after this person has borrowed it. If someone else has it, it gives back the same book. */
+function lend(book: Book, name: string): Book {
+  if (book.borrowedBy !== null) {
+    return book;
+  }
+  return { title: book.title, borrowedBy: name };
+}
+
+const after = lend(before, person);
+```
+:::
+
+### Who has what? {#books-of-person}
+
+The library wants to know which books someone has. Decide what the function should give back: someone can have no books, one, or many. We've already chosen an array of **strings**, the titles.
+
+Write the body of `booksOf`. Use a loop, and keep the titles in the same order. The last line stores what it gives back in `result`.
+
+```ts
+interface Book {
+  title: string;
+  borrowedBy: string | null;
+}
+
+const books: Book[] = [
+  { title: "Dune", borrowedBy: "Ana" },
+  { title: "Emma", borrowedBy: null },
+  { title: "Momo", borrowedBy: "Ana" },
+];
+const person = "Ana";
+
+/** Gives back the titles of all the books that this person has. */
+function booksOf(books: Book[], name: string): string[] {
+  
+}
+
+const result = booksOf(books, person);
+```
+
+```test
+Ana has Dune and Momo
+  expect result is ["Dune", "Momo"]
+Ben doesn't have any books
+  given person = "Ben"
+  expect result is []
+it works for other books
+  given books = [{ title: "Heidi", borrowedBy: "Cleo" }, { title: "Ulysses", borrowedBy: "Ana" }]
+  expect result is ["Ulysses"]
+```
+
+::: Hint 1
+Create an empty array first: `const titles: string[] = [];`
+:::
+
+::: Hint 2
+In the loop, compare `book.borrowedBy` with `name`. You don't need an extra question about `null`, because `null` is never equal to a name.
+:::
+
+::: One way to do it
+```ts solution
+interface Book {
+  title: string;
+  borrowedBy: string | null;
+}
+
+const books: Book[] = [
+  { title: "Dune", borrowedBy: "Ana" },
+  { title: "Emma", borrowedBy: null },
+  { title: "Momo", borrowedBy: "Ana" },
+];
+const person = "Ana";
+
+/** Gives back the titles of all the books that this person has. */
+function booksOf(books: Book[], name: string): string[] {
+  const titles: string[] = [];
+  for (const book of books) {
+    if (book.borrowedBy === name) {
+      titles.push(book.title);
+    }
+  }
+  return titles;
+}
+
+const result = booksOf(books, person);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### A parking garage {#parking-garage}
+
+A parking garage wants to know which cars are inside. For every visit, it stores the car's license plate, the hour when it came, and the hour when it left. As long as a car is inside, nobody knows when it will leave.
+
+Write the interface `Visit` above the program. Its properties are `plate`, a **string**, `from`, a **number**, and `until`, which is a **number** or `null`. Then use a loop to count the cars that are still inside, and store that **number** in `inside`.
+
+```ts
+const visits: Visit[] = [
+  { plate: "AB 12", from: 9, until: 11 },
+  { plate: "CD 34", from: 10, until: null },
+  { plate: "EF 56", from: 12, until: null },
+];
+let inside = 0;
+
+```
+
+```test
+two cars are still inside
+  expect inside is 2
+a car that left at midnight, at 0, isn't inside
+  given visits = [{ plate: "GH 78", from: 20, until: 0 }]
+  expect inside is 0
+it works for an empty garage
+  given visits = []
+  expect inside is 0
+a visit can still be going on
+  allows visits.push({ plate: "X", from: 1, until: null });
+  allows visits.push({ plate: "X", from: 1, until: 2 });
+  refuses visits.push({ plate: "X", from: 1 });
+  refuses visits.push({ plate: "X", from: 1, until: "2" });
+  refuses visits.push({ plate: 5, from: 1, until: null });
+```
+
+::: Hint 1
+The property that can be empty has the type `number | null`.
+:::
+
+::: Hint 2
+In the loop, ask whether `visit.until` is `null`. A condition like `!visit.until` would also count a car that left at 0.
+:::
+
+::: One way to do it
+```ts solution
+interface Visit {
+  plate: string;
+  from: number;
+  until: number | null;
+}
+
+const visits: Visit[] = [
+  { plate: "AB 12", from: 9, until: 11 },
+  { plate: "CD 34", from: 10, until: null },
+  { plate: "EF 56", from: 12, until: null },
+];
+let inside = 0;
+
+for (const visit of visits) {
+  if (visit.until === null) {
+    inside = inside + 1;
+  }
+}
+```
+:::
+
+### What should it remember? {#age-or-year}
+
+A sports club has a list of its members, and shows how old each one is. Members stay for many years. Which design is the best one?
+
+Decide first, and then open the answers.
+
+::: `age: number`
+It's right on the day when someone joins. But a year later, every age in the list is wrong, unless somebody changes them all.
+:::
+
+::: `birthday: string`, such as `"2012-05-04"`
+**This is the best choice.** A birthday never changes, and the program can work out the age from it whenever it needs to.
+:::
+
+::: `birthday: string` and `age: number`
+The birthday already tells you the age. So this stores the same fact twice, and after the next birthday, the two disagree.
+:::
+
+### Find the mistake {#repair-give-back}
+
+`giveBack` should give back the book as it is when nobody has it anymore. After that, the program uses a loop to count the books that are lent, and stores that **number** in `lent`. Emma was the only book that was lent, so it should be 0, but it isn't. Run the program, find the mistake, and fix it.
+
+```ts
+interface Book {
+  title: string;
+  borrowedBy: string | null;
+}
+
+const book: Book = { title: "Emma", borrowedBy: "Ana" };
+
+/** Gives back the book as it is when nobody has it anymore. */
+function giveBack(book: Book): Book {
+  return { title: book.title, borrowedBy: "" };
+}
+
+const books: Book[] = [giveBack(book), { title: "Dune", borrowedBy: null }];
+let lent = 0;
+
+for (const next of books) {
+  if (next.borrowedBy !== null) {
+    lent = lent + 1;
+  }
+}
+console.log(lent);
+```
+
+```test
+no book is lent anymore
+  expect lent is 0
+the function says that nobody has the book
+  expect books is [{ title: "Emma", borrowedBy: null }, { title: "Dune", borrowedBy: null }]
+it works for another book
+  given book = { title: "Momo", borrowedBy: "Ben" }
+  expect books is [{ title: "Momo", borrowedBy: null }, { title: "Dune", borrowedBy: null }]
+```
+
+::: Hint 1
+What does this design use to say that nobody has the book? Look at Dune.
+:::
+
+::: Hint 2
+An empty string is still a string, so it isn't `null`. The type allows both, but only one of them means "nobody".
+:::
+
+::: One way to do it
+```ts solution
+interface Book {
+  title: string;
+  borrowedBy: string | null;
+}
+
+const book: Book = { title: "Emma", borrowedBy: "Ana" };
+
+/** Gives back the book as it is when nobody has it anymore. */
+function giveBack(book: Book): Book {
+  return { title: book.title, borrowedBy: null };
+}
+
+const books: Book[] = [giveBack(book), { title: "Dune", borrowedBy: null }];
+let lent = 0;
+
+for (const next of books) {
+  if (next.borrowedBy !== null) {
+    lent = lent + 1;
+  }
+}
+console.log(lent);
+```
+:::
+
+### Which author has the most books? {#books-by-author}
+
+`authors` is an array of **strings** with the author of every book in the library. Use a loop to count how many books there are by each author, and store that in `counts`, a map with the authors as its keys and **numbers** as its values.
+
+```ts
+const authors: string[] = ["Austen", "Ende", "Austen"];
+const counts: Map<string, number> = new Map();
+
+```
+
+```test
+there are two books by Austen and one by Ende
+  expect counts is new Map([["Austen", 2], ["Ende", 1]])
+it works for other authors
+  given authors = ["Joyce", "Spyri", "Spyri", "Spyri"]
+  expect counts is new Map([["Joyce", 1], ["Spyri", 3]])
+without any books, the map stays empty
+  given authors = []
+  expect counts is new Map()
+```
+
+::: Hint 1
+How many books by this author have you counted so far? If the author isn't in the map yet, that's 0.
+:::
+
+::: Hint 2
+`counts.get(author) ?? 0` gives you the count so far. Store one more under the same key.
+:::
+
+::: One way to do it
+```ts solution
+const authors: string[] = ["Austen", "Ende", "Austen"];
+const counts: Map<string, number> = new Map();
+
+for (const author of authors) {
+  counts.set(author, (counts.get(author) ?? 0) + 1);
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### One or several {#one-or-several}
+
+This design has a problem: a song can have more than one singer. Change the interface, so that `singers` is an array of **strings**, instead of `singer`. Then change the song, which is sung by Ana and Ben.
+
+```ts
+interface Song {
+  title: string;
+  singer: string;
+}
+
+const song: Song = { title: "Hello", singer: "Ana and Ben" };
+```
+
+```test
+Ana and Ben both sing
+  expect song is { title: "Hello", singers: ["Ana", "Ben"] }
+there can be any number of singers
+  allows const other: Song = { title: "Bye", singers: [] };
+  allows const other: Song = { title: "Bye", singers: ["Cleo", "Dev", "Eli"] };
+  refuses const other: Song = { title: "Bye", singers: "Cleo" };
+  refuses const other: Song = { title: "Bye", singer: "Cleo" };
+```
+
+::: Hint
+The type of an array of strings is `string[]`.
+:::
+
+::: One way to do it
+```ts solution
+interface Song {
+  title: string;
+  singers: string[];
+}
+
+const song: Song = { title: "Hello", singers: ["Ana", "Ben"] };
+```
+:::
+
+### Can we play it? {#games-for-group}
+
+A group of friends wants to play a game. Write the body of `gamesFor`, which gives back the titles of all the games that this many people can play, as an array of **strings**. Use a loop, and keep the same order. The last line stores what it gives back in `result`.
+
+```ts
+interface Game {
+  title: string;
+  minPlayers: number;
+  maxPlayers: number;
+}
+
+const games: Game[] = [
+  { title: "Chess", minPlayers: 2, maxPlayers: 2 },
+  { title: "Memory", minPlayers: 2, maxPlayers: 6 },
+  { title: "Charades", minPlayers: 4, maxPlayers: 20 },
+];
+const friends = 4;
+
+/** Gives back the titles of the games that this many people can play. */
+function gamesFor(games: Game[], people: number): string[] {
+  
+}
+
+const result = gamesFor(games, friends);
+```
+
+```test
+four friends can play Memory and Charades
+  expect result is ["Memory", "Charades"]
+two friends can play Chess and Memory
+  given friends = 2
+  expect result is ["Chess", "Memory"]
+twenty people can still play Charades
+  given friends = 20
+  expect result is ["Charades"]
+there's no game for one person
+  given friends = 1
+  expect result is []
+```
+
+::: Hint 1
+A game fits when there are at least `minPlayers` people, and at most `maxPlayers`.
+:::
+
+::: Hint 2
+Join the two questions with `&&`.
+:::
+
+::: One way to do it
+```ts solution
+interface Game {
+  title: string;
+  minPlayers: number;
+  maxPlayers: number;
+}
+
+const games: Game[] = [
+  { title: "Chess", minPlayers: 2, maxPlayers: 2 },
+  { title: "Memory", minPlayers: 2, maxPlayers: 6 },
+  { title: "Charades", minPlayers: 4, maxPlayers: 20 },
+];
+const friends = 4;
+
+/** Gives back the titles of the games that this many people can play. */
+function gamesFor(games: Game[], people: number): string[] {
+  const titles: string[] = [];
+  for (const game of games) {
+    if (people >= game.minPlayers && people <= game.maxPlayers) {
+      titles.push(game.title);
+    }
+  }
+  return titles;
+}
+
+const result = gamesFor(games, friends);
+```
+:::
