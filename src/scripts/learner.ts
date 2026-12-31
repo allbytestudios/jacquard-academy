@@ -9,6 +9,12 @@ import { lessonPath, notebookPath } from "../lib/books";
 /** The page has them from NotebookFacts.astro. */
 const facts: Record<string, NotebookFacts> = JSON.parse(document.getElementById("notebook-facts")!.textContent!);
 
+/** Where a link to a file such as `D2-arrays.jnote` goes: to the older lesson while there is no such file yet. */
+export const filePath = (file: string) => {
+  const id = Object.keys(facts).find((id) => facts[id]!.file === file);
+  return id === undefined ? lessonPath(file.split("-")[0]!) : notebookPath(id);
+};
+
 /** Where a notebook keeps what someone does, going on from what they did in the older lesson. */
 export const notebookStore = async (device: Device) =>
   withEarlier(await browserStore(device.person?.id), device.progress(), Object.fromEntries(Object.entries(facts).map(([id, { versions }]) => [id, versions])));

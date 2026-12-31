@@ -1,8 +1,13 @@
 ---
-/** The whole book in the engine's frame: chapters and lessons on the left, and a tab for each open one. Not linked yet. */
+/** A whole book in the engine's frame: chapters and lessons on the left, and a tab for each open one. Not linked yet. */
 import NotebookFacts from "../../components/NotebookFacts.astro";
 import { notebookPath } from "../../lib/books";
-import { notebooks } from "../../lib/notebooks";
+import { books, notebooks } from "../../lib/notebooks";
+// 101 is at /book/, and the others at /book/201/ and so on.
+export const getStaticPaths = () => books.map(({ number, folder, project }) => ({ params: { number: folder === "" ? undefined : number }, props: { number, folder, project } }));
+const { number, folder, project } = Astro.props;
+const paths = JSON.stringify(project);
+const lessons = notebooks.filter(({ file }) => paths.includes(JSON.stringify(file)));
 ---
 {/* Like the page of a lesson, this one is dark and doesn't use the site's layout. */}
 <!doctype html>
@@ -13,7 +18,7 @@ import { notebooks } from "../../lib/notebooks";
   <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
   <meta name="robots" content="noindex" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <title>Software Development Fundamentals · Jacquard Academy</title>
+  <title>{project.title} · Jacquard Academy</title>
   <style is:inline>
     html, body { height: 100%; margin: 0; background: #1e222a; color: #d7dae0; font-family: system-ui, sans-serif; }
     #book { height: 100vh; height: 100dvh; } .notice { padding: 20px; } .notice a { color: #8ab8ff; }
@@ -21,16 +26,17 @@ import { notebooks } from "../../lib/notebooks";
 </head>
 <body>
   <main id="book"></main>
-  <noscript><div class="notice"><p>Running programs needs JavaScript turned on. These are the lessons as text:</p><ul>{notebooks.map(({ id, title }) => <li><a href={notebookPath(id)}>{title}</a></li>)}</ul></div></noscript>
+  <noscript><div class="notice"><p>Running programs needs JavaScript turned on. These are the lessons as text:</p><ul>{lessons.map(({ id, title }) => <li><a href={notebookPath(id)}>{title}</a></li>)}</ul></div></noscript>
+  <script is:inline type="application/json" id="project" set:html={JSON.stringify({ number, folder, project }).replaceAll("<", "\\u003c")}></script>
   <NotebookFacts />
   <script>
     import { mountWorkspace, notebooks, readProject } from "@lasse-engine/workspace";
     import { wordsFrom } from "@lasse-engine/notebook/src/view";
-    import list from "../../../course/project.json";
     import books from "../../../course/books.json";
     import words from "../../../course/words.json";
     import { Learner, notebookStore } from "../../scripts/learner";
-    const texts = import.meta.glob<string>("../../../course/*.jnote", { query: "?raw", import: "default" });
+    const texts = import.meta.glob<string>("../../../course/**/*.jnote", { query: "?raw", import: "default" });
+    const { number, folder, project } = JSON.parse(document.getElementById("project")!.textContent!);
     const parent = document.getElementById("book")!;
     // The address says which lesson is in front, and which place in it: #T3 or #T3/try-it.
     const asked = () => {
@@ -42,13 +48,13 @@ import { notebooks } from "../../lib/notebooks";
       const { id: open, at } = asked();
       let ready = false;
       const workspace = mountWorkspace(parent, {
-        project: readProject(list),
-        load: ({ path }) => texts[`../../../course/${path}`]!(),
+        project: readProject(project),
+        load: ({ path }) => texts[`../../../course/${folder}${path}`]!(),
         kinds: [notebooks({ store: await notebookStore(learner.device), words: wordsFrom(words), books })],
         open, at,
         progress: learner.done(),
         home: { label: "Jacquard Academy", onClick: () => location.assign("/") },
-        remember: `book/${learner.device.person?.id ?? ""}`,
+        remember: `${number === "101" ? "book" : `book-${number}`}/${learner.device.person?.id ?? ""}`,
         onLink: ({ link }) => location.assign(link!),
         onShow: ({ file, at }) => {
           document.title = `${file.title} · Jacquard Academy`;

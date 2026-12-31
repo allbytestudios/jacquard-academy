@@ -16,6 +16,3 @@ export const bookPath = (id: string) => `/course/${id}/`;
 
 /** The page of a lesson in the new notebook. */
 export const notebookPath = (id: string) => `/notebooks/${id.toLowerCase()}/`;
-
-/** Where a link to a file such as `D2-arrays.jnote` goes: to the older lesson while there is no such file yet. */
-export const filePath = (file: string, files: string[]) => (files.includes(file) ? notebookPath : lessonPath)(file.split("-")[0]!);

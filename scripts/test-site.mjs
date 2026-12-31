@@ -22,6 +22,10 @@ await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ channel: "msedge" });
 const { SHOTS } = process.env;
+/** Each book's folder, and the lessons in it. The one in course/ itself is 101. */
+const inFolder = async (folder) => (await readdir(folder)).filter((name) => name.endsWith(".jnote")).sort();
+const books = await Promise.all(["", ...(await readdir("course", { withFileTypes: true })).filter((entry) => entry.isDirectory()).map(({ name }) => `${name}/`)]
+  .map(async (folder) => ({ folder, lessons: await inFolder(`course/${folder}`), project: JSON.parse(await readFile(`course/${folder}project.json`, "utf8")) })));
 
 async function open(options = {}) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 850 }, colorScheme: "light", ...options })).newPage();
@@ -308,7 +312,7 @@ const parts = {
   },
   async "every notebook file is right: its solutions pass, and its first programs don't"() {
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const files = (await readdir("course")).filter((file) => file.endsWith(".jnote")).map((file) => resolve("course", file));
+    const files = books.flatMap(({ folder, lessons }) => lessons.map((file) => resolve("course", folder, file)));
     assert.ok(files.length > 0);
     await promisify(execFile)(process.execPath, ["scripts/check-notebooks.mjs", "--books", resolve("course/books.json"), ...files], { cwd: dir });
   },
@@ -319,8 +323,8 @@ const parts = {
     await page.locator(".nb h1", { hasText: "Interfaces" }).waitFor();
     await go("/notebooks/");
     await shot("notebooks");
-    for (const file of (await readdir("course")).filter((name) => name.endsWith(".jnote"))) {
-      const [id] = file.split("-");
+    for (const file of books.flatMap(({ folder, lessons }) => lessons.map((name) => folder + name))) {
+      const id = /^id: (.+?)\r?$/m.exec(await readFile(join("course", file), "utf8"))[1];
       await go(`/notebooks/${id.toLowerCase()}/`);
       await page.locator(".nb .nb-cell").first().waitFor();
       assert.equal(await page.locator(".nb-mistakes").count(), 0);
@@ -512,14 +516,29 @@ const parts = {
     await page.locator("#up-to-date:visible, #go:visible").first().waitFor();
     assert.deepEqual(errors, []);
   },
+  async "every book in its folder has all of its lessons, and a page that isn't linked"() {
+    const { page, errors, go } = await open();
+    const home = await readFile("dist/index.html", "utf8");
+    const ids = [];
+    for (const { folder, lessons, project } of books) {
+      const files = project.files.flatMap((entry) => entry.files ?? [entry]);
+      ids.push(...files.map(({ id }) => id));
+      assert.deepEqual(files.flatMap(({ path }) => path ?? []).sort(), lessons, `course/${folder}`);
+      assert.ok(!home.includes(`/book/${folder}`), `course/${folder} is not linked until it is approved`);
+      await go(`/book/${folder}`);
+      await page.getByRole("navigation", { name: "Files" }).getByRole("heading", { name: project.title }).waitFor();
+      await page.locator("section:visible h1").waitFor();
+    }
+    // Progress is saved under the id.
+    assert.equal(new Set(ids).size, ids.length, "no id is used by two books");
+    assert.deepEqual(errors, []);
+  },
   async "the whole book in one frame, with every lesson opening in a tab"() {
     const { page, errors, shot, go, fits } = await open();
     const files = JSON.parse(await readFile("course/project.json", "utf8")).files.flatMap(({ files }) => files);
     const lessons = files.filter(({ path }) => path);
     const heading = (title) => page.locator("section:visible h1", { hasText: title }).waitFor();
     const front = () => page.locator('[role="tab"][aria-selected="true"]').innerText();
-    // Every written lesson is in the list, so none can be forgotten.
-    assert.deepEqual(lessons.map(({ path }) => path).sort(), (await readdir("course")).filter((name) => name.endsWith(".jnote")).sort());
     await go("/book/#T3");
     await heading("Enumerations");
     await shot("book", false);
@@ -547,7 +566,6 @@ const parts = {
     await shot("book-phone", false);
     await page.getByRole("button", { name: "Jacquard Academy" }).click();
     await page.waitForURL(`${base}/`);
-    assert.ok(!(await readFile("dist/index.html", "utf8")).includes("/book/"), "not linked until it is approved");
     assert.deepEqual(errors, []);
   },
   async "search engines get the pages"() {

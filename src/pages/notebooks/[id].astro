@@ -28,13 +28,11 @@ const { notebook: { title, goal, source } } = Astro.props;
   <script is:inline type="application/json" id="source" set:html={JSON.stringify(source).replaceAll("<", "\\u003c")}></script>
   <NotebookFacts />
   <script>
-    import { notebookStore } from "../../scripts/learner";
+    import { filePath, notebookStore } from "../../scripts/learner";
     import { Device } from "@engine/device";
     import { mountNotebook, wordsFrom } from "@lasse-engine/notebook/src/view";
     import books from "../../../course/books.json";
     import words from "../../../course/words.json";
-    import { filePath } from "../../lib/books";
-    const files = Object.keys(import.meta.glob("../../../course/*.jnote")).map((path) => path.split("/").at(-1)!);
     const parent = document.getElementById("notebook")!;
     try {
       const device = await Device.open();
@@ -43,7 +41,7 @@ const { notebook: { title, goal, source } } = Astro.props;
         at: location.hash.slice(1) || undefined,
         words: wordsFrom(words),
         books,
-        onOpen: (file, name) => location.assign(filePath(file, files) + (name ? `#${name}` : "")),
+        onOpen: (file, name) => location.assign(filePath(file) + (name ? `#${name}` : "")),
       });
       addEventListener("hashchange", () => view.goTo(location.hash.slice(1)));
     } catch (error) {
