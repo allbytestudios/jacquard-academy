@@ -9,3 +9,6 @@ src/engine.json
 .env.*
 *.log
 .DS_Store
+
+# Feedback, research and results of agents. Never public.
+/research/
