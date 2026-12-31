@@ -1,0 +1,955 @@
+---
+jnote: 1
+id: D2
+title: Arrays
+goal: Store many values in one variable, get any one of them, and loop through them all.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+Suppose your program needs to remember five scores. You could create five variables, but then every new score means another variable and more code, and you can't loop through them. An **array** solves this. It's a list of values: one variable that contains many of them, in order. Some other languages call it a list.
+
+What do you think this program prints? Run it to find out.
+
+```ts
+const scores = [12, 7, 30];
+
+console.log(scores);
+console.log(scores.length);
+```
+
+First you see the whole array, and then its `length`, which is the number of values in it. This is the same dot as in `word.length`: it gives you something that belongs to `scores`.
+
+Every value in an array has a position. To get a value, write its position inside square brackets. This program uses `scores` from the program above. Which score do you think it prints?
+
+```ts
+console.log(scores[1]);
+```
+
+You get the second value, not the first, because **positions start at 0**.
+
+| Position | 0 | 1 | 2 |
+| --- | --- | --- | --- |
+| Value | 12 | 7 | 30 |
+
+This array has 3 values, but its last position is 2. So to get the last value of any array, you can write `scores[scores.length - 1]`. Try it in the program above.
+
+You can replace a value in an array, or add a new one with `push`. Read the program line by line. What's in the array at the end?
+
+```ts
+scores[1] = 8;
+scores.push(15);
+
+console.log(scores);
+```
+
+`scores[1] = 8` replaced the 7, and `push` added 15 to the end. An array grows whenever it needs to.
+
+You might wonder why `const` allows this. `const` only means that `scores` will always be this same array. The values inside the array can still change.
+
+A loop can go through every value, no matter how many there are. Here are two ways to do that. How is their output different?
+
+```ts
+const names = ["Ana", "Ben"];
+
+for (const name of names) {
+  console.log(name);
+}
+
+for (let i = 0; i < names.length; i++) {
+  console.log(i, names[i]);
+}
+```
+
+Use `for...of` when you only need the values. Use the counting loop when you also need to know the position of each value.
+
+Arrays work best for values that are **the same kind of thing**, like scores, names or prices. If two values mean different things, like a name and an age, separate variables make it clearer what each one is.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Positions {#positions}
+
+What does this print?
+
+```ts
+const colors = ["red", "green", "blue"];
+
+console.log(colors[0]);
+console.log(colors[2]);
+console.log(colors.length);
+```
+
+::: Why does it print that?
+Positions start at 0, so position 2 is the third value. `length` counts all the values, and there are 3.
+:::
+
+Make it print `red`, `yellow` and `4`. You can change anything you like, as long as you still use an array.
+
+```test
+it prints red, then yellow, then 4
+  prints "red"
+  prints "yellow"
+  prints "4"
+```
+
+::: One way to do it
+```ts solution
+const colors = ["red", "green", "blue", "yellow"];
+
+console.log(colors[0]);
+console.log(colors[3]);
+console.log(colors.length);
+```
+:::
+
+### Changing an array {#changing}
+
+Read the program line by line. What's in the array at the end?
+
+```ts
+const queue = ["Ana", "Ben"];
+queue.push("Cleo");
+queue[0] = "Dev";
+
+console.log(queue);
+```
+
+::: Why does it print that?
+`push` adds Cleo to the end. Then position 0 gets a new value, so Ana is gone. The array still has three values.
+:::
+
+Make it print `["Dev", "Ben", "Cleo", "Eli"]`. You can change anything you like, as long as you still use an array.
+
+```test
+it prints ["Dev", "Ben", "Cleo", "Eli"]
+  prints "[\"Dev\", \"Ben\", \"Cleo\", \"Eli\"]"
+```
+
+::: One way to do it
+```ts solution
+const queue = ["Ana", "Ben"];
+queue.push("Cleo");
+queue[0] = "Dev";
+queue.push("Eli");
+
+console.log(queue);
+```
+:::
+
+### Looping through an array {#counting}
+
+What does this print?
+
+```ts
+const temperatures = [18, 21, 16];
+let warm = 0;
+
+for (const temperature of temperatures) {
+  if (temperature > 17) {
+    warm = warm + 1;
+  }
+}
+
+console.log(warm);
+```
+
+::: Why does it print that?
+The loop looks at 18, then 21, then 16. Two of them are above 17, so `warm` goes up twice.
+:::
+
+Make it print `8`. You can change anything you like, as long as you still use an array and a loop.
+
+```test
+it prints 8
+  prints "8"
+```
+
+::: One way to do it
+```ts solution
+const temperatures = [18, 21, 16, 20, 25, 19, 22, 30, 18];
+let warm = 0;
+
+for (const temperature of temperatures) {
+  if (temperature > 17) {
+    warm = warm + 1;
+  }
+}
+
+console.log(warm);
+```
+:::
+
+### Past the end {#past-the-end}
+
+One of these positions doesn't exist. What does JavaScript print for it?
+
+```ts
+const days = ["Mon", "Tue"];
+
+console.log(days[days.length - 1]);
+console.log(days[2]);
+```
+
+::: Why does it print that?
+The last position is 1, so there's nothing at position 2. JavaScript tells you that with `undefined`. The program doesn't stop, which makes this mistake easy to miss.
+:::
+
+Make it print `Wed` twice, without any `undefined`. You can change anything you like, as long as you still use an array.
+
+```test
+it prints Wed, then Wed
+  prints "Wed"
+  prints "Wed"
+```
+
+::: One way to do it
+```ts solution
+const days = ["Mon", "Tue", "Wed"];
+
+console.log(days[days.length - 1]);
+console.log(days[2]);
+```
+:::
+
+## Development
+
+### First and last {#first-and-last}
+
+`names` is an array of strings. Create two variables:
+
+- `first` should be the first name, as a **string**.
+- `last` should be the last name in the array, as a **string**.
+
+Your code should work for an array of any length, as long as there's at least one name in it.
+
+```ts
+const names = ["Ana", "Ben", "Cleo"];
+
+```
+
+```test
+it works for the three names
+  expect first is "Ana"
+  expect last is "Cleo"
+it works for a longer array
+  given names = ["Dev","Eli","Fay","Gus","Hal"]
+  expect first is "Dev"
+  expect last is "Hal"
+with one name, that name is both first and last
+  given names = ["Ivy"]
+  expect first is "Ivy"
+  expect last is "Ivy"
+```
+
+::: Hint 1
+Positions start at 0.
+:::
+
+::: Hint 2
+The last position depends on how many names there are. How can you find out how many that is?
+:::
+
+::: Hint 3
+The last position is `names.length - 1`.
+:::
+
+::: One way to do it
+```ts solution
+const names = ["Ana", "Ben", "Cleo"];
+
+const first = names[0];
+const last = names[names.length - 1];
+```
+:::
+
+### Add them up {#total}
+
+`prices` is an array of numbers. We've already created `total` for you. Use a loop to add up all the prices, and store the result, a **number**, in `total`.
+
+```ts
+const prices = [4, 10, 6];
+let total = 0;
+
+```
+
+```test
+4, 10 and 6 add up to 20
+  expect total is 20
+it works for other prices
+  given prices = [3,3,1,5,8]
+  expect total is 20
+with one price, the total is that price
+  given prices = [7]
+  expect total is 7
+with no prices, the total is 0
+  given prices = []
+  expect total is 0
+```
+
+::: Hint 1
+You need every price but not its position, so `for...of` is a good choice: `for (const price of prices) { }`
+:::
+
+::: Hint 2
+In each round, add one price to `total`.
+:::
+
+::: Hint 3
+Inside the loop: `total = total + price;`
+:::
+
+::: One way to do it
+```ts solution
+const prices = [4, 10, 6];
+let total = 0;
+
+for (const price of prices) {
+  total = total + price;
+}
+```
+:::
+
+### Build a new array {#passed}
+
+`scores` is an array of numbers, and a score of 50 or more is a pass. We've already created `passed` for you, as an empty array. Use a loop to add every passing score to it, in the same order, so that `passed` becomes an array of **numbers**. Don't change `scores` itself.
+
+```ts
+const scores = [45, 80, 50, 92];
+const passed = [];
+
+```
+
+```test
+it keeps 80, 50 and 92
+  expect passed is [80,50,92]
+49 isn't enough, but 50 is
+  given scores = [49,50,51]
+  expect passed is [50,51]
+the same score can appear twice
+  given scores = [70,70,10]
+  expect passed is [70,70]
+if nobody passed, the array stays empty
+  given scores = [1,2]
+  expect passed is []
+scores itself does not change
+  given scores = [60,20]
+  expect scores is [60,20]
+  expect passed is [60]
+```
+
+::: Hint 1
+Go through `scores` with `for...of`, and use `if` to decide about one score at a time.
+:::
+
+::: Hint 2
+`push` adds a value to the end of an array.
+:::
+
+::: Hint 3
+Inside the loop, use `passed.push(score)` if the score is at least 50.
+:::
+
+::: One way to do it
+```ts solution
+const scores = [45, 80, 50, 92];
+const passed = [];
+
+for (const score of scores) {
+  if (score >= 50) {
+    passed.push(score);
+  }
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### The busiest day {#busiest-day}
+
+`visitors` is an array of numbers that says how many visitors a shop had each day. Find the busiest day and store its number in `busiest`. The first day is day 1, so the result is a **number** from 1 up. If two days are equally busy, choose the earlier one.
+
+We've already written a loop that goes through all the days. Write what happens inside it.
+
+```ts
+const visitors = [31, 58, 40];
+let busiest = 1;
+
+for (let i = 0; i < visitors.length; i++) {
+  // Is this day busier than the busiest day so far?
+}
+```
+
+```test
+day 2 is the busiest
+  expect busiest is 2
+it can be the first day
+  given visitors = [90,12,15,60]
+  expect busiest is 1
+it can be the last day
+  given visitors = [5,6,7,8]
+  expect busiest is 4
+if two days are equal, it's the earlier one
+  given visitors = [10,44,44]
+  expect busiest is 2
+it works when nobody came
+  given visitors = [0,0]
+  expect busiest is 1
+```
+
+::: Hint 1
+`busiest` starts at 1, because before you've looked any further, day 1 is the busiest day so far. Whenever you find a busier day, replace it.
+:::
+
+::: Hint 2
+`i` is a position, and positions start at 0. So `visitors[i]` belongs to day `i + 1`, and you can find the visitors of the busiest day so far at `visitors[busiest - 1]`.
+:::
+
+::: Hint 3
+Compare those two with `if`. When this day has more visitors, write `busiest = i + 1;`
+:::
+
+::: One way to do it
+```ts solution
+const visitors = [31, 58, 40];
+let busiest = 1;
+
+for (let i = 0; i < visitors.length; i++) {
+  if (visitors[i] > visitors[busiest - 1]) {
+    busiest = i + 1;
+  }
+}
+```
+:::
+
+### Half and half again {#halving}
+
+Someone has taken a medicine. `amount` is how much of it is in their body, as a number. Every hour, half of what's left disappears. How many hours does it take until there is **less than 1** left? Use a loop, where each round is one hour, and store the answer, a **number**, in a new variable named `hours`.
+
+```ts
+const amount = 10;
+
+```
+
+```test
+10 takes 4 hours
+  expect hours is 4
+100 takes 7 hours
+  given amount = 100
+  expect hours is 7
+exactly 1 still takes an hour
+  given amount = 1
+  expect hours is 1
+less than 1 takes no time
+  given amount = 0.5
+  expect hours is 0
+```
+
+::: Hint 1
+You don't know in advance how many rounds you need. That's what `while` is for, because it keeps going as long as something is true.
+:::
+
+::: Hint 2
+Before the loop, create two variables with `let`: one for how much is left now, and `hours`, which starts at 0.
+:::
+
+::: Hint 3
+Keep going while there's at least 1 left. In each round, divide it by 2 and add 1 to `hours`.
+:::
+
+::: One way to do it
+```ts solution
+const amount = 10;
+
+let left = amount;
+let hours = 0;
+while (left >= 1) {
+  left = left / 2;
+  hours = hours + 1;
+}
+```
+:::
+
+### How would you store it? {#one-person}
+
+A program needs to remember three facts about **one** person: their name, their age, and whether they've paid. All of these work. Which one is the best choice?
+
+Decide first, and then open the answers.
+
+::: `const person = ["Ana", 14, true];`
+This works, but `person[1]` doesn't tell you that it's an age, and you'd never need to loop through these three. Arrays are better for values of the same kind.
+:::
+
+::: `const name = "Ana";` `const age = 14;` `const paid = true;`
+**This is the best choice.** Each value means something different, and its name tells you what. Soon you'll learn about objects, which keep these names and also hold the three values together.
+:::
+
+::: `const names = ["Ana"];` `const ages = [14];` `const paid = [true];`
+This works, but with only one value in each array, all you get is an extra `[0]` everywhere. It would make more sense with many people.
+:::
+
+### Find the mistake {#repair-long-words}
+
+`words` is an array of strings. This program uses a loop to count the words with more than 4 letters, and it should store that **number** in `long`. But the program stops with an error. Run it, find the mistake, and fix it.
+
+```ts
+const words = ["apple", "fig", "banana"];
+let long = 0;
+
+for (let i = 0; i <= words.length; i++) {
+  if (words[i].length > 4) {
+    long = long + 1;
+  }
+}
+
+console.log(long);
+```
+
+```test
+it finds 2 long words
+  expect long is 2
+a word with 4 letters isn't long
+  given words = ["pear","grape"]
+  expect long is 1
+it works when there are no words
+  given words = []
+  expect long is 0
+```
+
+::: Hint 1
+The error message says that something is `undefined`. When does an array give you `undefined`?
+:::
+
+::: Hint 2
+Write down every value that `i` gets. Which one is too high?
+:::
+
+::: One way to do it
+```ts solution
+const words = ["apple", "fig", "banana"];
+let long = 0;
+
+for (let i = 0; i < words.length; i++) {
+  if (words[i].length > 4) {
+    long = long + 1;
+  }
+}
+
+console.log(long);
+```
+:::
+
+### What does it print? {#double-and-add}
+
+Read the program line by line. What will it print?
+
+```ts
+const numbers = [1, 2, 3];
+
+for (let i = 0; i < numbers.length; i++) {
+  numbers[i] = numbers[i] * 2;
+}
+numbers.push(numbers[0]);
+
+console.log(numbers);
+```
+
+::: Why does it print that?
+The loop doubles every value first. After that, the first value, which is now 2, is added to the end.
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### The coldest night {#coldest-night}
+
+`nights` is an array of numbers with the temperature on each night. Find the coldest night and store its number in `coldest`. The first night is night 1, so the result is a **number** from 1 up. If two nights are equally cold, choose the earlier one.
+
+We've already written a loop that goes through all the nights. Write what happens inside it.
+
+```ts
+const nights = [4, -2, 3];
+let coldest = 1;
+
+for (let i = 0; i < nights.length; i++) {
+  // Is this night colder than the coldest night so far?
+}
+```
+
+```test
+night 2 is the coldest
+  expect coldest is 2
+it can be the first night
+  given nights = [-9,0,5]
+  expect coldest is 1
+it can be the last night
+  given nights = [12,11,10,9]
+  expect coldest is 4
+if two nights are equal, it's the earlier one
+  given nights = [6,1,1]
+  expect coldest is 2
+it works when every night is above zero
+  given nights = [8,20]
+  expect coldest is 1
+```
+
+::: Hint 1
+`coldest` starts at 1, because before you've looked any further, night 1 is the coldest night so far. Whenever you find a colder night, replace it.
+:::
+
+::: Hint 2
+`i` is a position, and positions start at 0. So `nights[i]` belongs to night `i + 1`, and you can find the temperature of the coldest night so far at `nights[coldest - 1]`.
+:::
+
+::: Hint 3
+Compare those two with `if`. When this night is colder, write `coldest = i + 1;`
+:::
+
+::: One way to do it
+```ts solution
+const nights = [4, -2, 3];
+let coldest = 1;
+
+for (let i = 0; i < nights.length; i++) {
+  if (nights[i] < nights[coldest - 1]) {
+    coldest = i + 1;
+  }
+}
+```
+:::
+
+### Double and double again {#doubling}
+
+A plant is growing on a pond. `pond` is the size of the pond in square meters, as a number. The plant covers 1 square meter today, and it doubles in size every day. How many days does it take until it covers the whole pond? Use a loop, where each round is one day, and store the answer, a **number**, in a new variable named `days`.
+
+```ts
+const pond = 20;
+
+```
+
+```test
+20 takes 5 days
+  expect days is 5
+exactly 16 takes 4 days
+  given pond = 16
+  expect days is 4
+17 takes one more day
+  given pond = 17
+  expect days is 5
+a pond of 1 is covered right away
+  given pond = 1
+  expect days is 0
+```
+
+::: Hint 1
+You don't know in advance how many rounds you need. That's what `while` is for, because it keeps going as long as something is true.
+:::
+
+::: Hint 2
+Before the loop, create two variables with `let`: one for the size of the plant, which starts at 1, and `days`, which starts at 0.
+:::
+
+::: Hint 3
+Keep going while the plant is smaller than the pond. In each round, double its size and add 1 to `days`.
+:::
+
+::: One way to do it
+```ts solution
+const pond = 20;
+
+let size = 1;
+let days = 0;
+while (size < pond) {
+  size = size * 2;
+  days = days + 1;
+}
+```
+:::
+
+### How would you store it? {#latest-reading}
+
+A thermometer sends a new temperature every second. The program only ever shows the **latest** one. All of these work. Which one is the best choice?
+
+Decide first, and then open the answers.
+
+::: An array. Add each temperature with `push`, and show the last one.
+This shows the right temperature, but the array grows by 86,400 values a day that nobody uses. Use an array when you need the older values too.
+:::
+
+::: One variable made with `let`. Replace its value each time.
+**This is the best choice.** You only need one value at a time, so one variable is enough. That could change if the program later has to show a graph or the highest temperature of the day.
+:::
+
+::: An array with one value. Replace `readings[0]` each time.
+This works, and the array doesn't grow. But an array with one value is just a variable that's harder to read.
+:::
+
+### Find the mistake {#repair-steps}
+
+`steps` is an array of numbers that says how many steps someone took each day. This program uses a loop to add them all up, and it should store that **number** in `total`. But the answer is too low. Run it, find the mistake, and fix it.
+
+```ts
+const steps = [5000, 7000, 1000];
+let total = 0;
+
+for (let i = 1; i < steps.length; i++) {
+  total = total + steps[i];
+}
+
+console.log(total);
+```
+
+```test
+the total is 13000
+  expect total is 13000
+it works for a single day
+  given steps = [400]
+  expect total is 400
+it works when there are no days
+  given steps = []
+  expect total is 0
+```
+
+::: Hint 1
+How much is missing from the total? Which day is that?
+:::
+
+::: Hint 2
+Write down every value that `i` gets. Which position is never used?
+:::
+
+::: One way to do it
+```ts solution
+const steps = [5000, 7000, 1000];
+let total = 0;
+
+for (let i = 0; i < steps.length; i++) {
+  total = total + steps[i];
+}
+
+console.log(total);
+```
+:::
+
+### What does it print? {#swap-ends}
+
+Read the program line by line. What will it print?
+
+```ts
+const letters = ["a", "b", "c"];
+const kept = letters[0];
+letters[0] = letters[2];
+letters[2] = kept;
+letters.push(letters[1]);
+
+console.log(letters);
+```
+
+::: Why does it print that?
+`kept` remembers "a" before it's replaced, so the first and last letters switch places. Then "b", from position 1, is added to the end.
+:::
+
+### Replacing the last value {#more-replace-last}
+
+What does this print?
+
+```ts
+const marks = [6, 7, 5];
+marks[marks.length - 1] = 9;
+
+console.log(marks);
+console.log(marks.length);
+```
+
+::: Why does it print that?
+The last position is 3 - 1 = 2. Replacing a value doesn't change how many values there are.
+:::
+
+Make it print `[6, 8, 9]` and `3`. You can change anything you like, as long as you still use an array.
+
+```test
+it prints [6, 8, 9], then 3
+  prints "[6, 8, 9]"
+  prints "3"
+```
+
+::: One way to do it
+```ts solution
+const marks = [6, 7, 5];
+marks[marks.length - 1] = 9;
+marks[1] = 8;
+
+console.log(marks);
+console.log(marks.length);
+```
+:::
+
+### Values and positions {#more-where}
+
+What does this print?
+
+```ts
+const pets = ["cat", "dog", "cat"];
+
+for (let i = 0; i < pets.length; i++) {
+  if (pets[i] === "cat") {
+    console.log(i);
+  }
+}
+```
+
+::: Why does it print that?
+It prints `i`, which is the position, not the pet. The cats are at positions 0 and 2.
+:::
+
+Make it print only the position of the dog, which is `1`. You can change anything you like, as long as you still use an array and a loop.
+
+```test
+it prints 1
+  prints "1"
+```
+
+::: One way to do it
+```ts solution
+const pets = ["cat", "dog", "cat"];
+
+for (let i = 0; i < pets.length; i++) {
+  if (pets[i] === "dog") {
+    console.log(i);
+  }
+}
+```
+:::
+
+### An empty array {#more-empty}
+
+What does this print?
+
+```ts
+const messages = [];
+
+for (const message of messages) {
+  console.log(message);
+}
+console.log(messages.length);
+```
+
+::: Why does it print that?
+The array is empty, so the loop has nothing to go through. Only the last line prints something.
+:::
+
+Make it print `Hello` and then `1`. You can change anything you like, as long as you still use an array and a loop.
+
+```test
+it prints Hello, then 1
+  prints "Hello"
+  prints "1"
+```
+
+::: One way to do it
+```ts solution
+const messages = ["Hello"];
+
+for (const message of messages) {
+  console.log(message);
+}
+console.log(messages.length);
+```
+:::
+
+### The highest value {#more-highest}
+
+`numbers` is an array of numbers. Use a loop to find the highest one, and store that **number** in a new variable named `highest`. There's always at least one number, and they could all be below zero.
+
+```ts
+const numbers = [3, 9, 4];
+
+```
+
+```test
+the highest is 9
+  expect highest is 9
+it can be the first number
+  given numbers = [8,1]
+  expect highest is 8
+it works when they're all below zero
+  given numbers = [-7,-3,-5]
+  expect highest is -3
+```
+
+::: Hint 1
+Remember the highest number so far, and compare every number with it.
+:::
+
+::: Hint 2
+Which number can you safely start with? 0 doesn't work if they're all below zero.
+:::
+
+::: One way to do it
+```ts solution
+const numbers = [3, 9, 4];
+
+let highest = numbers[0];
+for (const number of numbers) {
+  if (number > highest) {
+    highest = number;
+  }
+}
+```
+:::
+
+### Back to front {#more-reverse}
+
+`letters` is an array of strings. We've already created `backwards` for you, as an empty array. Use a loop to add the letters to it in the opposite order, so that `backwards` becomes an array of **strings**. Don't change `letters` itself.
+
+```ts
+const letters = ["a", "b", "c"];
+const backwards = [];
+
+```
+
+```test
+a, b, c becomes c, b, a
+  expect backwards is ["c","b","a"]
+it works for four letters
+  given letters = ["w","x","y","z"]
+  expect backwards is ["z","y","x","w"]
+it works for an empty array
+  given letters = []
+  expect backwards is []
+letters itself does not change
+  given letters = ["p","q"]
+  expect letters is ["p","q"]
+  expect backwards is ["q","p"]
+```
+
+::: Hint 1
+A loop can also count down.
+:::
+
+::: Hint 2
+Start at the last position, and stop after position 0.
+:::
+
+::: One way to do it
+```ts solution
+const letters = ["a", "b", "c"];
+const backwards = [];
+
+for (let i = letters.length - 1; i >= 0; i--) {
+  backwards.push(letters[i]);
+}
+```
+:::
+
+## Elsewhere
+
+- [MIT 6.100L, lecture 10: Lists and Mutability (video, in Python)](https://ocw.mit.edu/courses/6-100l-introduction-to-cs-and-programming-using-python-fall-2022/video_galleries/lecture-videos/)
+- [MDN: Array, a reference of everything an array can do](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array)

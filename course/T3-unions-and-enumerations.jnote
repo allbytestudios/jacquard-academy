@@ -1,0 +1,764 @@
+---
+jnote: 1
+id: T3
+title: Unions and enumerations
+goal: Write a type that allows exactly the values you want, and no others.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+The type `string` allows every string there is. Often, that's more than you want. A T-shirt, for example, only comes in a few sizes. This program has a spelling mistake in one of them. Does TypeScript notice?
+
+```ts
+let size: string = "small";
+size = "lagre";
+
+console.log(size);
+```
+
+It doesn't. `"lagre"` is a string like any other, so the type is right and the program runs. Nobody told TypeScript which sizes there are.
+
+### Only these values {#allowed-values}
+
+You can tell TypeScript which values are allowed, by writing them down with a `|` between them. Read that sign as "or". Now the same mistake gets a red line. Fix it, and run the program.
+
+```ts
+let size: "small" | "medium" | "large" = "small";
+size = "lagre";
+
+console.log(size);
+```
+
+```test
+the size is large
+  prints "large"
+other words are still refused
+  allows size = "medium";
+  refuses size = "huge";
+```
+
+::: One way to fix it
+```ts solution
+let size: "small" | "medium" | "large" = "small";
+size = "large";
+
+console.log(size);
+```
+:::
+
+A type is really a set of values: all the values that are allowed. `string` is the set of all strings, and `"small"` is a set with a single value in it. With `|` you join several sets into one. Mathematics calls that a **union**, and so do programmers.
+
+Be careful not to mix up the two signs. Between types you write a single `|`. Between two conditions you write `||`, as before.
+
+### Give it a name
+
+A union can get long, and you often need it in more than one place. So you can give it a name with `type`. The names of types usually start with a capital letter, which makes them easy to tell from variables.
+
+```ts
+type Size = "small" | "medium" | "large";
+const orders: Size[] = ["small", "large", "small"];
+let small = 0;
+
+for (const order of orders) {
+  if (order === "small") {
+    small = small + 1;
+  }
+}
+console.log(small);
+```
+
+`Size` now means the same as the whole union, and `Size[]` is an array of sizes. If the shop adds a size later, there's only one line to change.
+
+### It checks your questions, too {#check-questions}
+
+Once TypeScript knows which values are possible, it also checks your questions. This program asks for a size that doesn't exist. Find the mistake and fix it.
+
+```ts
+type Size = "small" | "medium" | "large";
+const shirt: { color: string; size: Size } = { color: "blue", size: "medium" };
+
+if (shirt.size === "medum") {
+  console.log("fits");
+}
+```
+
+```test
+a medium shirt fits
+  prints "fits"
+```
+
+::: One way to fix it
+```ts solution
+type Size = "small" | "medium" | "large";
+const shirt: { color: string; size: Size } = { color: "blue", size: "medium" };
+
+if (shirt.size === "medium") {
+  console.log("fits");
+}
+```
+:::
+
+With `string` as the type, this mistake would have been hard to find. The condition would just be false every time, without any error.
+
+### Enumerations
+
+A type that lists all of its possible values is also called an **enumeration**, because to enumerate means to list things one by one. The days of the week, the suits in a deck of cards and the states of a traffic light are good examples.
+
+Most languages have enumerations. Java, C++ and C# have a special word for them, `enum`, and TypeScript has that word too. But a union of strings does the same job in TypeScript, and the values are still ordinary strings when the program runs. So that's what most people write, and what we'll use.
+
+### Join whole types
+
+You can also join whole types. Some houses have a number like 12, and others have one like 12a, which has to be a string.
+
+```ts
+const houses: (number | string)[] = [12, "12a", 14];
+
+houses.push("14b");
+console.log(houses.length);
+```
+
+The parentheses show what belongs together: every value in the array is a number or a string. Without them, `number | string[]` would mean one number, or an array of strings.
+
+There's a price for this. TypeScript only lets you do things that work for both types, so you can't calculate with a value like this until you've checked which one it is. That's what the next lesson is about.
+
+### How precise should a type be?
+
+Ask yourself whether you could write down all the values today.
+
+- If you can, and there are only a few, use a union. It shows the reader every possible value, and it catches spelling mistakes.
+- If there are only two values and they mean yes and no, use a `boolean`.
+- If it could be anything, like someone's name, use `string`. A list of allowed names would shut people out.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### The elevator {#elevator}
+
+The elevator starts at floor 0. What does this print?
+
+```ts
+type Direction = "up" | "down";
+const moves: Direction[] = ["up", "up", "down"];
+let floor = 0;
+
+for (const move of moves) {
+  if (move === "up") {
+    floor = floor + 1;
+  } else {
+    floor = floor - 1;
+  }
+}
+console.log(floor);
+```
+
+::: Why does it print that?
+It goes up twice and down once. `move` can only be `"up"` or `"down"`, so if it isn't `"up"`, the `else` knows what it must be.
+:::
+
+Make it print `3`, by changing the moves.
+
+```test
+it prints 3
+  prints "3"
+```
+
+::: One way to do it
+```ts solution
+type Direction = "up" | "down";
+const moves: Direction[] = ["up", "up", "up"];
+let floor = 0;
+
+for (const move of moves) {
+  if (move === "up") {
+    floor = floor + 1;
+  } else {
+    floor = floor - 1;
+  }
+}
+console.log(floor);
+```
+:::
+
+### The traffic light {#traffic-light}
+
+What does this print?
+
+```ts
+type Light = "red" | "yellow" | "green";
+const crossing: { street: string; light: Light } = { street: "Main Street", light: "yellow" };
+
+switch (crossing.light) {
+  case "red":
+    console.log("stop");
+    break;
+  case "yellow":
+    console.log("slow down");
+    break;
+  case "green":
+    console.log("go");
+    break;
+}
+```
+
+::: Why does it print that?
+The light is `"yellow"`, so the second `case` matches. A `switch` works well with a union, because you can write one `case` for each possible value. If you misspell one of them, you get a red line.
+:::
+
+Make it print `go`. You only have to change one word.
+
+```test
+it prints go
+  prints "go"
+```
+
+::: One way to do it
+```ts solution
+type Light = "red" | "yellow" | "green";
+const crossing: { street: string; light: Light } = { street: "Main Street", light: "green" };
+
+switch (crossing.light) {
+  case "red":
+    console.log("stop");
+    break;
+  case "yellow":
+    console.log("slow down");
+    break;
+  case "green":
+    console.log("go");
+    break;
+}
+```
+:::
+
+### A number or a string {#seven-or-seven}
+
+What does this print?
+
+```ts
+const codes: (number | string)[] = [7, "7"];
+
+console.log(codes.length);
+console.log(codes[0] === codes[1]);
+```
+
+::: Why does it print that?
+The type allows both values, but that doesn't make them the same. One is a number and the other is a string, so `===` says `false`.
+:::
+
+Make it print `2` and `true`, by changing one of the values.
+
+```test
+it prints 2, then true
+  prints "2"
+  prints "true"
+```
+
+::: One way to do it
+```ts solution
+const codes: (number | string)[] = [7, 7];
+
+console.log(codes.length);
+console.log(codes[0] === codes[1]);
+```
+:::
+
+## Development
+
+### Three lights {#light-type}
+
+Write a type for `light` that allows exactly three **strings**: `"red"`, `"yellow"` and `"green"`. The last line already gives it its first value.
+
+```ts
+let light;
+
+light = "red";
+```
+
+```test
+`light` can be red, yellow or green, and nothing else
+  allows light = "red";
+  allows light = "yellow";
+  allows light = "green";
+  refuses light = "blue";
+  refuses light = 3;
+the light is red
+  expect light is "red"
+```
+
+::: Hint 1
+The type goes after the name, with a colon between them, as in `let light: string;`.
+:::
+
+::: Hint 2
+Write the three values with their quotes, and a `|` between them.
+:::
+
+::: One way to do it
+```ts solution
+let light: "red" | "yellow" | "green";
+
+light = "red";
+```
+:::
+
+### House numbers {#house-type}
+
+`house` can be a **number**, like 12, or a **string**, like `"12a"`. Write its type.
+
+```ts
+let house;
+
+house = 12;
+house = "12a";
+```
+
+```test
+`house` can be a number or a string, and nothing else
+  allows house = 7;
+  allows house = "7b";
+  refuses house = true;
+the house ends up as 12a
+  expect house is "12a"
+```
+
+::: Hint 1
+This time you join two whole types, so you don't need quotes.
+:::
+
+::: Hint 2
+Write `number`, then `|`, then `string`.
+:::
+
+::: One way to do it
+```ts solution
+let house: number | string;
+
+house = 12;
+house = "12a";
+```
+:::
+
+### A type with a name {#weather-type}
+
+Create a type named `Weather` that allows the **strings** `"sun"`, `"rain"` and `"snow"`. Use it to give the array `days` a type. Then use a loop to count the days with sun, and store that **number** in `sunny`. We've already created it for you.
+
+```ts
+const days = ["sun", "rain", "sun"];
+let sunny = 0;
+
+```
+
+```test
+`Weather` has exactly these three values
+  allows const a: Weather = "sun"; const b: Weather = "rain"; const c: Weather = "snow";
+  refuses const a: Weather = "fog";
+`days` can only have those values
+  allows days.push("snow");
+  refuses days.push("fog");
+two of the days are sunny
+  expect sunny is 2
+it works for other days
+  given days = ["snow","sun","rain","snow"]
+  expect sunny is 1
+```
+
+::: Hint 1
+The first line starts with `type Weather =`, followed by the three values.
+:::
+
+::: Hint 2
+An array of them has the type `Weather[]`.
+:::
+
+::: Hint 3
+In the loop, compare each day with `"sun"`.
+:::
+
+::: One way to do it
+```ts solution
+type Weather = "sun" | "rain" | "snow";
+const days: Weather[] = ["sun", "rain", "sun"];
+let sunny = 0;
+
+for (const day of days) {
+  if (day === "sun") {
+    sunny = sunny + 1;
+  }
+}
+```
+:::
+
+### Follow the red line {#pizza-sizes}
+
+This program uses a loop to add up the prices of the pizzas, and the result should be a **number** in `total`. But it doesn't compile. Find the mistake and fix it, without changing the type.
+
+```ts
+type Size = "small" | "medium" | "large";
+const orders: Size[] = ["small", "lagre", "medium"];
+let total = 0;
+
+for (const order of orders) {
+  if (order === "small") {
+    total = total + 8;
+  } else if (order === "medium") {
+    total = total + 10;
+  } else {
+    total = total + 13;
+  }
+}
+console.log(total);
+```
+
+```test
+there are still only three sizes
+  allows orders.push("large");
+  refuses orders.push("lagre");
+  refuses orders.push("huge");
+a small, a large and a medium pizza cost 31
+  expect total is 31
+it works for other orders
+  given orders = ["medium","medium"]
+  expect total is 20
+```
+
+::: Hint 1
+Point at the red line to read what's wrong.
+:::
+
+::: Hint 2
+Compare the spelling with the first line.
+:::
+
+::: One way to do it
+```ts solution
+type Size = "small" | "medium" | "large";
+const orders: Size[] = ["small", "large", "medium"];
+let total = 0;
+
+for (const order of orders) {
+  if (order === "small") {
+    total = total + 8;
+  } else if (order === "medium") {
+    total = total + 10;
+  } else {
+    total = total + 13;
+  }
+}
+console.log(total);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### On the train {#seat-type}
+
+Create a type named `Seat` that allows the **strings** `"window"`, `"middle"` and `"aisle"`. Then give the array `seats` a type, so that it can only have those values.
+
+```ts
+const seats = [];
+
+seats.push("window");
+```
+
+```test
+`Seat` has exactly these three values
+  allows const a: Seat = "window"; const b: Seat = "middle"; const c: Seat = "aisle";
+  refuses const a: Seat = "door";
+`seats` can only have those values
+  allows seats.push("aisle");
+  refuses seats.push("door");
+the array has one seat
+  expect seats is ["window"]
+```
+
+::: Hint 1
+Give the union a name with `type`.
+:::
+
+::: Hint 2
+The type of an array is the type of its values, followed by `[]`.
+:::
+
+::: One way to do it
+```ts solution
+type Seat = "window" | "middle" | "aisle";
+const seats: Seat[] = [];
+
+seats.push("window");
+```
+:::
+
+### Which type fits best? {#type-of-order}
+
+A web shop keeps track of every order. An order is new, paid, or sent. All of these types can work, but which one fits best?
+
+Decide first, and then open the answers.
+
+::: `string`
+This works, but it also allows `"payed"`. A reader can't see which values are possible either.
+:::
+
+::: `"new" | "paid" | "sent"`
+**This is the best choice.** There are only three values and we know them all. Now the reader sees them too, and a spelling mistake gets a red line.
+:::
+
+::: `boolean`
+A boolean only has two values, but an order can be in three states.
+:::
+
+::: `number`, with 1 for new, 2 for paid and 3 for sent
+This works, but everyone has to remember what the numbers mean, and nothing stops you from writing 4.
+:::
+
+### Heads or tails {#score-coins}
+
+`tosses` is an array of strings, and each one is `"heads"` or `"tails"`. Use a loop to work out `score`, a **number** that starts at 0. Heads adds 2 to it, and tails subtracts 1.
+
+```ts
+type Side = "heads" | "tails";
+const tosses: Side[] = ["heads", "tails", "heads"];
+
+```
+
+```test
+heads, tails, heads gives 3
+  expect score is 3
+only tails gives a score below 0
+  given tosses = ["tails","tails"]
+  expect score is -2
+without any tosses, the score is 0
+  given tosses = []
+  expect score is 0
+```
+
+::: Hint 1
+Create `score` before the loop, with `let`.
+:::
+
+::: Hint 2
+There are only two sides, so you need one `if` and an `else`.
+:::
+
+::: One way to do it
+```ts solution
+type Side = "heads" | "tails";
+const tosses: Side[] = ["heads", "tails", "heads"];
+
+let score = 0;
+for (const toss of tosses) {
+  if (toss === "heads") {
+    score = score + 2;
+  } else {
+    score = score - 1;
+  }
+}
+```
+:::
+
+### The coldest day {#coldest-day}
+
+`temperatures` is an array of numbers. Use a loop to find the lowest one, and store it in `coldest`, a **number**. There's always at least one temperature.
+
+```ts
+const temperatures = [4, -2, 7];
+
+```
+
+```test
+-2 is the lowest
+  expect coldest is -2
+it works when they're all above 0
+  given temperatures = [12,9,15]
+  expect coldest is 9
+it works when there's only one
+  given temperatures = [30]
+  expect coldest is 30
+```
+
+::: Hint 1
+If you start at 0, you never find 9 as the lowest of 12, 9 and 15. Which value can you start with?
+:::
+
+::: Hint 2
+Start with the first temperature: `let coldest = temperatures[0];`
+:::
+
+::: One way to do it
+```ts solution
+const temperatures = [4, -2, 7];
+
+let coldest = temperatures[0];
+for (const temperature of temperatures) {
+  if (temperature < coldest) {
+    coldest = temperature;
+  }
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### A deck of cards {#suit-type}
+
+Create a type named `Suit` that allows the **strings** `"hearts"`, `"diamonds"`, `"clubs"` and `"spades"`. Then give the array `drawn` a type, so that it can only have those values.
+
+```ts
+const drawn = [];
+
+drawn.push("clubs");
+```
+
+```test
+`Suit` has exactly these four values
+  allows const a: Suit = "hearts"; const b: Suit = "diamonds"; const c: Suit = "clubs"; const d: Suit = "spades";
+  refuses const a: Suit = "stars";
+`drawn` can only have those values
+  allows drawn.push("spades");
+  refuses drawn.push("stars");
+the array has one suit
+  expect drawn is ["clubs"]
+```
+
+::: Hint 1
+Give the union a name with `type`.
+:::
+
+::: Hint 2
+The type of an array is the type of its values, followed by `[]`.
+:::
+
+::: One way to do it
+```ts solution
+type Suit = "hearts" | "diamonds" | "clubs" | "spades";
+const drawn: Suit[] = [];
+
+drawn.push("clubs");
+```
+:::
+
+### Which type fits best? {#type-of-city}
+
+On a form, people type the name of the city where they were born. All of these types can work, but which one fits best?
+
+Decide first, and then open the answers.
+
+::: `"Rome" | "Paris" | "London"`
+This would shut out everyone who was born somewhere else. You can't write down all the cities, so a union doesn't fit here.
+:::
+
+::: `string`
+**This is the best choice.** It could be any city, also one you've never heard of. More precise isn't always better.
+:::
+
+::: `string | number`
+It would work, but the name of a city is never a number. Now you'd have to check for one everywhere.
+:::
+
+::: `string[]`
+That's an array of cities, but you're born in only one.
+:::
+
+### In and out {#bank-moves}
+
+`payments` is an array of objects. Each has a `kind`, which is `"in"` or `"out"`, and an `amount`, which is a number. Use a loop to work out `balance`, a **number** that starts at 0. Money that comes in is added, and money that goes out is subtracted.
+
+```ts
+type Kind = "in" | "out";
+const payments: { kind: Kind; amount: number }[] = [
+  { kind: "in", amount: 50 },
+  { kind: "out", amount: 20 },
+];
+
+```
+
+```test
+50 in and 20 out leaves 30
+  expect balance is 30
+the balance can go below 0
+  given payments = [{"kind":"out","amount":15}]
+  expect balance is -15
+without any payments, the balance is 0
+  given payments = []
+  expect balance is 0
+```
+
+::: Hint 1
+Create `balance` before the loop, with `let`.
+:::
+
+::: Hint 2
+In the loop, look at `payment.kind` to see whether to add or subtract `payment.amount`.
+:::
+
+::: One way to do it
+```ts solution
+type Kind = "in" | "out";
+const payments: { kind: Kind; amount: number }[] = [
+  { kind: "in", amount: 50 },
+  { kind: "out", amount: 20 },
+];
+
+let balance = 0;
+for (const payment of payments) {
+  if (payment.kind === "in") {
+    balance = balance + payment.amount;
+  } else {
+    balance = balance - payment.amount;
+  }
+}
+```
+:::
+
+### The highest point {#highest-point}
+
+`heights` is an array of numbers. Some are below 0, because they're below the level of the sea. Use a loop to find the highest one, and store it in `highest`, a **number**. There's always at least one height.
+
+```ts
+const heights = [-30, -5, -12];
+
+```
+
+```test
+-5 is the highest
+  expect highest is -5
+it works above the sea
+  given heights = [120,340,80]
+  expect highest is 340
+it works when there's only one
+  given heights = [-8]
+  expect highest is -8
+```
+
+::: Hint 1
+If you start at 0, no height below the sea is ever higher. Which value can you start with?
+:::
+
+::: Hint 2
+Start with the first height: `let highest = heights[0];`
+:::
+
+::: One way to do it
+```ts solution
+const heights = [-30, -5, -12];
+
+let highest = heights[0];
+for (const height of heights) {
+  if (height > highest) {
+    highest = height;
+  }
+}
+```
+:::
+
+## Elsewhere
+
+- [Union types in the TypeScript handbook](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types)

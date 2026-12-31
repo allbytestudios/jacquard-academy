@@ -1,0 +1,914 @@
+---
+jnote: 1
+id: F5
+title: Writing test cases
+goal: Choose a few test cases that find the mistakes in a function.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+You've written a function. How do you know that it works? You could read it again, but you'd read what you **meant** to write. It's better to try it out.
+
+A **test case** confirms that the code does what the spec says. It has two parts: an input, and the result that you expect for it. This program has two test cases for `ticketPrice`.
+
+```ts
+/** Gives back the price of a ticket: 5 for anyone younger than 12, and 9 for everyone else. */
+function ticketPrice(age: number): number {
+  if (age < 12) {
+    return 5;
+  }
+  return 9;
+}
+
+console.log(ticketPrice(8) === 5);
+console.log(ticketPrice(30) === 9);
+```
+
+`ticketPrice(8) === 5` asks whether an 8-year-old pays 5. If it prints `true`, the test case **passes**. If it prints `false`, it **fails**.
+
+The expected result has to come from the spec. If you run the function first and copy what it gives back, the test case only says that the function does what it does.
+
+Two passing test cases don't mean that the function is right. The next one has a mistake. Read the spec, and see which test case notices it.
+
+```ts
+/** Gives back the price of a ticket: 5 for anyone younger than 12, and 9 for everyone else. */
+function ticketPrice(age: number): number {
+  if (age <= 12) {
+    return 5;
+  }
+  return 9;
+}
+
+console.log(ticketPrice(8) === 5);
+console.log(ticketPrice(30) === 9);
+console.log(ticketPrice(12) === 9);
+```
+
+Only the last one does. The spec says **younger** than 12, but the code has `<=`, so someone who is exactly 12 pays too little. For everyone else, the function is right.
+
+So which test cases do you need? You can't try everything. There are far too many numbers, and even more strings. Trying a few inputs that come to mind isn't enough either, as you just saw. Here's a better way:
+
+- **Divide the inputs into groups** that the function should treat in the same way. For the ticket, that's everyone younger than 12, and everyone else. Take one input from each group.
+- **Test the borders between the groups.** That's where most mistakes are, because it's easy to mix up `<` and `<=`, or to be off by one. For the ticket, that's 11 and 12.
+- **Test what's special.** For an array, that's an empty one, one with a single value, and the first and the last position. For a number, think of 0 and of numbers below 0.
+
+This is what that looks like for `best`. Each test case has a name, so you can see which one fails, and `allPass` is true only when they all pass.
+
+```ts
+/** Gives back the highest score, or null if there are no scores. */
+function best(scores: number[]): number | null {
+  if (scores.length === 0) {
+    return null;
+  }
+  let highest = scores[0];
+  for (const score of scores) {
+    if (score > highest) {
+      highest = score;
+    }
+  }
+  return highest;
+}
+
+const inTheMiddle = best([3, 9, 5]) === 9;
+const last = best([3, 5, 9]) === 9;
+const belowZero = best([-4, -2, -7]) === -2;
+const single = best([6]) === 6;
+const empty = best([]) === null;
+
+const allPass = inTheMiddle && last && belowZero && single && empty;
+console.log(allPass);
+```
+
+Each one looks for a different mistake. `belowZero`, for example, finds a function that starts with `let highest = 0`. A sixth test case like `best([2, 8, 4]) === 8` wouldn't add anything, because it's in the same group as the first.
+
+You want a set of test cases that's small, but in which every group is there.
+
+**When do you write them?** Many professionals write the test cases first, before the function. This is called **test-first programming**. You need the spec for the test cases anyway, and you find out early if the spec isn't clear. When all of them pass, you know that you're done.
+
+Keep the test cases afterwards, and run them again after every change. If you break something that used to work, you'll know right away.
+
+Test cases can show that there's a mistake, but they can't prove that there are none. So it matters which ones you choose.
+
+**How do we check your test cases?** We test your tests. First they have to pass with the right function. Then we run them with other versions of it, which each have one mistake, and your test cases have to notice every one of them.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Which one fails? {#which-one-fails}
+
+This function has a mistake. What do the test cases print?
+
+```ts
+/** Says whether someone may vote. You can from 18 up. */
+function mayVote(age: number): boolean {
+  return age > 18;
+}
+
+console.log(mayVote(10) === false);
+console.log(mayVote(18) === true);
+console.log(mayVote(40) === true);
+```
+
+::: Why does it print that?
+`mayVote(18)` gives back `false`, but the spec says that you may vote at 18. Only the border shows the mistake.
+:::
+
+Fix the function, so that all three test cases print `true`.
+
+```test
+it prints true, then true, then true
+  prints "true"
+  prints "true"
+  prints "true"
+```
+
+::: One way to do it
+```ts solution
+/** Says whether someone may vote. You can from 18 up. */
+function mayVote(age: number): boolean {
+  return age >= 18;
+}
+
+console.log(mayVote(10) === false);
+console.log(mayVote(18) === true);
+console.log(mayVote(40) === true);
+```
+:::
+
+### Below zero {#starts-at-zero}
+
+This function has a mistake too. What do the test cases print?
+
+```ts
+/** Gives back the highest temperature. Requires: there's at least one. */
+function warmest(temperatures: number[]): number {
+  let highest = 0;
+  for (const temperature of temperatures) {
+    if (temperature > highest) {
+      highest = temperature;
+    }
+  }
+  return highest;
+}
+
+console.log(warmest([12, 19, 15]) === 19);
+console.log(warmest([-8, -3]) === -3);
+```
+
+::: Why does it print that?
+The function starts at 0, and no temperature below zero is higher than that. So in winter, it gives back 0, which isn't even in the array.
+:::
+
+Fix the function, so that both test cases print `true`.
+
+```test
+it prints true, then true
+  prints "true"
+  prints "true"
+```
+
+::: One way to do it
+```ts solution
+/** Gives back the highest temperature. Requires: there's at least one. */
+function warmest(temperatures: number[]): number {
+  let highest = temperatures[0];
+  for (const temperature of temperatures) {
+    if (temperature > highest) {
+      highest = temperature;
+    }
+  }
+  return highest;
+}
+
+console.log(warmest([12, 19, 15]) === 19);
+console.log(warmest([-8, -3]) === -3);
+```
+:::
+
+### Who's wrong? {#wrong-test}
+
+Sometimes the test case itself is wrong. What does this print?
+
+```ts
+/** Gives back the number of letters in all the words together. */
+function letters(words: string[]): number {
+  let total = 0;
+  for (const word of words) {
+    total = total + word.length;
+  }
+  return total;
+}
+
+console.log(letters([]) === 0);
+console.log(letters(["sun", "sky"]) === 5);
+```
+
+::: Why does it print that?
+The function is right, because sun and sky have 6 letters together. When a test case fails, look at both sides. Work out the answer from the spec before you change any code.
+:::
+
+Fix the test case, so that the program prints `true` twice.
+
+```test
+it prints true, then true
+  prints "true"
+  prints "true"
+```
+
+::: One way to do it
+```ts solution
+/** Gives back the number of letters in all the words together. */
+function letters(words: string[]): number {
+  let total = 0;
+  for (const word of words) {
+    total = total + word.length;
+  }
+  return total;
+}
+
+console.log(letters([]) === 0);
+console.log(letters(["sun", "sky"]) === 6);
+```
+:::
+
+## Development
+
+### The missing test case {#missing-border}
+
+There are already two test cases for `isFree`, `below` and `above`, but they miss a common mistake. Add the test case that's missing. Then create `allPass`, a **boolean** that's true only when all three of them pass.
+
+```ts
+/** Says whether sending an order is free. It is from 50 up. */
+function isFree(total: number): boolean {
+  return total >= 50;
+}
+
+const below = isFree(20) === false;
+const above = isFree(80) === true;
+```
+
+```test
+your test cases pass with the right function
+  expect allPass is true
+they notice when an order of exactly 50 isn't free
+  swap isFree
+    function isFree(total) { return total > 50; }
+  expect allPass is false
+they notice when only an order of exactly 50 is free
+  swap isFree
+    function isFree(total) { return total === 50; }
+  expect allPass is false
+they notice when everything is free
+  swap isFree
+    function isFree(total) { return true; }
+  expect allPass is false
+```
+
+::: Hint 1
+Where's the border between paying and not paying?
+:::
+
+::: Hint 2
+The spec says that it's free from 50 up. So what should `isFree(50)` give back?
+:::
+
+::: Hint 3
+Join the three test cases with `&&`: `const allPass = below && border && above;`
+:::
+
+::: One way to do it
+```ts solution
+/** Says whether sending an order is free. It is from 50 up. */
+function isFree(total: number): boolean {
+  return total >= 50;
+}
+
+const below = isFree(20) === false;
+const above = isFree(80) === true;
+const border = isFree(50) === true;
+const allPass = below && border && above;
+```
+:::
+
+### Test a small function {#test-larger}
+
+Write test cases for `larger`. Think about which groups of inputs there are: which of the two numbers can be the larger one? Then create `allPass`, a **boolean** that's true only when all your test cases pass.
+
+```ts
+/** Gives back the larger of two numbers. If they're the same, it gives back that number. */
+function larger(a: number, b: number): number {
+  if (a > b) {
+    return a;
+  }
+  return b;
+}
+
+```
+
+```test
+your test cases pass with the right function
+  expect allPass is true
+they notice when it always gives back the first number
+  swap larger
+    function larger(a, b) { return a; }
+  expect allPass is false
+they notice when it always gives back the second number
+  swap larger
+    function larger(a, b) { return b; }
+  expect allPass is false
+they notice when two equal numbers go wrong
+  swap larger
+    function larger(a, b) { if (a > b) { return a; } if (b > a) { return b; } return 0; }
+  expect allPass is false
+```
+
+::: Hint 1
+There are three groups: the first number is larger, the second is larger, or they're the same.
+:::
+
+::: Hint 2
+A test case looks like this: `const first = larger(9, 4) === 9;`
+:::
+
+::: Hint 3
+For equal numbers, don't use 0. A function that gives back 0 by mistake would pass.
+:::
+
+::: One way to do it
+```ts solution
+/** Gives back the larger of two numbers. If they're the same, it gives back that number. */
+function larger(a: number, b: number): number {
+  if (a > b) {
+    return a;
+  }
+  return b;
+}
+
+const first = larger(9, 4) === 9;
+const second = larger(4, 9) === 9;
+const same = larger(5, 5) === 5;
+const allPass = first && second && same;
+```
+:::
+
+### Test a function with a loop {#test-count-letter}
+
+Write test cases for `countLetter`. A string is a bit like an array, so think of an empty one, of the first and the last letter, and of a word that doesn't have the letter at all. Then create `allPass`, a **boolean** that's true only when all your test cases pass. You don't have to write a loop yourself.
+
+```ts
+/** Counts how often the letter is in the word. */
+function countLetter(word: string, letter: string): number {
+  let count = 0;
+  for (const next of word) {
+    if (next === letter) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+```
+
+```test
+your test cases pass with the right function
+  expect allPass is true
+they notice when it stops at the first one it finds
+  swap countLetter
+    function countLetter(word, letter) { return word.includes(letter) ? 1 : 0; }
+  expect allPass is false
+they notice when it skips the first letter
+  swap countLetter
+    function countLetter(word, letter) { let count = 0; for (let i = 1; i < word.length; i++) if (word[i] === letter) count++; return count; }
+  expect allPass is false
+they notice when it skips the last letter
+  swap countLetter
+    function countLetter(word, letter) { let count = 0; for (let i = 0; i < word.length - 1; i++) if (word[i] === letter) count++; return count; }
+  expect allPass is false
+they notice when it counts all the letters
+  swap countLetter
+    function countLetter(word, letter) { return word.length; }
+  expect allPass is false
+they notice when a word without the letter goes wrong
+  swap countLetter
+    function countLetter(word, letter) { let count = 0; for (const next of word) if (next === letter) count++; return word !== "" && count === 0 ? 1 : count; }
+  expect allPass is false
+they notice when an empty string goes wrong
+  swap countLetter
+    function countLetter(word, letter) { if (word === "") return 1; let count = 0; for (const next of word) if (next === letter) count++; return count; }
+  expect allPass is false
+```
+
+::: Hint 1
+`countLetter("anna", "a")` should be 2. That one covers both the first and the last letter.
+:::
+
+::: Hint 2
+What should `countLetter("", "a")` give back?
+:::
+
+::: Hint 3
+Join all your test cases with `&&` in `allPass`.
+:::
+
+::: One way to do it
+```ts solution
+/** Counts how often the letter is in the word. */
+function countLetter(word: string, letter: string): number {
+  let count = 0;
+  for (const next of word) {
+    if (next === letter) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+const bothEnds = countLetter("anna", "a") === 2;
+const none = countLetter("sun", "a") === 0;
+const empty = countLetter("", "a") === 0;
+const allPass = bothEnds && none && empty;
+```
+:::
+
+### Test first {#test-first}
+
+Now do it like a professional. Read the spec of `toPay`, and write the test cases first, in `allPass`, a **boolean** that's true only when they all pass. Then write the inside of the function, until your own test cases pass. The program also stores what your function gives back in `result`, a **number**, and we'll check that too.
+
+```ts
+const amount = 200;
+
+/** Gives back what someone pays: 10 less if the price is 100 or more, and the full price otherwise. */
+function toPay(price: number): number {
+  
+}
+
+const result = toPay(amount);
+
+```
+
+```test
+a price of 200 becomes 190, and your test cases pass
+  expect result is 190
+  expect allPass is true
+a price of 99 stays the same
+  given amount = 99
+  expect result is 99
+a price of 100 becomes 90
+  given amount = 100
+  expect result is 90
+your test cases notice when 100 isn't cheaper
+  swap toPay
+    function toPay(price) { return price > 100 ? price - 10 : price; }
+  expect allPass is false
+they notice when everything is cheaper
+  swap toPay
+    function toPay(price) { return price - 10; }
+  expect allPass is false
+they notice when nothing is cheaper
+  swap toPay
+    function toPay(price) { return price; }
+  expect allPass is false
+they notice when it takes off 10 percent and not 10
+  swap toPay
+    function toPay(price) { return price >= 100 ? price * 0.9 : price; }
+  expect allPass is false
+```
+
+::: Hint 1
+There are two groups: prices of 100 or more, and prices below that. Take one from each, and the border.
+:::
+
+::: Hint 2
+For a price of 100, taking off 10 and taking off 10 percent give the same answer. So also test a larger price, like 200.
+:::
+
+::: Hint 3
+Inside the function, use `if (price >= 100)`.
+:::
+
+::: One way to do it
+```ts solution
+const amount = 200;
+
+/** Gives back what someone pays: 10 less if the price is 100 or more, and the full price otherwise. */
+function toPay(price: number): number {
+  if (price >= 100) {
+    return price - 10;
+  }
+  return price;
+}
+
+const result = toPay(amount);
+
+const small = toPay(30) === 30;
+const border = toPay(100) === 90;
+const large = toPay(200) === 190;
+const allPass = small && border && large;
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### On the bus {#test-rides-free}
+
+Write test cases for `ridesFree`. Then create `allPass`, a **boolean** that's true only when all your test cases pass.
+
+```ts
+/** Says whether someone travels for free: younger than 6, or 70 and older. */
+function ridesFree(age: number): boolean {
+  return age < 6 || age >= 70;
+}
+
+```
+
+```test
+your test cases pass with the right function
+  expect allPass is true
+they notice when someone who is 6 rides for free
+  swap ridesFree
+    function ridesFree(age) { return age <= 6 || age >= 70; }
+  expect allPass is false
+they notice when someone who is 70 has to pay
+  swap ridesFree
+    function ridesFree(age) { return age < 6 || age > 70; }
+  expect allPass is false
+they notice when young children have to pay
+  swap ridesFree
+    function ridesFree(age) { return age >= 70; }
+  expect allPass is false
+they notice when everyone who is 7 or older rides for free
+  swap ridesFree
+    function ridesFree(age) { return age !== 6; }
+  expect allPass is false
+```
+
+::: Hint 1
+There are three groups: young children, older people, and everyone between them.
+:::
+
+::: Hint 2
+There are two borders, at 6 and at 70. Read the spec again to see on which side they belong.
+:::
+
+::: One way to do it
+```ts solution
+/** Says whether someone travels for free: younger than 6, or 70 and older. */
+function ridesFree(age: number): boolean {
+  return age < 6 || age >= 70;
+}
+
+const child = ridesFree(3) === true;
+const six = ridesFree(6) === false;
+const adult = ridesFree(40) === false;
+const seventy = ridesFree(70) === true;
+const allPass = child && six && adult && seventy;
+```
+:::
+
+### Which one adds the most? {#next-test-average}
+
+`average` gives back the average of an array of numbers, or `null` if the array is empty. There's one test case so far: `average([2, 4]) === 3`. Which one should you add next?
+
+Decide first, and then open the answers.
+
+::: `average([4, 6]) === 5`
+This is in the same group as the one you have: an array with a few numbers. If one passes, the other almost certainly does too.
+:::
+
+::: `average([]) === null`
+**This is the best choice.** An empty array is a group of its own. A function that forgets it divides by 0 and gives back `NaN`.
+:::
+
+::: `average([1, 2, 3, 4, 5, 6, 7, 8, 9]) === 5`
+It's longer, but it's still an array with a few numbers. The size alone doesn't make it a new group.
+:::
+
+### Let the test cases help {#repair-from-tests}
+
+The test cases for `smallest` are right, but the function has a mistake, so `allPass` is `false`. Fix the function. It uses a loop to find the lowest number in an array, and gives back that **number**, or `null` for an empty array. At the end, the program also stores what your function gives back for other numbers in `other`.
+
+```ts
+/** Gives back the lowest number, or null if there are no numbers. */
+function smallest(numbers: number[]): number | null {
+  if (numbers.length === 0) {
+    return null;
+  }
+  let lowest = 0;
+  for (const value of numbers) {
+    if (value < lowest) {
+      lowest = value;
+    }
+  }
+  return lowest;
+}
+
+const belowZero = smallest([3, -5, 2]) === -5;
+const aboveZero = smallest([8, 4, 6]) === 4;
+const empty = smallest([]) === null;
+console.log(belowZero, aboveZero, empty);
+
+const allPass = belowZero && aboveZero && empty;
+const other = smallest([70, 50, 60]);
+```
+
+```test
+the test cases pass, and `other` is 50
+  expect allPass is true
+  expect other is 50
+```
+
+::: Hint 1
+Which test case fails? What's different about its numbers?
+:::
+
+::: Hint 2
+With which value should `lowest` start, so that it's always one of the numbers?
+:::
+
+::: One way to do it
+```ts solution
+/** Gives back the lowest number, or null if there are no numbers. */
+function smallest(numbers: number[]): number | null {
+  if (numbers.length === 0) {
+    return null;
+  }
+  let lowest = numbers[0];
+  for (const value of numbers) {
+    if (value < lowest) {
+      lowest = value;
+    }
+  }
+  return lowest;
+}
+
+const belowZero = smallest([3, -5, 2]) === -5;
+const aboveZero = smallest([8, 4, 6]) === 4;
+const empty = smallest([]) === null;
+console.log(belowZero, aboveZero, empty);
+
+const allPass = belowZero && aboveZero && empty;
+const other = smallest([70, 50, 60]);
+```
+:::
+
+### A function with a result that can be missing {#sum-or-null}
+
+Write the inside of `firstNegative`. It gives back the first number in the array that's below 0, which is a **number**, or `null` if there isn't one. You need a loop for this. The last line stores what your function gives back in `result`.
+
+```ts
+const values: number[] = [4, -2, 7, -9];
+
+function firstNegative(list: number[]): number | null {
+  
+}
+
+const result = firstNegative(values);
+```
+
+```test
+-2 is the first one below 0
+  expect result is -2
+it gives back null when there are none
+  given values = [0,5]
+  expect result is null
+it gives back null for an empty array
+  given values = []
+  expect result is null
+```
+
+::: Hint 1
+As soon as you find one, you can return it from inside the loop.
+:::
+
+::: Hint 2
+If the loop ends without finding one, return `null` after it.
+:::
+
+::: One way to do it
+```ts solution
+const values: number[] = [4, -2, 7, -9];
+
+function firstNegative(list: number[]): number | null {
+  for (const value of list) {
+    if (value < 0) {
+      return value;
+    }
+  }
+  return null;
+}
+
+const result = firstNegative(values);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Low, fine or high {#test-check-value}
+
+Write test cases for `check`. Then create `allPass`, a **boolean** that's true only when all your test cases pass.
+
+```ts
+/** Gives back "low" below 10, "high" above 20, and "fine" for everything between them, 10 and 20 included. */
+function check(value: number): "low" | "fine" | "high" {
+  if (value < 10) {
+    return "low";
+  }
+  if (value > 20) {
+    return "high";
+  }
+  return "fine";
+}
+
+```
+
+```test
+your test cases pass with the right function
+  expect allPass is true
+they notice when 10 is low
+  swap check
+    function check(value) { return value <= 10 ? "low" : value > 20 ? "high" : "fine"; }
+  expect allPass is false
+they notice when 20 is high
+  swap check
+    function check(value) { return value < 10 ? "low" : value >= 20 ? "high" : "fine"; }
+  expect allPass is false
+they notice when nothing is low
+  swap check
+    function check(value) { return value > 20 ? "high" : "fine"; }
+  expect allPass is false
+they notice when nothing is high
+  swap check
+    function check(value) { return value < 10 ? "low" : "fine"; }
+  expect allPass is false
+```
+
+::: Hint 1
+There are three groups, one for each answer.
+:::
+
+::: Hint 2
+There are two borders, at 10 and at 20. Read the spec again to see on which side they belong.
+:::
+
+::: One way to do it
+```ts solution
+/** Gives back "low" below 10, "high" above 20, and "fine" for everything between them, 10 and 20 included. */
+function check(value: number): "low" | "fine" | "high" {
+  if (value < 10) {
+    return "low";
+  }
+  if (value > 20) {
+    return "high";
+  }
+  return "fine";
+}
+
+const low = check(4) === "low";
+const ten = check(10) === "fine";
+const twenty = check(20) === "fine";
+const high = check(35) === "high";
+const allPass = low && ten && twenty && high;
+```
+:::
+
+### Which one adds the most? {#next-test-discount}
+
+`isLate` says whether a book is late. It is after more than 14 days. There are two test cases so far: `isLate(3) === false` and `isLate(30) === true`. Which one should you add next?
+
+Decide first, and then open the answers.
+
+::: `isLate(14) === false`
+**This is the best choice.** It's the border. A function with `>=` in place of `>` passes the other two, but not this one.
+:::
+
+::: `isLate(5) === false`
+This is in the same group as 3 days, so it finds the same mistakes.
+:::
+
+::: `isLate(1000) === true`
+It's a very large number, but the function should treat it just like 30.
+:::
+
+### Let the test cases help {#repair-from-tests-2}
+
+The test cases for `isAll` are right, but the function has a mistake, so `allPass` is `false`. Fix the function. It uses a loop to find out whether every letter in a word is the same as `letter`, and gives back a **boolean**. For an empty word, that's `true`, because no letter is different. At the end, the program also stores what your function gives back for another word in `other`.
+
+```ts
+/** Says whether every letter in the word is the given letter. For an empty word, that's true. */
+function isAll(word: string, letter: string): boolean {
+  for (const next of word) {
+    if (next === letter) {
+      return true;
+    }
+  }
+  return true;
+}
+
+const all = isAll("aaa", "a") === true;
+const oneDifferent = isAll("aab", "a") === false;
+const empty = isAll("", "a") === true;
+console.log(all, oneDifferent, empty);
+
+const allPass = all && oneDifferent && empty;
+const other = isAll("zzzy", "z");
+```
+
+```test
+the test cases pass, and `other` is false
+  expect allPass is true
+  expect other is false
+```
+
+::: Hint 1
+Which test case fails? How many letters does the loop look at?
+:::
+
+::: Hint 2
+You can only be sure that all the letters are the same after the loop. Inside the loop, look for one that's different.
+:::
+
+::: One way to do it
+```ts solution
+/** Says whether every letter in the word is the given letter. For an empty word, that's true. */
+function isAll(word: string, letter: string): boolean {
+  for (const next of word) {
+    if (next !== letter) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const all = isAll("aaa", "a") === true;
+const oneDifferent = isAll("aab", "a") === false;
+const empty = isAll("", "a") === true;
+console.log(all, oneDifferent, empty);
+
+const allPass = all && oneDifferent && empty;
+const other = isAll("zzzy", "z");
+```
+:::
+
+### A function with a result that can be missing {#find-short}
+
+Write the inside of `lastShort`. It gives back the last word in the array with fewer than 4 letters, which is a **string**, or `null` if there isn't one. You need a loop for this. The last line stores what your function gives back in `result`.
+
+```ts
+const words: string[] = ["sun", "sky", "cloud"];
+
+function lastShort(list: string[]): string | null {
+  
+}
+
+const result = lastShort(words);
+```
+
+```test
+sky is the last short one
+  expect result is "sky"
+it gives back null when there are none
+  given words = ["window"]
+  expect result is null
+it gives back null for an empty array
+  given words = []
+  expect result is null
+```
+
+::: Hint 1
+You have to look at all the words, because a later one can be short too. So don't return inside the loop.
+:::
+
+::: Hint 2
+Start with `let found: string | null = null;` and give it a new value for every short word.
+:::
+
+::: One way to do it
+```ts solution
+const words: string[] = ["sun", "sky", "cloud"];
+
+function lastShort(list: string[]): string | null {
+  let found: string | null = null;
+  for (const word of list) {
+    if (word.length < 4) {
+      found = word;
+    }
+  }
+  return found;
+}
+
+const result = lastShort(words);
+```
+:::
+
+## Elsewhere
+
+- [Based on: MIT 6.102, Reading 2: Testing (CC BY-SA 4.0)](https://web.mit.edu/6.102/www/sp25/classes/02-testing/)

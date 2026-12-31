@@ -4,7 +4,7 @@ The lessons of Jacquard Academy, as notebook files (`.jnote`): readable text wit
 The program that shows them is part of [Jacquard Engine](https://github.com/allbytestudios/jacquard-engine), which has no lessons of its own.
 
 - `O1-maps.jnote`: the lesson's id and title. The id and the names in `{# }` never change, because learners' progress is saved under them.
-- `released: no` at the top of a file: the lesson hasn't been reviewed yet. The site shows it anyway.
+- `released: no` at the top of a file: the lesson hasn't been reviewed yet. If there's an older version of it, the chapter keeps linking to that one, and this one only shows under `/notebooks/`.
 - `words.json`: what every word and sign in the programs means, for "What's this?".
 - `convert.mjs`: turns the older lessons into files. It goes when they are all here.
 
@@ -15,4 +15,24 @@ Every solution must pass its tests, and the first code must not. From a folder o
 The lessons and `words.json` are licensed under the [Creative Commons Attribution-ShareAlike 4.0 International license](https://creativecommons.org/licenses/by-sa/4.0/)
 (CC BY-SA 4.0), unlike the code of this site. You may use and change them if you give credit, say what you changed, and share your version under the same license.
 
-The lessons in this folder were written for this project. When one adapts someone else's text, it is listed here with its source and what was changed.
+### Sources
+
+Most lessons were written for this project. These three adapt someone else's text:
+
+| Lesson | Source |
+|---|---|
+| T6 What types can't check | Adapted from [Reading 1: Static Checking](https://web.mit.edu/6.102/www/sp25/classes/01-static-checking/) |
+| F2 Types for inputs and results | Adapted from [Reading 4: Specifications](https://web.mit.edu/6.102/www/sp25/classes/04-specifications/) |
+| F5 Writing test cases | Adapted from [Reading 2: Testing](https://web.mit.edu/6.102/www/sp25/classes/02-testing/) |
+
+The three readings are from MIT's course [6.102 Software Construction](https://web.mit.edu/6.102/www/sp25/), Spring 2025. They were "collaboratively
+authored by Rob Miller and Max Goldman, with contributions from" others, who are named at the end of each reading, and are licensed under CC BY-SA 4.0.
+MIT doesn't endorse this project.
+
+**What was changed:** the lessons are much shorter, in simpler words and with new examples and exercises.
+
+- **T6** takes the three moments at which a mistake can be found (static, dynamic, no checking), the rule that types can't check one particular
+  value, the limits of `number`, and writing down assumptions.
+- **F2** takes the parts of a specification (signature, what it requires, what it gives back), who is responsible for which part, saying what and not
+  how, the idea of `find`, and empty arrays in place of `null`.
+- **F5** takes why trying everything or anything doesn't work, dividing inputs into groups, testing borders, writing tests first, and running them again after changes.

@@ -1,0 +1,575 @@
+---
+jnote: 1
+id: D3
+title: Arrays of arrays
+goal: Store things with rows and columns, like a game board, and get any value from them.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+A chessboard, a movie theater and a timetable all have **rows and columns**. A normal array only goes in one direction. But an array can contain any kind of value, and that includes other arrays. So we can make an array where every value is a whole row.
+
+Here's a small board with 2 rows and 3 columns. The first `console.log` prints one row. What does the second one print?
+
+```ts
+const board = [
+  ["a", "b", "c"],
+  ["d", "e", "f"],
+];
+
+console.log(board[1]);
+console.log(board.length);
+```
+
+`board` contains 2 values, and each of them is an array. So its length is 2, which is the number of **rows**, not the number of letters.
+
+`board[1]` is an array, so you can add another pair of square brackets to get a value from it. The first number picks the row, and the second picks the place in that row.
+
+```ts
+console.log(board[1][2]);
+console.log(board[0][1]);
+```
+
+Read it from left to right. `board[1]` is the second row, and `[2]` is the third value in that row, because both start at 0. You could also put the columns first, but nearly everyone uses **row first, then column**.
+
+You can change a value the same way. `board[0].length` tells you how many columns there are.
+
+```ts
+board[0][0] = "X";
+
+console.log(board);
+console.log(board[0].length);
+```
+
+Only that one place changed. The other row is still the same.
+
+To visit every place on the board, you need a loop **inside** a loop. The outer loop goes through the rows, and the inner loop goes through the values in that row. In what order do you think these are printed?
+
+```ts
+const seats = [
+  [1, 2],
+  [3, 4],
+];
+
+for (const row of seats) {
+  for (const seat of row) {
+    console.log(seat);
+  }
+  console.log("end of row");
+}
+```
+
+In each round of the outer loop, the inner loop runs from start to finish. `end of row` is only in the outer loop, so it's printed once for each row.
+
+If you need the positions too, use counting loops instead. It helps to call the counters `row` and `column`, because those names are easier to follow than `i` and `j`.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Row and column {#row-and-column}
+
+What does this print?
+
+```ts
+const grid = [
+  [5, 6],
+  [7, 8],
+  [9, 10],
+];
+
+console.log(grid[2][0]);
+console.log(grid[0][1]);
+console.log(grid.length);
+```
+
+::: Why does it print that?
+`grid[2]` is the third row, and its first value is 9. There are 3 rows, so the length is 3.
+:::
+
+Make it print `8`, `7` and `3` by changing only the positions.
+
+```test
+it prints 8, then 7, then 3
+  prints "8"
+  prints "7"
+  prints "3"
+```
+
+::: One way to do it
+```ts solution
+const grid = [
+  [5, 6],
+  [7, 8],
+  [9, 10],
+];
+
+console.log(grid[1][1]);
+console.log(grid[1][0]);
+console.log(grid.length);
+```
+:::
+
+### Changing one place {#change-a-place}
+
+Read the program line by line. What's on the board at the end?
+
+```ts
+const board = [
+  ["-", "-"],
+  ["-", "-"],
+];
+board[1][0] = "X";
+board[0][1] = "O";
+
+console.log(board[0]);
+console.log(board[1]);
+```
+
+::: Why does it print that?
+`board[1][0]` is the first place in the second row. `board[0][1]` is the second place in the first row.
+:::
+
+Make it print `["X", "-"]` and `["-", "O"]`.
+
+```test
+it prints ["X", "-"], then ["-", "O"]
+  prints "[\"X\", \"-\"]"
+  prints "[\"-\", \"O\"]"
+```
+
+::: One way to do it
+```ts solution
+const board = [
+  ["-", "-"],
+  ["-", "-"],
+];
+board[0][0] = "X";
+board[1][1] = "O";
+
+console.log(board[0]);
+console.log(board[1]);
+```
+:::
+
+### A loop inside a loop {#loop-in-loop}
+
+What does this print?
+
+```ts
+const rows = [
+  [1, 2],
+  [10],
+  [3, 4],
+];
+let total = 0;
+
+for (const row of rows) {
+  total = total + row[0];
+  for (const value of row) {
+    total = total + value;
+  }
+}
+console.log(total);
+```
+
+::: Why does it print that?
+The inner loop adds up all the values: 1, 2, 10, 3 and 4 make 20. The outer loop also adds the first value of each row one more time: 1, 10 and 3 make 14.
+:::
+
+Make it print `20` with the same rows. You still need to use an array and a loop.
+
+```test
+it prints 20
+  prints "20"
+```
+
+::: One way to do it
+```ts solution
+const rows = [
+  [1, 2],
+  [10],
+  [3, 4],
+];
+let total = 0;
+
+for (const row of rows) {
+  for (const value of row) {
+    total = total + value;
+  }
+}
+console.log(total);
+```
+:::
+
+## Development
+
+### The corner {#corner}
+
+`board` is an array of rows, and each row is an array of strings. All the rows have the same length. Create a variable named `corner` with the value in the last place of the last row. It should be a **string**, and your code should work for a board of any size.
+
+```ts
+const board = [["a", "b"], ["c", "d"]];
+
+```
+
+```test
+the corner is d
+  expect corner is "d"
+it works for one row
+  given board = [["x","y","z"]]
+  expect corner is "z"
+it works for three rows
+  given board = [["a"],["b"],["c"]]
+  expect corner is "c"
+```
+
+::: Hint 1
+Start by getting the last row, which is at `board.length - 1`.
+:::
+
+::: Hint 2
+Store that row in a variable. It's a normal array, so you already know how to get its last value.
+:::
+
+::: One way to do it
+```ts solution
+const board = [["a", "b"], ["c", "d"]];
+
+const lastRow = board[board.length - 1];
+const corner = lastRow[lastRow.length - 1];
+```
+:::
+
+### Count the crosses {#count-crosses}
+
+`board` is an array of rows, and each row is an array of strings. Count how many places have an `X`, and store that **number** in `crosses`.
+
+We've already created `crosses` and written both loops for you. Write what happens inside the inner loop.
+
+```ts
+const board = [["X", "O"], ["-", "X"]];
+let crosses = 0;
+
+for (const row of board) {
+  for (const place of row) {
+
+  }
+}
+```
+
+```test
+there are 2
+  expect crosses is 2
+it works for another board
+  given board = [["X","X","X"],["O","X","O"]]
+  expect crosses is 4
+there may be none
+  given board = [["-","-"]]
+  expect crosses is 0
+```
+
+::: Hint 1
+`place` is one value on the board, like `X`.
+:::
+
+::: Hint 2
+Only add 1 `if (place === "X")`.
+:::
+
+::: One way to do it
+```ts solution
+const board = [["X", "O"], ["-", "X"]];
+let crosses = 0;
+
+for (const row of board) {
+  for (const place of row) {
+    if (place === "X") {
+      crosses = crosses + 1;
+    }
+  }
+}
+```
+:::
+
+### A total for each row {#row-totals}
+
+`weeks` is an array of weeks, and each week is an array of numbers that says how much someone spent each day. We've already created `totals` for you, as an empty array. Use a loop inside a loop to add up each week, and add the results to `totals` in the same order, so that it becomes an array of **numbers**.
+
+```ts
+const weeks = [[4, 6], [1, 2, 3]];
+const totals = [];
+
+```
+
+```test
+the totals are 10 and 6
+  expect totals is [10,6]
+it works for other weeks
+  given weeks = [[5],[0,0],[2,9]]
+  expect totals is [5,0,11]
+```
+
+::: Hint 1
+The outer loop goes through the weeks. Each week needs its own total that starts at 0.
+:::
+
+::: Hint 2
+Write `let total = 0;` inside the outer loop, before the inner loop.
+:::
+
+::: Hint 3
+After the inner loop, use `push` to add the total to the array.
+:::
+
+::: One way to do it
+```ts solution
+const weeks = [[4, 6], [1, 2, 3]];
+const totals = [];
+
+for (const week of weeks) {
+  let total = 0;
+  for (const amount of week) {
+    total = total + amount;
+  }
+  totals.push(total);
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Sold out {#free-seats}
+
+`rows` is an array of rows in a movie theater, and each row is an array of strings that are either `free` or `taken`. Count how many rows have no free seats, and store that **number** in `fullRows`. You'll need a loop inside a loop.
+
+We've already created `fullRows` and written the outer loop for you. Write what happens inside it.
+
+```ts
+const rows = [["taken", "taken"], ["free", "taken"]];
+let fullRows = 0;
+
+for (const row of rows) {
+  let free = 0;
+  // How many free seats does this row have?
+}
+```
+
+```test
+one row is full
+  expect fullRows is 1
+it works when every row is full
+  given rows = [["taken"],["taken"],["taken"]]
+  expect fullRows is 3
+it works when no row is full
+  given rows = [["free","free"],["taken","free"]]
+  expect fullRows is 0
+```
+
+::: Hint 1
+Use a second loop to go through the seats in the row and count the free ones.
+:::
+
+::: Hint 2
+After the inner loop, check whether `free` is still 0.
+:::
+
+::: One way to do it
+```ts solution
+const rows = [["taken", "taken"], ["free", "taken"]];
+let fullRows = 0;
+
+for (const row of rows) {
+  let free = 0;
+  for (const seat of row) {
+    if (seat === "free") {
+      free = free + 1;
+    }
+  }
+  if (free === 0) {
+    fullRows = fullRows + 1;
+  }
+}
+```
+:::
+
+### What does it print? {#follow-grid}
+
+Read the program line by line. What will it print?
+
+```ts
+const grid = [
+  [1, 2],
+  [3, 4],
+];
+grid.push([5, 6]);
+grid[0][1] = grid[2][0];
+
+console.log(grid[0]);
+console.log(grid.length);
+```
+
+::: Why does it print that?
+`push` adds a third row. Then the first value of that row, 5, goes into the second place of the first row.
+:::
+
+### Say it louder {#short-names}
+
+`names` is an array of strings. We've already created `loud` for you, as an empty array. Use a loop to add every name to it in capitals, in the same order, so that `loud` becomes an array of **strings**.
+
+```ts
+const names = ["Ana", "Ben"];
+const loud = [];
+
+```
+
+```test
+the names are in capitals
+  expect loud is ["ANA","BEN"]
+it works for other names
+  given names = ["cleo"]
+  expect loud is ["CLEO"]
+an empty array stays empty
+  given names = []
+  expect loud is []
+```
+
+::: Hint 1
+You only need one loop, because this is a normal array.
+:::
+
+::: Hint 2
+`toUpperCase()` gives you a new string. Use `push` to add that one to the array.
+:::
+
+::: One way to do it
+```ts solution
+const names = ["Ana", "Ben"];
+const loud = [];
+
+for (const name of names) {
+  loud.push(name.toUpperCase());
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Good weeks {#good-weeks}
+
+`weeks` is an array of weeks, and each week is an array of numbers that says how many kilometers someone ran each day. In a good week, they run 10 kilometers or more. Count the good weeks, and store that **number** in `goodWeeks`. You'll need a loop inside a loop.
+
+We've already created `goodWeeks` and written the outer loop for you. Write what happens inside it.
+
+```ts
+const weeks = [[5, 5], [2, 3, 1]];
+let goodWeeks = 0;
+
+for (const week of weeks) {
+  let distance = 0;
+  // How far did they run in this week?
+}
+```
+
+```test
+one week is good
+  expect goodWeeks is 1
+it works when every week is good
+  given weeks = [[12],[4,4,4]]
+  expect goodWeeks is 2
+it works when no week is good
+  given weeks = [[9],[],[1,1]]
+  expect goodWeeks is 0
+```
+
+::: Hint 1
+Use a second loop to go through the days of the week and add them up.
+:::
+
+::: Hint 2
+After the inner loop, check whether `distance` is 10 or more.
+:::
+
+::: One way to do it
+```ts solution
+const weeks = [[5, 5], [2, 3, 1]];
+let goodWeeks = 0;
+
+for (const week of weeks) {
+  let distance = 0;
+  for (const day of week) {
+    distance = distance + day;
+  }
+  if (distance >= 10) {
+    goodWeeks = goodWeeks + 1;
+  }
+}
+```
+:::
+
+### What does it print? {#follow-teams}
+
+Read the program line by line. What will it print?
+
+```ts
+const teams = [
+  ["Ana"],
+  ["Ben", "Cleo"],
+];
+teams[0].push("Dev");
+teams[1][0] = teams[0][0];
+
+console.log(teams[1]);
+console.log(teams.length);
+```
+
+::: Why does it print that?
+`teams[0].push` adds Dev to the first team, so there are still 2 teams. Then Ana takes the first place on the second team.
+:::
+
+### First letters {#first-letters}
+
+`words` is an array of strings, and none of them are empty. Use a loop to put the first letters of all the words together, and store the result, a **string**, in `short`. We've already created `short` for you, as an empty string.
+
+```ts
+const words = ["see", "you", "later"];
+let short = "";
+
+```
+
+```test
+it is syl
+  expect short is "syl"
+it works for other words
+  given words = ["by","the","way"]
+  expect short is "btw"
+it stays empty when there are no words
+  given words = []
+  expect short is ""
+```
+
+::: Hint 1
+You only need one loop, because this is a normal array.
+:::
+
+::: Hint 2
+The first letter of a word is `word[0]`.
+:::
+
+::: One way to do it
+```ts solution
+const words = ["see", "you", "later"];
+let short = "";
+
+for (const word of words) {
+  short = short + word[0];
+}
+```
+:::

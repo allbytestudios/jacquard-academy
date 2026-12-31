@@ -1,0 +1,712 @@
+---
+jnote: 1
+id: F4
+title: Scope
+goal: Know where a variable exists, and choose the right place to create it.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+A variable doesn't exist everywhere in your program. If you create it between `{` and `}`, it only exists there. The part of the program where a variable exists is called its **scope**.
+
+### Outside its scope {#outside-scope}
+
+This program tries to use a variable outside its scope. Run it and read the message.
+
+```ts
+function area(width, height) {
+  const size = width * height;
+  return size;
+}
+
+console.log(area(3, 4));
+console.log(size);
+```
+
+The first line prints 12, so the function works. But `size` only exists inside the function, and on the last line JavaScript has never heard of it. The same goes for the inputs, `width` and `height`.
+
+The result does get out, because `return` gives it back. Fix the program by storing it in a variable outside: `const size = area(3, 4);`. Then you can print that one.
+
+```test
+the result is printed
+  prints "12"
+```
+
+::: One way to fix it
+```ts solution
+function area(width, height) {
+  const size = width * height;
+  return size;
+}
+
+const size = area(3, 4);
+console.log(size);
+```
+:::
+
+### From the inside out
+
+From inside a function, you can use what was created outside it.
+
+```ts
+const fee = 2;
+
+function withFee(price) {
+  return price + fee;
+}
+
+console.log(withFee(10));
+```
+
+JavaScript looks for `fee` inside the function first. It isn't there, so JavaScript looks around the function and finds it.
+
+Because it looks inside first, two variables can have the same name without getting in each other's way. What does this print?
+
+```ts
+let score = 10;
+
+function practice() {
+  let score = 0;
+  score = score + 1;
+  console.log(score);
+}
+
+practice();
+console.log(score);
+```
+
+The function has its own `score`, which becomes 1. The `score` outside is another variable, and it's still 10.
+
+That's all because of the word `let` inside the function. Without it, there would be only one `score`, and calling the function would change it to 11. Try it: remove that `let score = 0;` line and run the program again.
+
+Variables inside a function are also created again every time you call it. So if a function has to remember something from one call to the next, that variable has to be outside.
+
+```ts
+let visits = 0;
+
+function visit() {
+  visits = visits + 1;
+  return visits;
+}
+
+console.log(visit());
+console.log(visit());
+```
+
+`visits` is created once, so the second call continues where the first one stopped. If you move the first line into the function, both calls give you 1.
+
+### Where should you create a variable?
+
+As far inside as you can, in the smallest part of the program that needs it. Then nothing else can change it by accident, and you can understand the function without reading the rest of the program. If a function needs a value from outside, it's usually best to give it as an input.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Two variables, one name {#two-names}
+
+What does this print?
+
+```ts
+const name = "Ana";
+
+function show() {
+  const name = "Ben";
+  console.log(name);
+}
+
+show();
+console.log(name);
+```
+
+::: Why does it print that?
+Inside the function, `name` is the variable that was created there. The last line is outside the function, so it uses the first one.
+:::
+
+Make it print `Ana` twice, without writing `Ana` a second time.
+
+```test
+it prints Ana, then Ana
+  prints "Ana"
+  prints "Ana"
+```
+
+::: One way to do it
+```ts solution
+const name = "Ana";
+
+function show() {
+  console.log(name);
+}
+
+show();
+console.log(name);
+```
+:::
+
+### Three calls {#starts-again}
+
+The function is called three times. What does this print?
+
+```ts
+function count() {
+  let total = 0;
+  total = total + 1;
+  return total;
+}
+
+count();
+count();
+console.log(count());
+```
+
+::: Why does it print that?
+Every call creates a new `total` that starts at 0, so every call gives back 1.
+:::
+
+Make it print `3` by moving one line.
+
+```test
+it prints 3
+  prints "3"
+```
+
+::: One way to do it
+```ts solution
+let total = 0;
+
+function count() {
+  total = total + 1;
+  return total;
+}
+
+count();
+count();
+console.log(count());
+```
+:::
+
+### Inside an if {#inside-if}
+
+An `if` has curly braces too. What does this print?
+
+```ts
+const points = 12;
+let message = "keep going";
+
+if (points > 10) {
+  let message = "well done";
+}
+console.log(message);
+```
+
+::: Why does it print that?
+The `let` between the curly braces creates a second `message`, which only exists there. The first one never changes.
+:::
+
+Make it print `well done`. Taking out one word is enough.
+
+```test
+it prints well done
+  prints "well done"
+```
+
+::: One way to do it
+```ts solution
+const points = 12;
+let message = "keep going";
+
+if (points > 10) {
+  message = "well done";
+}
+console.log(message);
+```
+:::
+
+## Development
+
+### Out of reach {#out-of-reach}
+
+`sum` should use a loop to add up an array of numbers and give back the total, a **number**. The last line stores what it gives back in `result`. But the program stops with an error, because one variable was created in the wrong place. Run it and fix it.
+
+```ts
+const prices = [4, 10];
+
+function sum(list) {
+  for (const price of list) {
+    let total = 0;
+    total = total + price;
+  }
+  return total;
+}
+
+const result = sum(prices);
+```
+
+```test
+4 and 10 add up to 14
+  expect result is 14
+it works for a longer array
+  given prices = [1,2,3]
+  expect result is 6
+an empty array adds up to 0
+  given prices = []
+  expect result is 0
+```
+
+::: Hint 1
+The error is about `total`. Between which curly braces does it exist?
+:::
+
+::: Hint 2
+Create `total` inside the function, but before the loop.
+:::
+
+::: One way to do it
+```ts solution
+const prices = [4, 10];
+
+function sum(list) {
+  let total = 0;
+  for (const price of list) {
+    total = total + price;
+  }
+  return total;
+}
+
+const result = sum(prices);
+```
+:::
+
+### The discount that disappears {#hidden-price}
+
+`ticketPrice` should give back 7 for anyone who is 65 or older, and 10 for everyone else, as a **number**. The last line stores what it gives back in `price`. But older visitors still pay 10. Find out why, and fix it.
+
+```ts
+const visitorAge = 70;
+
+function ticketPrice(age) {
+  let amount = 10;
+  if (age >= 65) {
+    let amount = 7;
+  }
+  return amount;
+}
+
+const price = ticketPrice(visitorAge);
+```
+
+```test
+someone who is 70 pays 7
+  expect price is 7
+someone who is 30 pays 10
+  given visitorAge = 30
+  expect price is 10
+someone who is 65 pays 7
+  given visitorAge = 65
+  expect price is 7
+```
+
+::: Hint 1
+How many variables named `amount` does this program create?
+:::
+
+::: Hint 2
+Inside the `if`, change the variable that already exists instead of creating a new one.
+:::
+
+::: One way to do it
+```ts solution
+const visitorAge = 70;
+
+function ticketPrice(age) {
+  let amount = 10;
+  if (age >= 65) {
+    amount = 7;
+  }
+  return amount;
+}
+
+const price = ticketPrice(visitorAge);
+```
+:::
+
+### The next number {#next-number}
+
+In a shop, everyone takes a number. `nextNumber` should give back the next **number** each time it's called. We start at `start`, which is 10, so the first three customers get 11, 12 and 13, and we store those in `first`, `second` and `third`. But right now everyone gets the same number. Fix it.
+
+```ts
+const start = 10;
+
+function nextNumber() {
+  let last = start;
+  last = last + 1;
+  return last;
+}
+
+const first = nextNumber();
+const second = nextNumber();
+const third = nextNumber();
+```
+
+```test
+the customers get 11, 12 and 13
+  expect first is 11
+  expect second is 12
+  expect third is 13
+it works from another start
+  given start = 0
+  expect first is 1
+  expect second is 2
+  expect third is 3
+```
+
+::: Hint 1
+The function has to remember the last number between two calls.
+:::
+
+::: Hint 2
+What's created inside the function starts again in every call. Move that one line.
+:::
+
+::: One way to do it
+```ts solution
+const start = 10;
+let last = start;
+
+function nextNumber() {
+  last = last + 1;
+  return last;
+}
+
+const first = nextNumber();
+const second = nextNumber();
+const third = nextNumber();
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### What does it print? {#ticket-sales}
+
+What does this print?
+
+```ts
+let tickets = 8;
+
+function sell(amount) {
+  tickets = tickets - amount;
+}
+
+function order() {
+  const tickets = 20;
+  return tickets;
+}
+
+sell(2);
+order();
+sell(1);
+console.log(tickets);
+```
+
+::: Why does it print that?
+`sell` changes the `tickets` outside, from 8 to 6 and later to 5. `order` creates its own `tickets`, so it doesn't change the other one, and nobody uses what it gives back.
+:::
+
+### Where would you create it? {#place-for-total}
+
+A function uses a loop to add up an array of numbers, and then returns the total. The program calls it for several arrays. Where would you create the variable `total`, which starts at 0?
+
+Decide first, and then open the answers.
+
+::: Outside the function, at the top of the program
+The first array works. But `total` never goes back to 0, so the second array is added to the first one.
+:::
+
+::: Inside the function, before the loop
+**This is the best choice.** Every call starts at 0, the loop can change it in every round, and it still exists when you return it.
+:::
+
+::: Inside the loop
+Then it starts at 0 again in every round, and it doesn't exist anymore when the loop has ended.
+:::
+
+### Find the mistake {#repair-highest}
+
+`highest` should use a loop to find the highest score in an array, and give back that **number**. The array is never empty. The last line stores what it gives back in `record`. But it doesn't work. Run the program and fix it.
+
+```ts
+const scores = [45, 92, 80];
+
+function highest(list) {
+  let best = list[0];
+  for (const score of list) {
+    if (score > best) {
+      let best = score;
+    }
+  }
+  return best;
+}
+
+const record = highest(scores);
+console.log(record);
+```
+
+```test
+92 is the highest
+  expect record is 92
+it works when the last score is the highest
+  given scores = [1,2,3]
+  expect record is 3
+it works when the first score is the highest
+  given scores = [9,4]
+  expect record is 9
+```
+
+::: Hint 1
+Which `best` changes inside the `if`?
+:::
+
+::: Hint 2
+One `let` too many creates a second variable.
+:::
+
+::: One way to do it
+```ts solution
+const scores = [45, 92, 80];
+
+function highest(list) {
+  let best = list[0];
+  for (const score of list) {
+    if (score > best) {
+      best = score;
+    }
+  }
+  return best;
+}
+
+const record = highest(scores);
+console.log(record);
+```
+:::
+
+### Look someone up {#age-of}
+
+Write the inside of `ageOf`. Its input `list` is an array of objects with a `name`, which is a string, and an `age`, which is a number. Its input `name` is the string to look for. Use a loop to find that person and give back their age, a **number**. If nobody has that name, give back `null`. The last line stores what your function gives back in `found`.
+
+```ts
+const people = [{ name: "Ana", age: 14 }, { name: "Ben", age: 40 }];
+const wanted = "Ben";
+
+function ageOf(list, name) {
+  
+}
+
+const found = ageOf(people, wanted);
+```
+
+```test
+Ben is 40
+  expect found is 40
+Ana is 14
+  given wanted = "Ana"
+  expect found is 14
+there is no Cleo
+  given wanted = "Cleo"
+  expect found is null
+```
+
+::: Hint 1
+Go through the array, and compare the name of each person with `name`.
+:::
+
+::: Hint 2
+As soon as you find the person, you can return their age. That ends the function, and the loop with it.
+:::
+
+::: Hint 3
+When do you know that nobody has that name? Only after the loop.
+:::
+
+::: One way to do it
+```ts solution
+const people = [{ name: "Ana", age: 14 }, { name: "Ben", age: 40 }];
+const wanted = "Ben";
+
+function ageOf(list, name) {
+  for (const person of list) {
+    if (person.name === name) {
+      return person.age;
+    }
+  }
+  return null;
+}
+
+const found = ageOf(people, wanted);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### What does it print? {#money-box}
+
+What does this print?
+
+```ts
+let money = 10;
+
+function save(amount) {
+  let money = 0;
+  money = money + amount;
+  return money;
+}
+
+function spend(amount) {
+  money = money - amount;
+}
+
+save(5);
+spend(3);
+console.log(money);
+console.log(save(2));
+```
+
+::: Why does it print that?
+`save` has its own `money`, which starts at 0 in every call, so the money outside only changes in `spend`: from 10 to 7. The last call gives back its own `money`, which is 2.
+:::
+
+### Where would you create it? {#place-for-rounds}
+
+A game calls the function `playRound` for every round. At the end, the game prints how many rounds were played. Where would you create the variable `rounds`, which starts at 0?
+
+Decide first, and then open the answers.
+
+::: Inside `playRound`
+Then every call starts at 0 again, and the last line of the program can't use it.
+:::
+
+::: At the end, just before printing it
+By then all the rounds are over, so it would always be 0.
+:::
+
+::: Outside `playRound`, before the first round
+**This is the best choice.** It's created once, so it keeps counting from one call to the next. The last line can use it too.
+:::
+
+### Find the mistake {#repair-initials}
+
+`initials` should use a loop to join the first letter of every name, and give back that **string**. The last line stores what it gives back in `letters`. But it stops with an error. Run the program and fix it.
+
+```ts
+const names = ["Ana", "Ben", "Cleo"];
+
+function initials(list) {
+  for (const name of list) {
+    let joined = "";
+    joined = joined + name[0];
+  }
+  return joined;
+}
+
+const letters = initials(names);
+console.log(letters);
+```
+
+```test
+Ana, Ben and Cleo become ABC
+  expect letters is "ABC"
+it works for other names
+  given names = ["Dev","Sam"]
+  expect letters is "DS"
+without names, it's an empty string
+  given names = []
+  expect letters is ""
+```
+
+::: Hint 1
+Between which curly braces does `joined` exist?
+:::
+
+::: Hint 2
+It has to exist before the first round, and still be there after the last one.
+:::
+
+::: One way to do it
+```ts solution
+const names = ["Ana", "Ben", "Cleo"];
+
+function initials(list) {
+  let joined = "";
+  for (const name of list) {
+    joined = joined + name[0];
+  }
+  return joined;
+}
+
+const letters = initials(names);
+console.log(letters);
+```
+:::
+
+### Look up a price {#price-of}
+
+Write the inside of `priceOf`. Its input `list` is an array of objects with a `name`, which is a string, and a `price`, which is a number. Its input `name` is the string to look for. Use a loop to find that product and give back its price, a **number**. If there's no product with that name, give back `null`. The last line stores what your function gives back in `found`.
+
+```ts
+const products = [{ name: "bread", price: 3 }, { name: "water", price: 0 }];
+const wanted = "bread";
+
+function priceOf(list, name) {
+  
+}
+
+const found = priceOf(products, wanted);
+```
+
+```test
+bread costs 3
+  expect found is 3
+water is free, so it costs 0
+  given wanted = "water"
+  expect found is 0
+there is no cheese
+  given wanted = "cheese"
+  expect found is null
+```
+
+::: Hint 1
+Go through the array, and compare the name of each product with `name`.
+:::
+
+::: Hint 2
+As soon as you find the product, you can return its price. That ends the function, and the loop with it.
+:::
+
+::: Hint 3
+When do you know that there's no such product? Only after the loop.
+:::
+
+::: One way to do it
+```ts solution
+const products = [{ name: "bread", price: 3 }, { name: "water", price: 0 }];
+const wanted = "bread";
+
+function priceOf(list, name) {
+  for (const product of list) {
+    if (product.name === name) {
+      return product.price;
+    }
+  }
+  return null;
+}
+
+const found = priceOf(products, wanted);
+```
+:::

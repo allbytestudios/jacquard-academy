@@ -1,0 +1,670 @@
+---
+jnote: 1
+id: D5
+title: null, undefined and NaN
+goal: Work with values that are missing, without your program stopping.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+Some questions have no answer. Who's sitting in an empty seat? What's the highest number in an empty array? A program still has to store something there, so most languages have a special value that means **there is no value**. Java, C# and SQL call it `null`, and Python calls it `None`.
+
+Most languages have just one such value. JavaScript has two: `undefined` and `null`. You've already seen the first one.
+
+```ts
+const names = ["Ana", "Ben"];
+const book = { title: "Dune" };
+let winner;
+
+console.log(names[5]);
+console.log(book.pages);
+console.log(winner);
+```
+
+All three are `undefined`. The first is a position that doesn't exist, the second is a property that doesn't exist, and the third is a variable that never got a value. JavaScript gives you `undefined` **automatically**. It's often a sign of a mistake, like a misspelled property.
+
+The second one is `null`. You'll rarely get it from JavaScript itself. Programmers write it to say, **on purpose**, that there's nothing here.
+
+```ts
+const seats = ["Ana", null, "Cleo"];
+
+for (const person of seats) {
+  if (person === null) {
+    console.log("free");
+  } else {
+    console.log(person);
+  }
+}
+```
+
+The second seat exists, but nobody is sitting in it, and that's exactly what `null` says. You can compare with it just like any other value.
+
+**Why does JavaScript have both?** Mostly because of its history. It was made in 1995 and took `null` from Java, where it means "no object". But JavaScript also allows things that Java doesn't, like asking for a property that doesn't exist. It needed an answer for those, and that became `undefined`.
+
+You can think of it like a form:
+
+- `undefined`: the question was never filled in.
+- `null`: someone filled in "none".
+
+Many programmers think that one of the two would have been enough. When you learn another language, you'll probably only need `null`.
+
+**Why not just use 0?** Because 0 is an answer. In math, 0 is a number like any other. It has its own place between -1 and 1, and you can add it and compare it. `null` isn't a number at all, so it has no place on that line. If the temperature is 0, that's a real temperature. If it's `null`, nobody measured it.
+
+Mixing them up gives wrong results. Say three students take a test. Two of them score 8 and 7, and the third is sick:
+
+- With `null`, the program can leave out the sick student. The average is 15 / 2, which is 7.5.
+- With 0, it looks as if that student got everything wrong. The average is 15 / 3, which is 5.
+
+The second result is wrong, and no error tells you so. Some older programs do use 0 or -1 for "nothing". That only works if the number can never be a real answer, and if everyone remembers what it means.
+
+### null stops your program {#check-null}
+
+`null` doesn't have any properties, so if you ask it for one, your program stops. That's what happens here. Run it and read the message.
+
+```ts
+const guest = null;
+
+console.log(guest.name);
+```
+
+This is one of the most common errors in any kind of program. To prevent it, **check first**. Fix the program by putting the last line inside `if (guest !== null) { }`, and run it again.
+
+```test
+without a guest, it doesn't stop with an error
+  expect guest is null
+with a guest, it prints the name
+  given guest = { name: "Ana" }
+  prints "Ana"
+```
+
+::: One way to fix it
+```ts solution
+const guest = null;
+
+if (guest !== null) {
+  console.log(guest.name);
+}
+```
+:::
+
+Now the program doesn't print anything, but it doesn't stop with an error either.
+
+Tony Hoare, who came up with this kind of `null` in 1965, later called it his "billion-dollar mistake", because of all the errors it has caused.
+
+You can use `&&` to ask both questions at once. If the left side is false, JavaScript doesn't even look at the right side. So it only checks the age when there is a visitor.
+
+```ts
+const visitors = [{ name: "Ana", age: 14 }, null, { name: "Ben", age: 40 }];
+
+for (const visitor of visitors) {
+  if (visitor !== null && visitor.age >= 18) {
+    console.log(visitor.name);
+  }
+}
+```
+
+The order matters here. If `visitor.age >= 18` were on the left, the program would stop at the second visitor.
+
+### When a calculation has no answer
+
+How many apples does each child get if there are 0 apples and 0 children? In math, 0 / 0 has no answer. JavaScript gives you `NaN`, which stands for **not a number**.
+
+```ts
+const apples = 0;
+const children = 0;
+const each = apples / children;
+
+console.log(each);
+console.log("seven" * 2);
+console.log(each === NaN);
+console.log(Number.isNaN(each));
+```
+
+Multiplying the word `"seven"` has no answer either, so that's `NaN` too.
+
+The third line may surprise you: `NaN` isn't equal to anything, not even to itself. Two calculations without an answer don't have the same answer. That's why you check for it with `Number.isNaN(...)`.
+
+`NaN` doesn't stop your program, and it spreads: `NaN + 1` is `NaN` again. If you see it on the screen, look for the first calculation that went wrong.
+
+Watch out for `null` here. In a calculation, JavaScript treats it as 0, so `null + 1` is 1. That's another reason to check first.
+
+### Which is which?
+
+- `0` is a number, and a real answer.
+- `null` means there's no value, on purpose. Write it when something in your own data can be empty.
+- `undefined` means that nothing was ever filled in. Leave it to JavaScript.
+- `NaN` means that a calculation had no answer. It's usually a sign of a mistake.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### What is missing? {#missing}
+
+What does this print?
+
+```ts
+const colors = ["red", null];
+const car = { color: "blue", owner: null };
+
+console.log(colors[1]);
+console.log(colors[2]);
+console.log(car.owner);
+console.log(car.wheels);
+```
+
+::: Why does it print that?
+We wrote `null` on purpose, twice. Position 2 and the property `wheels` don't exist, so JavaScript gives us `undefined` for those.
+:::
+
+Make it print `null`, `green`, `null` and `4`. You can change anything you like, as long as you still use an array.
+
+```test
+it prints null, then green, then null, then 4
+  prints "null"
+  prints "green"
+  prints "null"
+  prints "4"
+```
+
+::: One way to do it
+```ts solution
+const colors = ["red", null, "green"];
+const car = { color: "blue", owner: null, wheels: 4 };
+
+console.log(colors[1]);
+console.log(colors[2]);
+console.log(car.owner);
+console.log(car.wheels);
+```
+:::
+
+### Zero or nothing {#zero-or-nothing}
+
+Someone measured the temperature on four days, but one day the thermometer was broken. What does this print?
+
+```ts
+const readings = [5, 0, null, 7];
+let measured = 0;
+
+for (const reading of readings) {
+  if (reading !== null) {
+    measured = measured + 1;
+  }
+}
+console.log(measured);
+```
+
+::: Why does it print that?
+0 is a real measurement, so it counts. Only `null` is skipped.
+:::
+
+Make it print how many measurements are missing, which is `1`. You still need to use an array and a loop.
+
+```test
+it prints 1
+  prints "1"
+```
+
+::: One way to do it
+```ts solution
+const readings = [5, 0, null, 7];
+let measured = 0;
+
+for (const reading of readings) {
+  if (reading === null) {
+    measured = measured + 1;
+  }
+}
+console.log(measured);
+```
+:::
+
+### Check first {#ask-first}
+
+What does this print?
+
+```ts
+const first = { name: "Ana" };
+const second = null;
+
+if (first !== null) {
+  console.log(first.name);
+}
+if (second !== null) {
+  console.log(second.name);
+} else {
+  console.log("nobody");
+}
+```
+
+::: Why does it print that?
+`second` is `null`, so the program never asks for its name.
+:::
+
+Make it print `Ana` and `Ben`.
+
+```test
+it prints Ana, then Ben
+  prints "Ana"
+  prints "Ben"
+```
+
+::: One way to do it
+```ts solution
+const first = { name: "Ana" };
+const second = { name: "Ben" };
+
+if (first !== null) {
+  console.log(first.name);
+}
+if (second !== null) {
+  console.log(second.name);
+} else {
+  console.log("nobody");
+}
+```
+:::
+
+### The average {#average-without-null}
+
+Three students took a test, but one of them was sick and has no score. What does this print?
+
+```ts
+const scores = [8, null, 7];
+let total = 0;
+let count = 0;
+
+for (const score of scores) {
+  if (score !== null) {
+    total = total + score;
+    count = count + 1;
+  }
+}
+console.log(total / count);
+```
+
+::: Why does it print that?
+The sick student is skipped, so it's 15 divided by 2.
+:::
+
+Now see what goes wrong if you store the number 0 for the sick student. Make it print `5`. You still need to use an array and a loop.
+
+```test
+it prints 5
+  prints "5"
+```
+
+::: One way to do it
+```ts solution
+const scores = [8, 0, 7];
+let total = 0;
+let count = 0;
+
+for (const score of scores) {
+  if (score !== null) {
+    total = total + score;
+    count = count + 1;
+  }
+}
+console.log(total / count);
+```
+:::
+
+## Development
+
+### Free seats {#free-places}
+
+`seats` is an array. Each value is a string with someone's name, or `null` if the seat is free. Use a loop to count the free seats, and store that **number** in `free`. We've already created `free` for you.
+
+```ts
+const seats = ["Ana", null, "Ben", null];
+let free = 0;
+
+```
+
+```test
+2 seats are free
+  expect free is 2
+it works when every seat is taken
+  given seats = ["Cleo","Dev"]
+  expect free is 0
+it works when every seat is free
+  given seats = [null,null,null]
+  expect free is 3
+```
+
+::: Hint 1
+Go through the seats and count, just like you did with other arrays.
+:::
+
+::: Hint 2
+For each seat, check whether `seat === null`.
+:::
+
+::: One way to do it
+```ts solution
+const seats = ["Ana", null, "Ben", null];
+let free = 0;
+
+for (const seat of seats) {
+  if (seat === null) {
+    free = free + 1;
+  }
+}
+```
+:::
+
+### Who has the book? {#borrowed-by}
+
+`book` is an object with a `title` and a `reader`. The reader is an object with a `name`, or `null` if nobody has borrowed the book. Create a variable named `status` with the reader's name, or `free` if nobody has the book. It should be a **string**.
+
+```ts
+const book = { title: "Dune", reader: { name: "Ana" } };
+
+```
+
+```test
+Ana has it
+  expect status is "Ana"
+nobody has it
+  given book = {"title":"Emma","reader":null}
+  expect status is "free"
+it works for another reader
+  given book = {"title":"Momo","reader":{"name":"Ben"}}
+  expect status is "Ben"
+```
+
+::: Hint 1
+Create `status` with `let` and start with `"free"`. Then you only need to change it when there is a reader.
+:::
+
+::: Hint 2
+Check first: `if (book.reader !== null)`.
+:::
+
+::: One way to do it
+```ts solution
+const book = { title: "Dune", reader: { name: "Ana" } };
+
+let status = "free";
+if (book.reader !== null) {
+  status = book.reader.name;
+}
+```
+:::
+
+### Found or not {#find-or-null}
+
+`people` is an array of objects with a `name`, which is a string, and an `age`, which is a number. `wanted` is the name we're looking for, as a string. Use a loop to find that person, and store their age, a **number**, in `found`. We've already created `found` for you, and it starts as `null`. If nobody has that name, it should stay `null`.
+
+```ts
+const people = [{ name: "Ana", age: 14 }, { name: "Ben", age: 40 }];
+const wanted = "Ben";
+let found = null;
+
+```
+
+```test
+Ben is 40
+  expect found is 40
+Ana is 14
+  given wanted = "Ana"
+  expect found is 14
+there is no Cleo
+  given wanted = "Cleo"
+  expect found is null
+```
+
+::: Hint 1
+Compare the name of each person with `wanted`.
+:::
+
+::: Hint 2
+Only change `found` when the names are the same. If nobody matches, it stays `null` without any extra work.
+:::
+
+::: One way to do it
+```ts solution
+const people = [{ name: "Ana", age: 14 }, { name: "Ben", age: 40 }];
+const wanted = "Ben";
+let found = null;
+
+for (const person of people) {
+  if (person.name === wanted) {
+    found = person.age;
+  }
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#repair-guests}
+
+`guests` is an array. Each value is an object with a `name` and an `age`, or `null` for someone who canceled. This program uses a loop to add up the ages, and it should store that **number** in `total`. But it stops with an error. Run it and fix it.
+
+```ts
+const guests = [{ name: "Ana", age: 14 }, null, { name: "Ben", age: 40 }];
+let total = 0;
+
+for (const guest of guests) {
+  total = total + guest.age;
+}
+
+console.log(total);
+```
+
+```test
+the ages add up to 54
+  expect total is 54
+it works when nobody canceled
+  given guests = [{"name":"Cleo","age":9}]
+  expect total is 9
+it works when everyone canceled
+  given guests = [null,null]
+  expect total is 0
+```
+
+::: Hint 1
+Which guest doesn't have an age?
+:::
+
+::: Hint 2
+Only add the age `if (guest !== null)`.
+:::
+
+::: One way to do it
+```ts solution
+const guests = [{ name: "Ana", age: 14 }, null, { name: "Ben", age: 40 }];
+let total = 0;
+
+for (const guest of guests) {
+  if (guest !== null) {
+    total = total + guest.age;
+  }
+}
+
+console.log(total);
+```
+:::
+
+### How would you store it? {#keep-no-score}
+
+A program stores a test score from 0 to 100 for each student. One student was sick and doesn't have a score yet. What would you store for them?
+
+Decide first, and then open the answers.
+
+::: `0`
+That's a real score. It would look like the student failed, and the average would be too low.
+:::
+
+::: `null`
+**This is the best choice.** It says, on purpose, that there is no score. The program can check for it and leave this student out of the average.
+:::
+
+::: `-1`
+This isn't a real score, so it could work. But everyone who reads the code has to know what it means, and if you forget to check for it even once, the average is wrong and there's no error to warn you.
+:::
+
+### The longest word {#longest-word}
+
+`words` is an array of strings. Use a loop to find the longest word, and store that **string** in `longest`. We've already created `longest` for you, as an empty string. If two words are equally long, choose the earlier one.
+
+```ts
+const words = ["sun", "cloud", "storm"];
+let longest = "";
+
+```
+
+```test
+cloud is the first of the two longest words
+  expect longest is "cloud"
+it works for other words
+  given words = ["a","bb","ccc"]
+  expect longest is "ccc"
+it stays empty when there are no words
+  given words = []
+  expect longest is ""
+```
+
+::: Hint 1
+Remember the longest word so far, and compare every word with it.
+:::
+
+::: Hint 2
+Compare their lengths: `word.length > longest.length`.
+:::
+
+::: One way to do it
+```ts solution
+const words = ["sun", "cloud", "storm"];
+let longest = "";
+
+for (const word of words) {
+  if (word.length > longest.length) {
+    longest = word;
+  }
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Find the mistake {#repair-parcels}
+
+`shelves` is an array. Each value is an object with a `weight`, which is a number, or `null` if the shelf is empty. This program uses a loop to count the parcels that weigh more than 5 kilos, and it should store that **number** in `heavy`. But it stops with an error. Run it and fix it.
+
+```ts
+const shelves = [{ weight: 8 }, { weight: 2 }, null];
+let heavy = 0;
+
+for (const parcel of shelves) {
+  if (parcel.weight > 5) {
+    heavy = heavy + 1;
+  }
+}
+
+console.log(heavy);
+```
+
+```test
+one parcel is heavy
+  expect heavy is 1
+it works when no shelf is empty
+  given shelves = [{"weight":6},{"weight":9}]
+  expect heavy is 2
+it works when every shelf is empty
+  given shelves = [null,null]
+  expect heavy is 0
+```
+
+::: Hint 1
+Which shelf doesn't have a weight?
+:::
+
+::: Hint 2
+Check whether there is a parcel first: `parcel !== null && ...`
+:::
+
+::: One way to do it
+```ts solution
+const shelves = [{ weight: 8 }, { weight: 2 }, null];
+let heavy = 0;
+
+for (const parcel of shelves) {
+  if (parcel !== null && parcel.weight > 5) {
+    heavy = heavy + 1;
+  }
+}
+
+console.log(heavy);
+```
+:::
+
+### How would you store it? {#keep-no-phone}
+
+A program stores a phone number for each customer, as a string. Some customers don't have a phone. What would you store for them?
+
+Decide first, and then open the answers.
+
+::: `"none"`
+This is a string like any other, so the program might try to call it. And someone else might write `"no"` or `"-"` instead.
+:::
+
+::: `null`
+**This is the best choice.** Nobody can mistake this for a phone number, and it's easy to check for: `phone === null`.
+:::
+
+::: `"000000"`
+This looks like a real phone number, and nobody can tell that it isn't.
+:::
+
+### Words with an e {#with-letter}
+
+`words` is an array of strings in lowercase letters. We've already created `withE` for you, as an empty array. Use a loop to add every word that contains an `e`, in the same order, so that `withE` becomes an array of **strings**.
+
+```ts
+const words = ["tree", "moon", "lake"];
+const withE = [];
+
+```
+
+```test
+tree and lake have an e
+  expect withE is ["tree","lake"]
+it works for other words
+  given words = ["sky","sea"]
+  expect withE is ["sea"]
+there might not be any
+  given words = ["sun"]
+  expect withE is []
+```
+
+::: Hint 1
+A string can tell you whether it contains something.
+:::
+
+::: Hint 2
+Use `word.includes("e")` as your question.
+:::
+
+::: One way to do it
+```ts solution
+const words = ["tree", "moon", "lake"];
+const withE = [];
+
+for (const word of words) {
+  if (word.includes("e")) {
+    withE.push(word);
+  }
+}
+```
+:::

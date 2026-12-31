@@ -1,0 +1,766 @@
+---
+jnote: 1
+id: F1
+title: Inputs and results
+goal: Write your own function that takes values in and gives a result back.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+You've been using functions for a while, like `console.log(...)` and `word.includes(...)`. A **function** is a piece of code with a name, and it does its job whenever you use that name. Now you'll write your own. What does this print?
+
+```ts
+function double(value) {
+  return value * 2;
+}
+
+console.log(double(5));
+console.log(double(40));
+```
+
+The first line gives the function its name, `double`, and says that it needs one input, which we call `value`. An input like that is called a **parameter**. It's a variable that gets its value when you use the function, so it's 5 the first time and 40 the second time.
+
+`return` gives the result back to the place where you used the function. So `double(5)` becomes 10, and that's what gets printed.
+
+Using a function is known as **calling** it. The lines inside don't run when you create the function, but only when you call it. In which order does this print its lines?
+
+```ts
+function greet(name) {
+  console.log(`Hello ${name}`);
+}
+
+console.log("start");
+greet("Ana");
+greet("Ben");
+```
+
+`start` comes first, even though the function is written above it. After that we call `greet` twice, and each call runs the line inside with a different name.
+
+A function can have several inputs, with commas between them. The result is a value like any other, so you can store it in a variable and use it later.
+
+```ts
+function cost(amount, price) {
+  return amount * price;
+}
+
+const apples = cost(3, 2);
+const pears = cost(2, 5);
+console.log(apples + pears);
+```
+
+The order decides which value goes where. In `cost(3, 2)`, `amount` is 3 because it comes first, and `price` is 2. That makes 6 for the apples and 10 for the pears, which is 16 together.
+
+`return` does one more thing: it ends the function right away, so the lines after it don't run. What do these two people pay?
+
+```ts
+function ticket(age) {
+  if (age < 12) {
+    return 5;
+  }
+  return 9;
+}
+
+console.log(ticket(8));
+console.log(ticket(30));
+```
+
+For someone who is 8, the function gives back 5 and stops there. It only reaches `return 9` when the condition is false, and that's why we don't need an `else`.
+
+Printing a value isn't the same as giving it back, although the two are easy to mix up. This function prints its answer, but it doesn't have a `return`. What do you think is in `sum`?
+
+```ts
+function add(a, b) {
+  console.log(a + b);
+}
+
+const sum = add(2, 3);
+console.log(sum);
+```
+
+The function prints 5, but `sum` is `undefined`. A function without a `return` gives you `undefined`, because there's no result to give back. The 5 is on the screen, but the program can't do anything with it anymore.
+
+**Should you return a value or print it?** Usually, return it. Then whoever calls the function can print it, store it, compare it or calculate with it. Only print inside a function when showing something is its whole job, like `greet`.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### A result as an input {#result-as-input}
+
+What does this print?
+
+```ts
+function addTen(points) {
+  return points + 10;
+}
+
+const first = addTen(5);
+console.log(first);
+console.log(addTen(first));
+```
+
+::: Why does it print that?
+The first call gives back 15, and we store that in `first`. The second call starts from 15, so it gives back 25.
+:::
+
+Make it print `25` and `45`. One small change inside the function is enough.
+
+```test
+it prints 25, then 45
+  prints "25"
+  prints "45"
+```
+
+::: One way to do it
+```ts solution
+function addTen(points) {
+  return points + 20;
+}
+
+const first = addTen(5);
+console.log(first);
+console.log(addTen(first));
+```
+:::
+
+### Which return? {#which-return}
+
+What does this print?
+
+```ts
+function size(boxes) {
+  if (boxes > 10) {
+    return "big";
+  }
+  return "small";
+}
+
+console.log(size(10));
+console.log(size(11));
+```
+
+::: Why does it print that?
+10 isn't greater than 10, so the first call goes on to the last line and gives back `"small"`. The second call gives back `"big"` and stops there.
+:::
+
+Make it print `big` twice by changing the function, and leave the last two lines as they are.
+
+```test
+it prints big, then big
+  prints "big"
+  prints "big"
+```
+
+::: One way to do it
+```ts solution
+function size(boxes) {
+  if (boxes >= 10) {
+    return "big";
+  }
+  return "small";
+}
+
+console.log(size(10));
+console.log(size(11));
+```
+:::
+
+### Printing and returning {#print-and-return}
+
+This function does both. What does the program print?
+
+```ts
+function half(value) {
+  console.log("halving");
+  return value / 2;
+}
+
+const result = half(12);
+console.log("done");
+console.log(result);
+```
+
+::: Why does it print that?
+The call prints `halving` and gives back 6. We store the 6 in `result`, and it only gets printed on the last line.
+:::
+
+Make it print `halving`, `halving`, `done` and `3`. You don't have to change the function, only how it's used.
+
+```test
+it prints halving, then halving, then done, then 3
+  prints "halving"
+  prints "halving"
+  prints "done"
+  prints "3"
+```
+
+::: One way to do it
+```ts solution
+function half(value) {
+  console.log("halving");
+  return value / 2;
+}
+
+const result = half(half(12));
+console.log("done");
+console.log(result);
+```
+:::
+
+## Development
+
+### Celsius to Fahrenheit {#to-fahrenheit}
+
+Write the line inside `toFahrenheit`. Its input `celsius` is a number, and it should give back the same temperature in Fahrenheit, also as a **number**. To get it, multiply by 1.8 and then add 32, so 10 becomes 50. The last line already calls your function and stores what it gives back in `result`.
+
+```ts
+const today = 10;
+
+function toFahrenheit(celsius) {
+  
+}
+
+const result = toFahrenheit(today);
+```
+
+```test
+10 degrees becomes 50
+  expect result is 50
+20 degrees becomes 68
+  given today = 20
+  expect result is 68
+0 degrees becomes 32
+  given today = 0
+  expect result is 32
+```
+
+::: Hint 1
+The function has to give its answer back, so the line starts with `return`.
+:::
+
+::: Hint 2
+Calculate with the input: `celsius * 1.8 + 32`.
+:::
+
+::: One way to do it
+```ts solution
+const today = 10;
+
+function toFahrenheit(celsius) {
+  return celsius * 1.8 + 32;
+}
+
+const result = toFahrenheit(today);
+```
+:::
+
+### The larger number {#larger}
+
+Write the inside of `larger`. Its inputs `a` and `b` are numbers, and it should give back the larger of the two, as a **number**. If they're the same, it doesn't matter which one you give back. The last line stores what your function gives back in `result`.
+
+```ts
+const left = 4;
+const right = 9;
+
+function larger(a, b) {
+  
+}
+
+const result = larger(left, right);
+```
+
+```test
+9 is larger than 4
+  expect result is 9
+it works when the first number is larger
+  given left = 12
+  expect result is 12
+it works when they're the same
+  given left = 5
+  given right = 5
+  expect result is 5
+```
+
+::: Hint 1
+Compare the two inputs with an `if`.
+:::
+
+::: Hint 2
+Return `a` inside the `if`. After it, you only get there when `a` isn't larger, so return `b`.
+:::
+
+::: One way to do it
+```ts solution
+const left = 4;
+const right = 9;
+
+function larger(a, b) {
+  if (a > b) {
+    return a;
+  }
+  return b;
+}
+
+const result = larger(left, right);
+```
+:::
+
+### A whole function {#welcome}
+
+This time, write the whole function yourself. Call it `welcome`. It has one input, a string with someone's name, and it should give back a **string** like `Welcome, Ana!`. The last line already calls it and stores what it gives back in `line`.
+
+```ts
+const visitor = "Ana";
+
+
+const line = welcome(visitor);
+```
+
+```test
+Ana gets a welcome
+  expect line is "Welcome, Ana!"
+it works for Ben
+  given visitor = "Ben"
+  expect line is "Welcome, Ben!"
+```
+
+::: Hint 1
+Start with `function welcome(name) {` and end with `}`.
+:::
+
+::: Hint 2
+Inside, give back a template: a string between backticks, with `${name}` in it.
+:::
+
+::: One way to do it
+```ts solution
+const visitor = "Ana";
+
+function welcome(name) {
+  return `Welcome, ${name}!`;
+}
+
+const line = welcome(visitor);
+```
+:::
+
+### One function, used twice {#count-above}
+
+Write the inside of `countAbove`. Its input `list` is an array of numbers and `limit` is a number. Use a loop to count the numbers in the array that are greater than the limit, and give back that **number**. We call your function twice, and store what it gives back in `good` and `great`.
+
+```ts
+const scores = [45, 80, 60, 92];
+
+function countAbove(list, limit) {
+  
+}
+
+const good = countAbove(scores, 50);
+const great = countAbove(scores, 90);
+```
+
+```test
+3 scores are above 50, and 1 is above 90
+  expect good is 3
+  expect great is 1
+a score of exactly 50 or 90 doesn't count
+  given scores = [50,90,91]
+  expect good is 2
+  expect great is 1
+it works for an empty array
+  given scores = []
+  expect good is 0
+  expect great is 0
+```
+
+::: Hint 1
+Create a variable for the count inside the function, before the loop.
+:::
+
+::: Hint 2
+Go through the array with `for (const score of list)`, and compare each score with `limit`.
+:::
+
+::: Hint 3
+Return the count after the loop has ended, so below its `}`.
+:::
+
+::: One way to do it
+```ts solution
+const scores = [45, 80, 60, 92];
+
+function countAbove(list, limit) {
+  let count = 0;
+  for (const score of list) {
+    if (score > limit) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+const good = countAbove(scores, 50);
+const great = countAbove(scores, 90);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### At the museum {#museum-price}
+
+Write the inside of `entryPrice`. Its input `age` is a number, and it should give back a price, also a **number**. The price is 5 for anyone younger than 12, 7 for anyone who is 65 or older, and 10 for everyone else. The last line stores what your function gives back in `price`.
+
+```ts
+const visitorAge = 30;
+
+function entryPrice(age) {
+  
+}
+
+const price = entryPrice(visitorAge);
+```
+
+```test
+someone who is 30 pays 10
+  expect price is 10
+someone who is 11 pays 5
+  given visitorAge = 11
+  expect price is 5
+someone who is 12 pays 10
+  given visitorAge = 12
+  expect price is 10
+someone who is 65 pays 7
+  given visitorAge = 65
+  expect price is 7
+```
+
+::: Hint 1
+There are three possible prices, so you need three lines with `return`.
+:::
+
+::: Hint 2
+Start with `if (age < 12)`, then `if (age >= 65)`.
+:::
+
+::: One way to do it
+```ts solution
+const visitorAge = 30;
+
+function entryPrice(age) {
+  if (age < 12) {
+    return 5;
+  }
+  if (age >= 65) {
+    return 7;
+  }
+  return 10;
+}
+
+const price = entryPrice(visitorAge);
+```
+:::
+
+### What should it do? {#average-design}
+
+A program needs the average of an array of scores in two places. In one it shows the average on the screen, and in the other it compares it with last week's average. What should the function `average` do with its answer?
+
+Decide first, and then open the answers.
+
+::: Print it
+That works for showing it, but the function gives back `undefined`, so there's nothing to compare with last week.
+:::
+
+::: Return it
+**This is the best choice.** Now the program can do both. One place prints the result, and the other compares it.
+:::
+
+::: Print it and return it
+Both places get their number, but now the average also shows up on the screen every time the program only wanted to compare it.
+:::
+
+### Find the mistake {#repair-sum}
+
+`sum` should use a loop to add up all the numbers in an array and give back the total, a **number**. The last line stores what it gives back in `total`. But the total is wrong. Run the program and fix it.
+
+```ts
+const prices = [4, 10, 6];
+
+function sum(list) {
+  let result = 0;
+  for (const price of list) {
+    result = result + price;
+    return result;
+  }
+}
+
+const total = sum(prices);
+console.log(total);
+```
+
+```test
+4, 10 and 6 add up to 20
+  expect total is 20
+it works for a longer array
+  given prices = [1,2,3,4]
+  expect total is 10
+an empty array adds up to 0
+  given prices = []
+  expect total is 0
+```
+
+::: Hint 1
+How many rounds does the loop get to do?
+:::
+
+::: Hint 2
+`return` ends the function right away, also in the middle of a loop. When do you want it to end?
+:::
+
+::: One way to do it
+```ts solution
+const prices = [4, 10, 6];
+
+function sum(list) {
+  let result = 0;
+  for (const price of list) {
+    result = result + price;
+  }
+  return result;
+}
+
+const total = sum(prices);
+console.log(total);
+```
+:::
+
+### The cheapest book {#cheapest-book}
+
+`books` is an array of objects with a `title`, which is a string, and a `price`, which is a number. Use a loop to find the book with the lowest price, and store its title, a **string**, in a variable named `cheapest`. There is always at least one book, and no two books have the same price.
+
+```ts
+const books = [{ title: "Dune", price: 12 }, { title: "Emma", price: 8 }, { title: "Momo", price: 9 }];
+
+```
+
+```test
+Emma is the cheapest
+  expect cheapest is "Emma"
+it works when the first book is the cheapest
+  given books = [{"title":"Heidi","price":3},{"title":"Dune","price":12}]
+  expect cheapest is "Heidi"
+it works when the last book is the cheapest
+  given books = [{"title":"Dune","price":250},{"title":"Emma","price":140}]
+  expect cheapest is "Emma"
+```
+
+::: Hint 1
+Before the loop, start with the first book: `let best = books[0];`
+:::
+
+::: Hint 2
+In each round, compare the price of the book with `best.price`.
+:::
+
+::: Hint 3
+After the loop, `best.title` is the string you need.
+:::
+
+::: One way to do it
+```ts solution
+const books = [{ title: "Dune", price: 12 }, { title: "Emma", price: 8 }, { title: "Momo", price: 9 }];
+
+let best = books[0];
+for (const book of books) {
+  if (book.price < best.price) {
+    best = book;
+  }
+}
+const cheapest = best.title;
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Sending a parcel {#shipping-cost}
+
+Write the inside of `shippingCost`. Its input `weight` is a number of kilos, and it should give back a price, also a **number**. The price is 4 for a parcel of up to 2 kilos, 9 for a heavier one of up to 10 kilos, and 15 for anything heavier than that. The last line stores what your function gives back in `cost`.
+
+```ts
+const parcel = 5;
+
+function shippingCost(weight) {
+  
+}
+
+const cost = shippingCost(parcel);
+```
+
+```test
+5 kilos costs 9
+  expect cost is 9
+exactly 2 kilos costs 4
+  given parcel = 2
+  expect cost is 4
+exactly 10 kilos costs 9
+  given parcel = 10
+  expect cost is 9
+11 kilos costs 15
+  given parcel = 11
+  expect cost is 15
+```
+
+::: Hint 1
+There are three possible prices, so you need three lines with `return`.
+:::
+
+::: Hint 2
+Start with `if (weight <= 2)`. If that's false, the next question is whether the weight is at most 10.
+:::
+
+::: One way to do it
+```ts solution
+const parcel = 5;
+
+function shippingCost(weight) {
+  if (weight <= 2) {
+    return 4;
+  }
+  if (weight <= 10) {
+    return 9;
+  }
+  return 15;
+}
+
+const cost = shippingCost(parcel);
+```
+:::
+
+### What should it do? {#password-design}
+
+Two pages of a website check whether a password is long enough. Each page shows its own message when it isn't. What should the function `isLongEnough` do with its answer?
+
+Decide first, and then open the answers.
+
+::: Print a message
+Then both pages would show the same message, and neither page can find out what the answer was.
+:::
+
+::: Return a string, `"yes"` or `"too short"`
+This can work, but each page has to compare with exactly the right string. One spelling mistake and the check never works, without any error.
+:::
+
+::: Return `true` or `false`
+**This is the best choice.** It's a yes-or-no question, so each page can write `if (isLongEnough(password))` and show the message it wants.
+:::
+
+### Find the mistake {#repair-long-words}
+
+`countLong` should use a loop to count the words with more than 4 letters, and give back that **number**. The last line stores what it gives back in `long`. But the count is wrong. Run the program and fix it.
+
+```ts
+const words = ["cloud", "sun", "storm"];
+
+function countLong(list) {
+  let count = 0;
+  for (const word of list) {
+    if (word.length > 4) {
+      count = count + 1;
+      return count;
+    }
+  }
+}
+
+const long = countLong(words);
+console.log(long);
+```
+
+```test
+cloud and storm are long
+  expect long is 2
+it works for other words
+  given words = ["window","chair","table","bed"]
+  expect long is 3
+it gives back 0 when every word is short
+  given words = ["sun","sky"]
+  expect long is 0
+```
+
+::: Hint 1
+What happens after the first long word?
+:::
+
+::: Hint 2
+`return` ends the function right away, also in the middle of a loop. When do you want it to end?
+:::
+
+::: One way to do it
+```ts solution
+const words = ["cloud", "sun", "storm"];
+
+function countLong(list) {
+  let count = 0;
+  for (const word of list) {
+    if (word.length > 4) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+const long = countLong(words);
+console.log(long);
+```
+:::
+
+### The oldest person {#oldest-person}
+
+`people` is an array of objects with a `name`, which is a string, and an `age`, which is a number. Use a loop to find the oldest person, and store their name, a **string**, in a variable named `oldest`. There is always at least one person, and no two people have the same age.
+
+```ts
+const people = [{ name: "Ana", age: 14 }, { name: "Ben", age: 40 }, { name: "Cleo", age: 31 }];
+
+```
+
+```test
+Ben is the oldest
+  expect oldest is "Ben"
+it works when the first person is the oldest
+  given people = [{"name":"Dev","age":70},{"name":"Ana","age":14}]
+  expect oldest is "Dev"
+it works when the last person is the oldest
+  given people = [{"name":"Ana","age":1},{"name":"Cleo","age":2}]
+  expect oldest is "Cleo"
+```
+
+::: Hint 1
+Before the loop, start with the first person: `let best = people[0];`
+:::
+
+::: Hint 2
+In each round, compare the age of the person with `best.age`.
+:::
+
+::: Hint 3
+After the loop, `best.name` is the string you need.
+:::
+
+::: One way to do it
+```ts solution
+const people = [{ name: "Ana", age: 14 }, { name: "Ben", age: 40 }, { name: "Cleo", age: 31 }];
+
+let best = people[0];
+for (const person of people) {
+  if (person.age > best.age) {
+    best = person;
+  }
+}
+const oldest = best.name;
+```
+:::

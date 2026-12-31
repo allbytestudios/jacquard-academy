@@ -1,0 +1,607 @@
+---
+jnote: 1
+id: D1
+title: Strings
+goal: Get letters from a string, search in it, and build new strings.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+Names, messages, passwords, addresses: a lot of what programs work with is text. You already know that text goes inside quotes and is called a **string**. A string is a row of **characters**. Those can be letters, but also digits, spaces and punctuation.
+
+Every character in a string has a position. To get a character, write its position inside square brackets. Which two do you think this prints?
+
+```ts
+const city = "Paris";
+
+console.log(city[1]);
+console.log(city[city.length - 1]);
+```
+
+`city[1]` is the second character, because **positions start at 0**. That also means the last position is always one less than the length. Here there are 5 characters, and the last one is at position 4.
+
+| Position | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Value | P | a | r | i | s |
+
+Strings also come with some useful tools. To use one, write a dot, its name, and parentheses. This program uses `city` from the program above.
+
+```ts
+console.log(city.toUpperCase());
+console.log(city.includes("ri"));
+console.log(city.slice(0, 3));
+console.log(city);
+```
+
+- `toUpperCase()` gives you the string in capitals, and `toLowerCase()` in lowercase letters.
+- `includes("ri")` tells you whether the string contains `ri`.
+- `slice(0, 3)` gives you a piece of the string, from position 0 up to position 3, but **not including** position 3.
+
+Now look at the last line. `city` hasn't changed, because strings never change. You always get a **new** string, so store it in a variable if you need it later.
+
+You can join strings with `+`, but with several pieces, a **template** is easier to read. Write it inside backticks instead of quotes. Whatever you put inside `${ }` is worked out first.
+
+```ts
+const name = "Ana";
+const points = 7;
+
+console.log(name + " has " + points + " points");
+console.log(`${name} has ${points} points`);
+console.log(`Next round: ${points + 1}`);
+```
+
+The first two lines print the same thing. With backticks, you can write the sentence the way it will look, including the spaces. On many keyboards, you'll find the backtick at the top left, below Esc.
+
+A loop can go through a string one character at a time. It can also build a new string, by adding a little in every round. What does this print?
+
+```ts
+const word = "loop";
+let result = "";
+
+for (let i = 0; i < word.length; i++) {
+  result = result + word[i] + "-";
+}
+console.log(result);
+```
+
+`result` starts as an empty string and gets longer in every round: first `l-`, then `l-o-`, and so on. It's the same idea as starting at 0 and adding up numbers.
+
+When you don't need the position, you can use a shorter loop: `for (const letter of word)`. In each round, `letter` is the next character.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Positions in a string {#letters}
+
+What does this print?
+
+```ts
+const fruit = "melon";
+
+console.log(fruit[0]);
+console.log(fruit[3]);
+console.log(fruit.length);
+```
+
+::: Why does it print that?
+Position 0 is the first character, so position 3 is the fourth.
+:::
+
+Make it print `l`, `n` and `5` by changing only the positions.
+
+```test
+it prints l, then n, then 5
+  prints "l"
+  prints "n"
+  prints "5"
+```
+
+::: One way to do it
+```ts solution
+const fruit = "melon";
+
+console.log(fruit[2]);
+console.log(fruit[4]);
+console.log(fruit.length);
+```
+:::
+
+### Does it change? {#stays-the-same}
+
+Look closely at what gets stored in a variable. Capitals matter here. What does this print?
+
+```ts
+const pet = "cat";
+pet.toUpperCase();
+const loud = pet.toUpperCase();
+
+console.log(pet);
+console.log(loud);
+```
+
+::: Why does it print that?
+Line 2 makes a new string, but it isn't stored anywhere, and `pet` never changes. Line 3 does store the new string, in `loud`.
+:::
+
+Make it print `cat` and `ca`. Use `slice`.
+
+```test
+it prints cat, then ca
+  prints "cat"
+  prints "ca"
+```
+
+::: One way to do it
+```ts solution
+const pet = "cat";
+const loud = pet.slice(0, 2);
+
+console.log(pet);
+console.log(loud);
+```
+:::
+
+### Looping through a string {#count-letters}
+
+What does this print?
+
+```ts
+const word = "banana";
+let count = 0;
+
+for (const letter of word) {
+  if (letter === "a") {
+    count = count + 1;
+  }
+}
+console.log(`${count} times`);
+```
+
+::: Why does it print that?
+The loop has six rounds, one for each letter, and in three of them the letter is an `a`.
+:::
+
+Make it print `2 times` with the same word. You still need to use a loop.
+
+```test
+it prints 2 times
+  prints "2 times"
+```
+
+::: One way to do it
+```ts solution
+const word = "banana";
+let count = 0;
+
+for (const letter of word) {
+  if (letter === "n") {
+    count = count + 1;
+  }
+}
+console.log(`${count} times`);
+```
+:::
+
+## Development
+
+### Initials {#initials}
+
+`first` and `last` are strings with someone's first and last name. Create a variable named `initials` with the first letter of each name, and a dot after both, like `A.B.` It should be a **string**.
+
+```ts
+const first = "Ana";
+const last = "Berg";
+
+```
+
+```test
+Ana Berg is A.B.
+  expect initials is "A.B."
+it works for other names
+  given first = "Dev"
+  given last = "Cole"
+  expect initials is "D.C."
+```
+
+::: Hint 1
+The first letter is at position 0.
+:::
+
+::: Hint 2
+With a template, `${first[0]}.` gives you the first half.
+:::
+
+::: One way to do it
+```ts solution
+const first = "Ana";
+const last = "Berg";
+
+const initials = `${first[0]}.${last[0]}.`;
+```
+:::
+
+### Capitals or not {#same-word}
+
+Someone typed an answer, which is stored in the string `answer`. Create a variable named `agreed` that says whether they typed `yes`. It should be a **boolean**, and it shouldn't matter whether they used capitals.
+
+```ts
+const answer = "Yes";
+
+```
+
+```test
+Yes counts
+  expect agreed is true
+YES counts
+  given answer = "YES"
+  expect agreed is true
+yes counts
+  given answer = "yes"
+  expect agreed is true
+no doesn't
+  given answer = "no"
+  expect agreed is false
+```
+
+::: Hint 1
+Turn the answer into lowercase letters first. Then you only have one thing to compare it with.
+:::
+
+::: Hint 2
+`answer.toLowerCase()` gives you a string, so you can compare it with `===`.
+:::
+
+::: One way to do it
+```ts solution
+const answer = "Yes";
+
+const agreed = answer.toLowerCase() === "yes";
+```
+:::
+
+### Hide the letters {#hide-letters}
+
+`password` is a string. We want to hide it by showing a `*` for every character. We've already created `hidden` for you, as an empty string, and written the loop. Write what happens inside the loop, so that `hidden` becomes a **string** with the right number of stars.
+
+```ts
+const password = "tiger";
+let hidden = "";
+
+for (const letter of password) {
+
+}
+```
+
+```test
+tiger becomes 5 stars
+  expect hidden is "*****"
+it works for another password
+  given password = "secret99"
+  expect hidden is "********"
+an empty password stays empty
+  given password = ""
+  expect hidden is ""
+```
+
+::: Hint 1
+The loop has one round for each character. What should you add in each round?
+:::
+
+::: Hint 2
+Inside the loop: `hidden = hidden + "*";`
+:::
+
+::: One way to do it
+```ts solution
+const password = "tiger";
+let hidden = "";
+
+for (const letter of password) {
+  hidden = hidden + "*";
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Without spaces {#without-spaces}
+
+`phone` is a string with a phone number that has spaces in it. Use a loop to copy it without the spaces, and store the result, a **string**, in `digits`. We've already created `digits` for you, as an empty string.
+
+```ts
+const phone = "06 12 34";
+let digits = "";
+
+```
+
+```test
+the spaces are gone
+  expect digits is "061234"
+it works for another number
+  given phone = "1 2 3"
+  expect digits is "123"
+a number without spaces stays the same
+  given phone = "555"
+  expect digits is "555"
+```
+
+::: Hint 1
+Go through the characters with `for (const character of phone)`.
+:::
+
+::: Hint 2
+Only add a character when it isn't a space: `character !== " "`.
+:::
+
+::: One way to do it
+```ts solution
+const phone = "06 12 34";
+let digits = "";
+
+for (const character of phone) {
+  if (character !== " ") {
+    digits = digits + character;
+  }
+}
+```
+:::
+
+### Capital first {#capital-first}
+
+`name` is a string with at least two letters, but the capitals may be wrong. Create a variable named `tidy` with the same name, starting with a capital and followed by lowercase letters. It should be a **string**.
+
+```ts
+const name = "bEN";
+
+```
+
+```test
+bEN becomes Ben
+  expect tidy is "Ben"
+ana becomes Ana
+  given name = "ana"
+  expect tidy is "Ana"
+CLEO becomes Cleo
+  given name = "CLEO"
+  expect tidy is "Cleo"
+```
+
+::: Hint 1
+Work with two pieces: the first letter, and everything after it.
+:::
+
+::: Hint 2
+`name.slice(1, name.length)` gives you everything after the first letter.
+:::
+
+::: One way to do it
+```ts solution
+const name = "bEN";
+
+const tidy = name[0].toUpperCase() + name.slice(1, name.length).toLowerCase();
+```
+:::
+
+### Find the mistake {#repair-discount}
+
+`price` is a number. Customers get 5 off when the price is 50 or more, and `pay` should be the **number** they have to pay. The program runs, but someone whose price is exactly 50 pays too much. Fix it.
+
+```ts
+const price = 50;
+let pay = price;
+
+if (price > 50) {
+  pay = price - 5;
+}
+
+console.log(pay);
+```
+
+```test
+50 becomes 45
+  expect pay is 45
+80 becomes 75
+  given price = 80
+  expect pay is 75
+49 stays 49
+  given price = 49
+  expect pay is 49
+```
+
+::: Hint 1
+When the price is 50, is the answer to the `if` question true or false?
+:::
+
+::: Hint 2
+"50 or more" is `>= 50`.
+:::
+
+::: One way to do it
+```ts solution
+const price = 50;
+let pay = price;
+
+if (price >= 50) {
+  pay = price - 5;
+}
+
+console.log(pay);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Dots become dashes {#dots-to-dashes}
+
+`date` is a string, like `1.5.2030`. Use a loop to copy it with a `-` instead of every dot, and store the result, a **string**, in `dashed`. We've already created `dashed` for you, as an empty string.
+
+```ts
+const date = "1.5.2030";
+let dashed = "";
+
+```
+
+```test
+the dots are now dashes
+  expect dashed is "1-5-2030"
+it works for another date
+  given date = "24.12.1999"
+  expect dashed is "24-12-1999"
+a date without dots stays the same
+  given date = "2030"
+  expect dashed is "2030"
+```
+
+::: Hint 1
+Go through the characters with `for (const character of date)`.
+:::
+
+::: Hint 2
+Add one character in each round. If the character is a dot, add a `-`. Otherwise, add the character itself.
+:::
+
+::: One way to do it
+```ts solution
+const date = "1.5.2030";
+let dashed = "";
+
+for (const character of date) {
+  if (character === ".") {
+    dashed = dashed + "-";
+  } else {
+    dashed = dashed + character;
+  }
+}
+```
+:::
+
+### The last four {#hide-card}
+
+`card` is a string with the number of a bank card, which has at least four digits. Create a variable named `shown` that only shows the last four, like `ends in 7890`. It should be a **string**.
+
+```ts
+const card = "1234567890";
+
+```
+
+```test
+it ends in 7890
+  expect shown is "ends in 7890"
+it works for another card
+  given card = "555566"
+  expect shown is "ends in 5566"
+it works for exactly four digits
+  given card = "4321"
+  expect shown is "ends in 4321"
+```
+
+::: Hint 1
+At which position do the last four digits start? That depends on the length.
+:::
+
+::: Hint 2
+The piece starts at `card.length - 4` and ends at `card.length`.
+:::
+
+::: One way to do it
+```ts solution
+const card = "1234567890";
+
+const shown = `ends in ${card.slice(card.length - 4, card.length)}`;
+```
+:::
+
+### Find the mistake {#repair-countdown}
+
+`start` is a number. This program uses a loop to add up `start` and every number below it, down to 1. The result, a **number**, goes in `sum`. The program runs, but it leaves out the 1. Fix it.
+
+```ts
+const start = 4;
+let sum = 0;
+
+for (let i = start; i > 1; i = i - 1) {
+  sum = sum + i;
+}
+
+console.log(sum);
+```
+
+```test
+4 + 3 + 2 + 1 is 10
+  expect sum is 10
+it works for other starting numbers
+  given start = 6
+  expect sum is 21
+starting at 1 gives 1
+  given start = 1
+  expect sum is 1
+```
+
+::: Hint 1
+When `i` is 1, is the answer to the loop's question true or false?
+:::
+
+::: Hint 2
+Keep going while `i >= 1`.
+:::
+
+::: One way to do it
+```ts solution
+const start = 4;
+let sum = 0;
+
+for (let i = start; i >= 1; i = i - 1) {
+  sum = sum + i;
+}
+
+console.log(sum);
+```
+:::
+
+### The same both ways {#more-palindrome}
+
+Some words, like `level`, read the same forwards and backwards. `word` is a string. First, use a loop to store the word back to front in `backwards`, as a **string**. We've already created that variable for you. Then create a variable named `same` that says whether the word reads the same both ways. It should be a **boolean**.
+
+```ts
+const word = "level";
+let backwards = "";
+
+```
+
+```test
+level reads the same both ways
+  expect backwards is "level"
+  expect same is true
+loop doesn't
+  given word = "loop"
+  expect backwards is "pool"
+  expect same is false
+```
+
+::: Hint 1
+Go through the letters from front to back, but put each new letter **before** what you already have.
+:::
+
+::: Hint 2
+Inside the loop: `backwards = letter + backwards;`
+:::
+
+::: One way to do it
+```ts solution
+const word = "level";
+let backwards = "";
+
+for (const letter of word) {
+  backwards = letter + backwards;
+}
+const same = word === backwards;
+```
+:::

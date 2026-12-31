@@ -1,0 +1,627 @@
+---
+jnote: 1
+id: D4
+title: Objects
+goal: Store values that belong together in one variable, each with its own name.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+A book has a title and a number of pages, and someone may have borrowed it. Those are three different kinds of values, but they all belong to one book. If we use three separate variables, nothing shows that they belong together. If we use an array, `book[1]` doesn't tell us that it's the number of pages.
+
+An **object** solves this. It holds values together and gives each one a name. We call a value with a name a **property**.
+
+```ts
+const book = {
+  title: "Dune",
+  pages: 412,
+  lent: false,
+};
+
+console.log(book.title);
+console.log(book.pages + 1);
+```
+
+The properties go inside `{ }`. Each one has a name, a `:` and a value, and there are commas between them.
+
+This is also what the dot is for. `book.title` gives you the `title` that belongs to `book`. You've been using properties all along: `word.length` is a property of a string, and `console` is an object that comes with JavaScript.
+
+You can give a property a new value, just like a variable. What does this print?
+
+```ts
+book.lent = true;
+book.pages = book.pages + 10;
+
+console.log(book);
+```
+
+`const` allows this for the same reason it does with arrays. `book` is still the same object, and only the values inside it have changed.
+
+Objects are especially useful in arrays. Here, each value in the array is one book, and all the books have the same properties. Which titles do you think this prints?
+
+```ts
+const books = [
+  { title: "Dune", pages: 412 },
+  { title: "Emma", pages: 474 },
+  { title: "Momo", pages: 304 },
+];
+
+console.log(books[1].title);
+
+for (const item of books) {
+  if (item.pages > 400) {
+    console.log(item.title);
+  }
+}
+```
+
+Read `books[1].title` from left to right: first you get the second book, and then its title. In the loop, `item` is a whole book, so `item.pages` is the number of pages in that book.
+
+A lot of the data in real programs looks like this: an array of objects.
+
+A property can be any kind of value, even an array or another object. To go further in, just add another dot or square brackets.
+
+```ts
+const player = {
+  name: "Ana",
+  scores: [12, 7],
+  home: { city: "Oslo" },
+};
+player.scores.push(30);
+
+console.log(player.scores[2]);
+console.log(player.home.city);
+```
+
+Each step takes you one level deeper. If you get lost, print the steps one at a time: first `player`, then `player.home`.
+
+**Array or object?** Use an array for values of the same kind, when there could be any number of them. Use an object for different facts about **one** thing.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Properties {#properties}
+
+Read the program line by line. What does it print?
+
+```ts
+const cat = { name: "Tom", age: 3 };
+cat.age = cat.age + 1;
+cat.name = "Tim";
+
+console.log(cat.name);
+console.log(cat.age);
+```
+
+::: Why does it print that?
+Both properties got a new value, and the old values are gone.
+:::
+
+Make it print `Tom` and `6`.
+
+```test
+it prints Tom, then 6
+  prints "Tom"
+  prints "6"
+```
+
+::: One way to do it
+```ts solution
+const cat = { name: "Tom", age: 3 };
+cat.age = cat.age * 2;
+
+console.log(cat.name);
+console.log(cat.age);
+```
+:::
+
+### An array of objects {#list-of-objects}
+
+What does this print?
+
+```ts
+const fruits = [
+  { name: "apple", price: 2 },
+  { name: "melon", price: 5 },
+  { name: "plum", price: 1 },
+];
+let total = 0;
+
+for (const fruit of fruits) {
+  if (fruit.price < 3) {
+    total = total + fruit.price;
+  }
+}
+console.log(total);
+console.log(fruits[2].name);
+```
+
+::: Why does it print that?
+Only the apple and the plum cost less than 3, and together they cost 3. `fruits[2]` is the third fruit.
+:::
+
+Make it print `8` and `apple` with the same fruits. You still need to use an array and a loop.
+
+```test
+it prints 8, then apple
+  prints "8"
+  prints "apple"
+```
+
+::: One way to do it
+```ts solution
+const fruits = [
+  { name: "apple", price: 2 },
+  { name: "melon", price: 5 },
+  { name: "plum", price: 1 },
+];
+let total = 0;
+
+for (const fruit of fruits) {
+  total = total + fruit.price;
+}
+console.log(total);
+console.log(fruits[0].name);
+```
+:::
+
+### One level deeper {#one-level-deeper}
+
+What does this print?
+
+```ts
+const trip = {
+  from: "Rome",
+  stops: ["Pisa", "Genoa"],
+};
+trip.stops.push(trip.from);
+
+console.log(trip.stops.length);
+console.log(trip.stops[2]);
+```
+
+::: Why does it print that?
+`trip.stops` is an array, so you can use `push` on it. That adds the value of `trip.from` to the end.
+:::
+
+Make it print `2` and `Rome`. You can change anything you like, as long as you still use an array.
+
+```test
+it prints 2, then Rome
+  prints "2"
+  prints "Rome"
+```
+
+::: One way to do it
+```ts solution
+const trip = {
+  from: "Rome",
+  stops: ["Pisa"],
+};
+trip.stops.push(trip.from);
+
+console.log(trip.stops.length);
+console.log(trip.stops[1]);
+```
+:::
+
+## Development
+
+### Create an object {#make-an-object}
+
+`name` is a string, and `age` is a number. Create a variable named `person` that contains an object with two properties: `name`, a **string**, and `age`, a **number**. Use the two variables for their values.
+
+```ts
+const name = "Ana";
+const age = 14;
+
+```
+
+```test
+it's Ana, who is 14
+  expect person is {"name":"Ana","age":14}
+it works for someone else
+  given name = "Ben"
+  given age = 40
+  expect person is {"name":"Ben","age":40}
+```
+
+::: Hint 1
+Write the properties inside `{ }`, with a comma between them.
+:::
+
+::: Hint 2
+In `name: name`, the first one is the name of the property, and the second one is your variable.
+:::
+
+::: One way to do it
+```ts solution
+const name = "Ana";
+const age = 14;
+
+const person = { name: name, age: age };
+```
+:::
+
+### Change an object {#birthday}
+
+`player` is an object with a `name`, which is a string, and `lives`, which is a number. The player loses one life. Change the object so that `player.lives` is a **number** that's one lower than before.
+
+```ts
+const player = { name: "Dev", lives: 3 };
+
+```
+
+```test
+3 lives become 2
+  expect player is {"name":"Dev","lives":2}
+it works for someone else
+  given player = {"name":"Eli","lives":1}
+  expect player is {"name":"Eli","lives":0}
+```
+
+::: Hint 1
+You don't need to create a new object. Just give one property a new value.
+:::
+
+::: Hint 2
+Write the property on both sides of the `=`: `player.lives = player.lives - 1;`
+:::
+
+::: One way to do it
+```ts solution
+const player = { name: "Dev", lives: 3 };
+
+player.lives = player.lives - 1;
+```
+:::
+
+### Search an array of objects {#adults}
+
+`people` is an array of objects. Each one has a `name`, which is a string, and an `age`, which is a number. We've already created `adults` for you, as an empty array. Use a loop to add the names of everyone who is 18 or older, in the same order, so that `adults` becomes an array of **strings**.
+
+```ts
+const people = [{ name: "Ana", age: 14 }, { name: "Ben", age: 40 }, { name: "Cleo", age: 18 }];
+const adults = [];
+
+```
+
+```test
+Ben and Cleo are adults
+  expect adults is ["Ben","Cleo"]
+it works for other people
+  given people = [{"name":"Dev","age":17},{"name":"Eli","age":65}]
+  expect adults is ["Eli"]
+there might not be any
+  given people = []
+  expect adults is []
+```
+
+::: Hint 1
+Go through the array with `for (const person of people)`.
+:::
+
+::: Hint 2
+Check `person.age`, but add `person.name` to the array.
+:::
+
+::: One way to do it
+```ts solution
+const people = [{ name: "Ana", age: 14 }, { name: "Ben", age: 40 }, { name: "Cleo", age: 18 }];
+const adults = [];
+
+for (const person of people) {
+  if (person.age >= 18) {
+    adults.push(person.name);
+  }
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### The bill {#the-bill}
+
+`items` is an array of objects. Each one has a `price` and an `amount`, which are both numbers. Use a loop to work out what everything costs together, and store that **number** in `bill`. We've already created `bill` for you.
+
+```ts
+const items = [{ price: 3, amount: 2 }, { price: 10, amount: 1 }];
+let bill = 0;
+
+```
+
+```test
+the bill is 16
+  expect bill is 16
+it works for other items
+  given items = [{"price":5,"amount":4}]
+  expect bill is 20
+with no items, the bill is 0
+  given items = []
+  expect bill is 0
+```
+
+::: Hint 1
+In each round, add the cost of one item to the bill.
+:::
+
+::: Hint 2
+The cost of one item is its price times its amount.
+:::
+
+::: One way to do it
+```ts solution
+const items = [{ price: 3, amount: 2 }, { price: 10, amount: 1 }];
+let bill = 0;
+
+for (const item of items) {
+  bill = bill + item.price * item.amount;
+}
+```
+:::
+
+### How would you store it? {#keep-contacts}
+
+A program needs to remember the names and phone numbers of all your friends. All of these work. Which one is the best choice?
+
+Decide first, and then open the answers.
+
+::: Two arrays, `names` and `phones`, where the same position is always the same friend.
+This works until you remove a friend from only one of the arrays. After that, the phone numbers belong to the wrong friends.
+:::
+
+::: An array of objects: `[{ name: "Ana", phone: "0612" }]`
+**This is the best choice.** Each friend is one object, so a name always stays with its number. And the array can hold as many friends as you like.
+:::
+
+::: One object: `{ name1: "Ana", phone1: "0612", name2: "Ben" }`
+This works, but it's hard to loop through, and you need new property names for every new friend.
+:::
+
+### Count the vowels {#count-vowels}
+
+`word` is a string of lowercase letters. The vowels are `a`, `e`, `i`, `o` and `u`. Use a loop to count how many vowels are in the word, and store that **number** in `vowels`. We've already created `vowels` for you.
+
+```ts
+const word = "orange";
+let vowels = 0;
+
+```
+
+```test
+orange has 3
+  expect vowels is 3
+tree has 2
+  given word = "tree"
+  expect vowels is 2
+rhythm has none
+  given word = "rhythm"
+  expect vowels is 0
+```
+
+::: Hint 1
+Go through the word one letter at a time.
+:::
+
+::: Hint 2
+`"aeiou".includes(letter)` tells you whether a letter is one of these five.
+:::
+
+::: One way to do it
+```ts solution
+const word = "orange";
+let vowels = 0;
+
+for (const letter of word) {
+  if ("aeiou".includes(letter)) {
+    vowels = vowels + 1;
+  }
+}
+```
+:::
+
+### Find the mistake {#repair-oldest}
+
+`people` is an array of objects with a `name` and an `age`. This program uses a loop to find the oldest person, which is the one whose `age` is the highest **number**, and store that person in `oldest`. But it always gives you the last person in the array. Run it, find the mistake, and fix it.
+
+```ts
+const people = [{ name: "Ana", age: 50 }, { name: "Ben", age: 70 }, { name: "Cleo", age: 20 }];
+let oldest = people[0];
+
+for (const person of people) {
+  if (person.age > 0) {
+    oldest = person;
+  }
+}
+
+console.log(oldest.name);
+```
+
+```test
+Ben is the oldest
+  expect oldest is {"name":"Ben","age":70}
+it works for other people
+  given people = [{"name":"Dev","age":9},{"name":"Eli","age":8}]
+  expect oldest is {"name":"Dev","age":9}
+```
+
+::: Hint 1
+Every age is greater than 0. What should you compare each age with instead?
+:::
+
+::: Hint 2
+`oldest` is a person too, so it also has an age: `oldest.age`.
+:::
+
+::: One way to do it
+```ts solution
+const people = [{ name: "Ana", age: 50 }, { name: "Ben", age: 70 }, { name: "Cleo", age: 20 }];
+let oldest = people[0];
+
+for (const person of people) {
+  if (person.age > oldest.age) {
+    oldest = person;
+  }
+}
+
+console.log(oldest.name);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### All the fields {#the-field}
+
+`fields` is an array of objects. Each one has a `width` and a `depth` in meters, which are both numbers. Use a loop to work out how many square meters all the fields have together, and store that **number** in `area`. We've already created `area` for you.
+
+```ts
+const fields = [{ width: 4, depth: 5 }, { width: 2, depth: 3 }];
+let area = 0;
+
+```
+
+```test
+together they have 26 square meters
+  expect area is 26
+it works for other fields
+  given fields = [{"width":7,"depth":7}]
+  expect area is 49
+with no fields, the area is 0
+  given fields = []
+  expect area is 0
+```
+
+::: Hint 1
+In each round, add the size of one field to the area.
+:::
+
+::: Hint 2
+The size of one field is its width times its depth.
+:::
+
+::: One way to do it
+```ts solution
+const fields = [{ width: 4, depth: 5 }, { width: 2, depth: 3 }];
+let area = 0;
+
+for (const field of fields) {
+  area = area + field.width * field.depth;
+}
+```
+:::
+
+### How would you store it? {#keep-weather}
+
+A program needs to remember the weather for **today**: the temperature, whether it's raining, and the direction of the wind. All of these work. Which one is the best choice?
+
+Decide first, and then open the answers.
+
+::: `const today = [18, false, "west"];`
+This works, but `today[1]` doesn't tell you what it means, and you'd never need to loop through these three.
+:::
+
+::: `const today = { temperature: 18, rain: false, wind: "west" };`
+**This is the best choice.** These are different facts about one thing, and each one has a name. `today.wind` explains itself.
+:::
+
+::: `const today = "18, dry, west";`
+This is easy to print. But if you want to calculate with the temperature, you have to take the string apart first.
+:::
+
+### Count the digits {#count-digits}
+
+`code` is a string. Use a loop to count how many of its characters are digits, from 0 to 9, and store that **number** in `digits`. We've already created `digits` for you.
+
+```ts
+const code = "A12-7";
+let digits = 0;
+
+```
+
+```test
+A12-7 has 3
+  expect digits is 3
+2030 has 4
+  given code = "2030"
+  expect digits is 4
+hello has none
+  given code = "hello"
+  expect digits is 0
+```
+
+::: Hint 1
+Go through the string one character at a time.
+:::
+
+::: Hint 2
+`"0123456789".includes(character)` tells you whether a character is a digit.
+:::
+
+::: One way to do it
+```ts solution
+const code = "A12-7";
+let digits = 0;
+
+for (const character of code) {
+  if ("0123456789".includes(character)) {
+    digits = digits + 1;
+  }
+}
+```
+:::
+
+### Find the mistake {#repair-cheapest}
+
+`shops` is an array of objects with a `name` and a `price`. This program uses a loop to find the cheapest shop, which is the one whose `price` is the lowest **number**, and store that shop in `cheapest`. But it gives you the most expensive one. Run it, find the mistake, and fix it.
+
+```ts
+const shops = [{ name: "North", price: 8 }, { name: "South", price: 5 }, { name: "West", price: 9 }];
+let cheapest = shops[0];
+
+for (const shop of shops) {
+  if (shop.price > cheapest.price) {
+    cheapest = shop;
+  }
+}
+
+console.log(cheapest.name);
+```
+
+```test
+South is the cheapest
+  expect cheapest is {"name":"South","price":5}
+it works for other shops
+  given shops = [{"name":"East","price":2},{"name":"Mid","price":3}]
+  expect cheapest is {"name":"East","price":2}
+```
+
+::: Hint 1
+Say it in words: when should a shop replace the cheapest one so far?
+:::
+
+::: Hint 2
+Look at the symbol in the question.
+:::
+
+::: One way to do it
+```ts solution
+const shops = [{ name: "North", price: 8 }, { name: "South", price: 5 }, { name: "West", price: 9 }];
+let cheapest = shops[0];
+
+for (const shop of shops) {
+  if (shop.price < cheapest.price) {
+    cheapest = shop;
+  }
+}
+
+console.log(cheapest.name);
+```
+:::

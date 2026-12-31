@@ -1,0 +1,752 @@
+---
+jnote: 1
+id: T1
+title: Types
+goal: Say which kind of value belongs in a variable, and let the editor find the mistakes.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+Every value has a **type**, which says what kind of value it is. You've worked with many of them already.
+
+Five of them are **primitive types**. These are the basic ones, and each holds a single value:
+
+- `string`: text, like `"Ana"`
+- `number`: a number, like `14` or `7.5`
+- `boolean`: `true` or `false`
+- `null`: no value, on purpose
+- `undefined`: never filled in
+
+The others are built from more than one value: **arrays**, like `["Ana", "Ben"]`, and **objects**, like `{ name: "Ana", age: 14 }`.
+
+Nearly every programming language has types like these, sometimes with other names. JavaScript has two more primitive types, `bigint` for enormous whole numbers and `symbol` for unique names, but you'll rarely need them.
+
+If you write `typeof` in front of a value, you get the name of its type.
+
+```ts
+console.log(typeof "Ana");
+console.log(typeof 14);
+console.log(typeof true);
+console.log(typeof undefined);
+console.log(typeof { name: "Ana" });
+console.log(typeof ["Ana", "Ben"]);
+```
+
+An array also says `object`, because in JavaScript, an array is a special kind of object. And `typeof null` says `object` too, which is a mistake from JavaScript's first version. It was never fixed, because too many websites would stop working. So to find out whether something is `null`, use `=== null`.
+
+The type decides what you can do with a value. You can multiply a number, for example, but it doesn't make sense to multiply a name.
+
+Until now, any value could go in any variable. You can also say which type belongs there, by writing a colon and the type after the variable's name.
+
+**This is the difference between JavaScript and TypeScript**, and it's where TypeScript gets its name: it's JavaScript with types. JavaScript has types too, as you just saw, but it only looks at them while the program runs. TypeScript lets you write them down, and checks them before the program runs. Everything you've learned so far works the same in both.
+
+Browsers only run JavaScript. So once the types have been checked, they're taken out, and what's left is ordinary JavaScript. This editor does that for you each time you press Run.
+
+```ts
+let name: string = "Ana";
+let age: number = 14;
+let member: boolean = true;
+
+age = 15;
+console.log(name, age, member);
+```
+
+The program does the same as it would without the types. We can still give `age` a new value, because 15 is a number too.
+
+### When a type doesn't fit {#type-error}
+
+Types become useful when something goes wrong. The next program puts a string in a variable that's meant for numbers. You'll see a red line before you even run it. Point at the red line to read what's wrong, and see what happens when you try to run the program.
+
+```ts
+let price: number = 5;
+price = "seven";
+
+console.log(price * 2);
+```
+
+Give `price` the number 7 instead.
+
+```test
+twice 7 is 14
+  prints "14"
+```
+
+::: One way to fix it
+```ts solution
+let price: number = 5;
+price = 7;
+
+console.log(price * 2);
+```
+:::
+
+That was a **type error**. The code didn't compile, so the program didn't run until you fixed it.
+
+Without the types, JavaScript would have run it and printed `NaN`, because `"seven" * 2` can't be worked out. You would only find the mistake by noticing the strange result.
+
+### TypeScript can see it, too {#inferred-type}
+
+You often don't have to write the type yourself. If a variable gets a value right away, TypeScript sees which type it has and remembers it. There's no type in this program, but it still has a red line. Give `city` a value that fits, and run it.
+
+```ts
+let city = "Rome";
+city = 5;
+
+console.log(city);
+```
+
+```test
+`city` has a value that fits
+  expect typeof city === "string"
+  allows city = "Oslo";
+  refuses city = 5;
+```
+
+::: One way to fix it
+```ts solution
+let city = "Rome";
+city = "Paris";
+
+console.log(city);
+```
+:::
+
+`city` starts as a string, so TypeScript expects a string from then on.
+
+### Arrays and objects
+
+An array has a type too. Write the type of the values, and then `[]`. So `string[]` is an array of strings.
+
+```ts
+const guests: string[] = [];
+
+guests.push("Ana");
+guests.push("Ben");
+console.log(guests);
+```
+
+This is a good place to write the type yourself. The array is empty at first, so the reader can't see what belongs in it. Now it's clear, and `guests.push(5)` would be a type error.
+
+For an object, you write the name of each property with its type, between curly braces.
+
+```ts
+const book: { title: string; pages: number } = { title: "Dune", pages: 412 };
+
+console.log(book.title);
+console.log(book.pages + 1);
+```
+
+Now TypeScript knows exactly what's in `book`. If you forget the pages, or write `book.titel` by mistake, you get a red line. Try it: change `book.title` to `book.titel`.
+
+### When should you write a type?
+
+Leave it out when the value is right there, as in `let count = 0`. Write it when there's no value yet, or when an array starts out empty.
+
+### Which type should you choose?
+
+Often it's clear, but not always. A house number could be a number or a string, for example. These three questions help:
+
+- **What does it mean?** You calculate with a number, but nobody adds up house numbers or phone numbers. Those are names that happen to have digits in them, so a string fits better. It also keeps the 0 at the start of a phone number.
+- **What would other people expect?** If something is a yes-or-no question, everyone who reads your code expects `true` or `false`, and not `"yes"` or 1.
+- **How much space does it take?** In JavaScript, this rarely matters. It does in languages like C and Java, which have several types of numbers, and in databases with millions of rows.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Which type? {#name-the-type}
+
+What does this print?
+
+```ts
+const age = "14";
+const next = 15;
+
+console.log(typeof age);
+console.log(typeof next);
+console.log(typeof (next > 10));
+```
+
+::: Why does it print that?
+`"14"` has quotes, so it's a string, even though it looks like a number. A comparison is either true or false, so its type is `boolean`.
+:::
+
+Make it print `number`, `number` and `boolean`.
+
+```test
+it prints number, then number, then boolean
+  prints "number"
+  prints "number"
+  prints "boolean"
+```
+
+::: One way to do it
+```ts solution
+const age = 14;
+const next = 15;
+
+console.log(typeof age);
+console.log(typeof next);
+console.log(typeof (next > 10));
+```
+:::
+
+### The same sign, two types {#plus-by-type}
+
+What does this print?
+
+```ts
+const first: string = "2";
+const second: number = 2;
+
+console.log(first + first);
+console.log(second + second);
+```
+
+::: Why does it print that?
+`+` joins strings together and adds numbers, so the type decides what happens.
+:::
+
+Make it print `4` and `4`, without any type errors. Only change the first line.
+
+```test
+it prints 4, then 4
+  prints "4"
+  prints "4"
+```
+
+::: One way to do it
+```ts solution
+const first: number = 2;
+const second: number = 2;
+
+console.log(first + first);
+console.log(second + second);
+```
+:::
+
+### An array with a type {#typed-list}
+
+What does this print?
+
+```ts
+const parts: number[] = [];
+
+parts.push(8);
+parts.push(5);
+console.log(parts.length);
+console.log(parts[0] + parts[1]);
+```
+
+::: Why does it print that?
+The array has two values. Both are numbers, so `+` adds them.
+:::
+
+Make it print `2` and `sunflower`, without any type errors. You still need to use an array.
+
+```test
+it prints 2, then sunflower
+  prints "2"
+  prints "sunflower"
+```
+
+::: One way to do it
+```ts solution
+const parts: string[] = [];
+
+parts.push("sun");
+parts.push("flower");
+console.log(parts.length);
+console.log(parts[0] + parts[1]);
+```
+:::
+
+## Development
+
+### Three variables {#three-types}
+
+These variables only get their values later, so TypeScript can't see their types yet. Write the type after each name: `title` is a **string**, `pages` is a **number**, and `finished` is a **boolean**. You don't have to change anything else.
+
+```ts
+let title;
+let pages;
+let finished;
+
+title = "Dune";
+pages = 412;
+finished = false;
+```
+
+```test
+`title` can only be a string
+  allows title = "Emma";
+  refuses title = 5;
+`pages` can only be a number
+  allows pages = 90;
+  refuses pages = "90";
+`finished` can only be true or false
+  allows finished = true;
+  refuses finished = "yes";
+the variables still get their values
+  expect title is "Dune"
+  expect pages is 412
+  expect finished is false
+```
+
+::: Hint 1
+The type goes after the name, with a colon between them.
+:::
+
+::: Hint 2
+The first line becomes `let title: string;`.
+:::
+
+::: One way to do it
+```ts solution
+let title: string;
+let pages: number;
+let finished: boolean;
+
+title = "Dune";
+pages = 412;
+finished = false;
+```
+:::
+
+### An empty array {#empty-list}
+
+`temperatures` starts out empty, so write its type: an array in which every value is a **number**. Then add 21 and 19 to it, in that order.
+
+```ts
+const temperatures = [];
+
+```
+
+```test
+the array can only have numbers
+  allows temperatures.push(15);
+  refuses temperatures.push("warm");
+the array has 21 and 19
+  expect temperatures is [21,19]
+```
+
+::: Hint 1
+The type of an array is the type of its values, followed by `[]`.
+:::
+
+::: Hint 2
+Add a value with `temperatures.push(21);`.
+:::
+
+::: One way to do it
+```ts solution
+const temperatures: number[] = [];
+
+temperatures.push(21);
+temperatures.push(19);
+```
+:::
+
+### Follow the red line {#wrong-value}
+
+This program uses a loop to add up the ages, and the result should be a **number** in `total`. But one of the ages has the wrong type, so the program doesn't compile. Find it with the help of the red line, and fix that value.
+
+```ts
+const ages: number[] = [14, "15", 16];
+let total = 0;
+
+for (const age of ages) {
+  total = total + age;
+}
+console.log(total);
+```
+
+```test
+the array can still only have numbers
+  allows ages.push(17);
+  refuses ages.push("17");
+14, 15 and 16 add up to 45
+  expect total is 45
+it works for other ages
+  given ages = [30,12]
+  expect total is 42
+```
+
+::: Hint 1
+Point at the red line to read what's wrong.
+:::
+
+::: Hint 2
+`"15"` is a string, because it has quotes.
+:::
+
+::: One way to do it
+```ts solution
+const ages: number[] = [14, 15, 16];
+let total = 0;
+
+for (const age of ages) {
+  total = total + age;
+}
+console.log(total);
+```
+:::
+
+### An array of objects {#list-of-objects}
+
+`movies` will be an array of objects. Each object has a `title`, which is a **string**, and `minutes`, which is a **number**. Write the type of the array. Then add one movie to it: `Up`, which takes 96 minutes.
+
+```ts
+const movies = [];
+
+```
+
+```test
+you can add another movie
+  allows movies.push({ title: "Coco", minutes: 105 });
+  refuses movies.push("Coco");
+every movie needs its minutes, as a number
+  allows movies.push({ title: "Coco", minutes: 105 });
+  refuses movies.push({ title: "Coco" });
+  refuses movies.push({ title: "Coco", minutes: "105" });
+the array has one movie
+  expect movies is [{"title":"Up","minutes":96}]
+```
+
+::: Hint 1
+First write the type of one movie, between curly braces: `{ title: string; minutes: number }`.
+:::
+
+::: Hint 2
+Put `[]` after the closing brace to make it an array of them.
+:::
+
+::: Hint 3
+Add the movie with `movies.push({ title: "Up", minutes: 96 });`.
+:::
+
+::: One way to do it
+```ts solution
+const movies: { title: string; minutes: number }[] = [];
+
+movies.push({ title: "Up", minutes: 96 });
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### At the library {#library-types}
+
+Write the types of these two variables. `reader` is a **string**, and `titles` is an array of **strings**. Then add `Emma` to the array.
+
+```ts
+let reader;
+const titles = [];
+
+reader = "Ana";
+```
+
+```test
+`reader` can only be a string
+  allows reader = "Ben";
+  refuses reader = 3;
+`titles` can only have strings
+  allows titles.push("Dune");
+  refuses titles.push(3);
+the reader is Ana, and the array has Emma
+  expect reader is "Ana"
+  expect titles is ["Emma"]
+```
+
+::: Hint 1
+A type goes after the name of the variable, with a colon between them.
+:::
+
+::: Hint 2
+The type of an array ends with `[]`.
+:::
+
+::: One way to do it
+```ts solution
+let reader: string;
+const titles: string[] = [];
+
+reader = "Ana";
+titles.push("Emma");
+```
+:::
+
+### The right type {#type-of-people}
+
+A program keeps its data like this: `[{ name: "Ana", age: 14 }, { name: "Ben", age: 40 }]`. Which type fits?
+
+Decide first, and then open the answers.
+
+::: `{ name: string; age: number }`
+That's the type of one person. The data is an array of them.
+:::
+
+::: `{ name: string; age: number }[]`
+**This is the best choice.** Each value is an object with a name and an age, and `[]` says that it's an array of those objects.
+:::
+
+::: `{ name: string[]; age: number[] }`
+That's one object with two arrays in it: an array of names and an array of ages.
+:::
+
+### Find the mistake {#repair-prices}
+
+This program uses a loop to add up the prices, and the result should be a **number** in `total`. But the program doesn't compile. Find the value with the wrong type and fix it, without changing the type of the array.
+
+```ts
+const items: { name: string; price: number }[] = [
+  { name: "pen", price: 2 },
+  { name: "bag", price: "30" },
+  { name: "cup", price: 5 },
+];
+let total = 0;
+
+for (const item of items) {
+  total = total + item.price;
+}
+console.log(total);
+```
+
+```test
+a price can still only be a number
+  allows items.push({ name: "hat", price: 12 });
+  refuses items.push({ name: "hat", price: "12" });
+2, 30 and 5 add up to 37
+  expect total is 37
+it works for other items
+  given items = [{"name":"hat","price":12}]
+  expect total is 12
+```
+
+::: Hint 1
+Which line has the red line?
+:::
+
+::: Hint 2
+A number doesn't have quotes.
+:::
+
+::: One way to do it
+```ts solution
+const items: { name: string; price: number }[] = [
+  { name: "pen", price: 2 },
+  { name: "bag", price: 30 },
+  { name: "cup", price: 5 },
+];
+let total = 0;
+
+for (const item of items) {
+  total = total + item.price;
+}
+console.log(total);
+```
+:::
+
+### The longest word {#longest-word}
+
+`words` is an array of strings. Use a loop to find the longest word, and store it, as a **string**, in a variable named `longest`. No two words have the same length. If the array is empty, `longest` should be `""`.
+
+```ts
+const words = ["sun", "thunder", "rain"];
+
+```
+
+```test
+thunder is the longest
+  expect longest is "thunder"
+it works when the first word is the longest
+  given words = ["window","door"]
+  expect longest is "window"
+it works for an empty array
+  given words = []
+  expect longest is ""
+```
+
+::: Hint 1
+Start with `let longest = "";` before the loop.
+:::
+
+::: Hint 2
+In each round, compare `word.length` with `longest.length`.
+:::
+
+::: One way to do it
+```ts solution
+const words = ["sun", "thunder", "rain"];
+
+let longest = "";
+for (const word of words) {
+  if (word.length > longest.length) {
+    longest = word;
+  }
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### After the race {#race-types}
+
+Write the types of these two variables. `runners` is a **number**, and `times` is an array of **numbers**. Then add 58 to the array.
+
+```ts
+let runners;
+const times = [];
+
+runners = 12;
+```
+
+```test
+`runners` can only be a number
+  allows runners = 9;
+  refuses runners = "nine";
+`times` can only have numbers
+  allows times.push(61);
+  refuses times.push("61");
+there are 12 runners, and the array has 58
+  expect runners is 12
+  expect times is [58]
+```
+
+::: Hint 1
+A type goes after the name of the variable, with a colon between them.
+:::
+
+::: Hint 2
+The type of an array ends with `[]`.
+:::
+
+::: One way to do it
+```ts solution
+let runners: number;
+const times: number[] = [];
+
+runners = 12;
+times.push(58);
+```
+:::
+
+### The right type {#type-of-weather}
+
+A program keeps its data like this: `{ city: "Rome", days: [21, 23, 19] }`. Which type fits?
+
+Decide first, and then open the answers.
+
+::: `{ city: string; days: number }`
+Here, `days` would be a single number, but the data has an array of them.
+:::
+
+::: `{ city: string; days: number }[]`
+That's an array of objects, but the data is one object. The array is inside it.
+:::
+
+::: `{ city: string; days: number[] }`
+**This is the best choice.** It's one object. Its `city` is a string, and its `days` are an array of numbers.
+:::
+
+### Find the mistake {#repair-trips}
+
+This program uses a loop to add up the kilometers, and the result should be a **number** in `distance`. But the program doesn't compile. Find the value with the wrong type and fix it, without changing the type of the array.
+
+```ts
+const trips: { to: string; km: number }[] = [
+  { to: "Rome", km: "120" },
+  { to: "Pisa", km: 80 },
+  { to: "Siena", km: 45 },
+];
+let distance = 0;
+
+for (const trip of trips) {
+  distance = distance + trip.km;
+}
+console.log(distance);
+```
+
+```test
+a distance can still only be a number
+  allows trips.push({ to: "Bari", km: 300 });
+  refuses trips.push({ to: "Bari", km: "300" });
+120, 80 and 45 add up to 245
+  expect distance is 245
+it works for other trips
+  given trips = [{"to":"Bari","km":300}]
+  expect distance is 300
+```
+
+::: Hint 1
+Which line has the red line?
+:::
+
+::: Hint 2
+A number doesn't have quotes.
+:::
+
+::: One way to do it
+```ts solution
+const trips: { to: string; km: number }[] = [
+  { to: "Rome", km: 120 },
+  { to: "Pisa", km: 80 },
+  { to: "Siena", km: 45 },
+];
+let distance = 0;
+
+for (const trip of trips) {
+  distance = distance + trip.km;
+}
+console.log(distance);
+```
+:::
+
+### Names on one line {#names-on-a-line}
+
+`names` is an array of strings. Use a loop to join together the names that have more than 3 letters, with a space after each one, and store the result, a **string**, in a variable named `line`. If there aren't any, `line` should be `""`.
+
+```ts
+const names = ["Ana", "Cleo", "Marta"];
+
+```
+
+```test
+Cleo and Marta have more than 3 letters
+  expect line is "Cleo Marta "
+it works for other names
+  given names = ["Oscar","Ben"]
+  expect line is "Oscar "
+it works when every name is short
+  given names = ["Ana","Ben"]
+  expect line is ""
+```
+
+::: Hint 1
+Start with `let line = "";` before the loop.
+:::
+
+::: Hint 2
+Inside an `if`, add the name and a space: `line = line + name + " ";`.
+:::
+
+::: One way to do it
+```ts solution
+const names = ["Ana", "Cleo", "Marta"];
+
+let line = "";
+for (const name of names) {
+  if (name.length > 3) {
+    line = line + name + " ";
+  }
+}
+```
+:::
