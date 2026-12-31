@@ -5,7 +5,7 @@ The website for [jacquardacademy.com](https://jacquardacademy.com): free coding 
 The site is live. Deploys are started by hand: the "Build and deploy" workflow on GitHub.
 
 - No accounts, tracking or ads. Progress stays in the learner's own browser.
-- The lessons, games and code editor come from [Jacquard Engine](https://github.com/allbytestudios/jacquard-engine). This repo holds the pages and the deploy.
+- The lessons, games and code editor come from [Lasse Engine](https://github.com/allbytestudios/lasse-engine). This repo holds the pages and the deploy.
 
 ## Working on it
 

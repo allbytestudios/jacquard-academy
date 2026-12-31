@@ -50,7 +50,7 @@ export const subjects: [hue: number, name: string, about: string, classes: Class
 316:['NoSQL and Object Storage','Document, key-value and graph databases, files and blob stores such as S3, caches such as Redis, vector indexes, and how to choose.',[206],'Run the same tests against the real store and its stand-in, and check what happens when a cache is empty or stale.'],
 406:['Database Internals','B-trees, recovery logs, joins, and how different databases store data on disk.',[306,305],'Stop the program halfway through a write, start it again, and check that nothing is lost.']}],
 [300,'Game Development','Designing and programming games, and the engines that run them.',{
-208:['Game Programming','The game loop, input, scenes, collisions, animation and sound, with Jacquard Engine.',[201],'Keep the rules apart from the drawing, so that they can be tested without a screen, then replay recorded input.'],
+208:['Game Programming','The game loop, input, scenes, collisions, animation and sound, with Lasse Engine.',[201],'Keep the rules apart from the drawing, so that they can be tested without a screen, then replay recorded input.'],
 218:['Game Design','Rules, goals, levels and difficulty, and learning from watching people play.',[101],'Playtests: watch people play, and change one thing at a time.'],
 308:['Game Systems','Dialogue, inventory, quests, combat, saving, and balancing the numbers.',[208,218],'Let the computer play thousands of fights to check the balance, and load saves from older versions.'],
 318:['Graphics and Simulation','Cameras, shaders, particles, physics and finding a path: drawing and moving things with math.',[208,212],'Compare pictures with approved ones, and check that a simulation gives the same result every time.'],

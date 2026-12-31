@@ -11,8 +11,9 @@ export default defineConfig({
   vite: {
     resolve: {
       alias: {
-        "@jacquard-engine/lessons": resolve(dir, "packages/lessons/src/index.ts"),
-        "@jacquard-engine/notebook": resolve(dir, "packages/notebook"),
+        "@lasse-engine/lessons": resolve(dir, "packages/lessons/src/index.ts"),
+        "@lasse-engine/notebook": resolve(dir, "packages/notebook"),
+        "@lasse-engine/workspace": resolve(dir, "packages/workspace/src/index.ts"),
         "@engine": resolve(dir, "packages/studio/src/lessons"),
       },
     },

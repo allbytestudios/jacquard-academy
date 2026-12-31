@@ -1,8 +1,8 @@
-import { lessons, type Topic } from "../lib/lessons";
+import { course, lessons, type Topic } from "../lib/lessons";
 import { Device } from "@engine/device";
 import { withEarlier } from "@engine/earlier";
 import { LessonProgress, type TopicStatus } from "@engine/progress";
-import { browserStore } from "@jacquard-engine/notebook/src/store";
+import { browserStore } from "@lasse-engine/notebook/src/store";
 import type { NotebookFacts } from "../lib/notebooks";
 import { lessonPath, notebookPath } from "../lib/books";
 
@@ -15,7 +15,7 @@ export const notebookStore = async (device: Device) =>
 
 /** How far someone is, in the older lessons and the notebooks together. */
 export class Learner {
-  private constructor(readonly device: Device, readonly progress: LessonProgress, private readonly notebooks: Record<string, { percent: number; status: TopicStatus }>) {}
+  private constructor(readonly device: Device, readonly progress: LessonProgress, private readonly notebooks: Record<string, { passed: number; total: number; percent: number; status: TopicStatus }>) {}
 
   static async open(): Promise<Learner> {
     const device = await Device.open();
@@ -24,7 +24,7 @@ export class Learner {
       const saved = await store.load(id);
       const passed = tests.filter((key) => saved?.passed.includes(key)).length;
       const started = passed > 0 || Object.keys(saved?.programs ?? {}).length > 0;
-      return [id, { percent: Math.floor((100 * passed) / tests.length), status: passed === tests.length ? "completed" : started ? "in progress" : "not started" }] as const;
+      return [id, { passed, total: tests.length, percent: Math.floor((100 * passed) / tests.length), status: passed === tests.length ? "completed" : started ? "in progress" : "not started" }] as const;
     })));
     return new Learner(device, await LessonProgress.open(device.progress()), notebooks);
   }
@@ -48,6 +48,12 @@ export class Learner {
   /** Of a notebook, also when an older lesson is still in its place. */
   notebook(id: string): { percent: number; status: TopicStatus } {
     return this.notebooks[id]!;
+  }
+
+  /** For the book in one frame: the tests of each notebook, and the milestones. */
+  done(): Record<string, { passed: number; total: number }> {
+    const games = course.map(({ milestone: { id } }) => [id, { passed: this.progress.isMilestoneDone(id) ? 1 : 0, total: 1 }]);
+    return { ...Object.fromEntries(games), ...this.notebooks };
   }
 
   percentOf(topics: Topic[]): number {

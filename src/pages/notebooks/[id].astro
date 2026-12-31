@@ -30,7 +30,7 @@ const { notebook: { title, goal, source } } = Astro.props;
   <script>
     import { notebookStore } from "../../scripts/learner";
     import { Device } from "@engine/device";
-    import { mountNotebook, wordsFrom } from "@jacquard-engine/notebook/src/view";
+    import { mountNotebook, wordsFrom } from "@lasse-engine/notebook/src/view";
     import words from "../../../course/words.json";
     import { filePath } from "../../lib/books";
     const files = Object.keys(import.meta.glob("../../../course/*.jnote")).map((path) => path.split("/").at(-1)!);

@@ -1,6 +1,6 @@
 /** The lessons in `course/`, for making their pages. Not for the browser: it has every text in it. */
-import { readNotebook } from "@jacquard-engine/notebook/src/file";
-import { Session } from "@jacquard-engine/notebook/src/session";
+import { readNotebook } from "@lasse-engine/notebook/src/file";
+import { Session } from "@lasse-engine/notebook/src/session";
 import { lessons } from "./lessons";
 
 const texts = import.meta.glob<string>("../../course/*.jnote", { query: "?raw", import: "default", eager: true });

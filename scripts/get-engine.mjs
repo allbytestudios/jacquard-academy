@@ -1,4 +1,4 @@
-// Gets Jacquard Engine, builds its studio into public/engine/<commit>/ and tells the site where the lessons are.
+// Gets Lasse Engine, builds its studio into public/engine/<commit>/ and tells the site where the lessons are.
 // The commit is in the path, so browsers can keep those files forever.
 // Usage: npm run engine                          the commit in ENGINE_COMMIT
 //        npm run engine -- --test                also run the engine's own checks (needs Microsoft Edge)
@@ -7,7 +7,7 @@ import { execFileSync, execSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 
-const REPO = "https://github.com/allbytestudios/jacquard-engine.git";
+const REPO = "https://github.com/allbytestudios/lasse-engine.git";
 const flag = process.argv.indexOf("--preview");
 const preview = flag > 0 ? resolve(process.argv[flag + 1]) : undefined;
 const dir = preview ? ".engine-preview" : ".engine";
@@ -24,6 +24,7 @@ if (preview) {
 } else {
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error("ENGINE_COMMIT must hold one full commit SHA");
   if (!existsSync(dir)) git("clone", "--quiet", "--no-checkout", REPO, dir);
+  git("-C", dir, "remote", "set-url", "origin", REPO);
   git("-C", dir, "fetch", "--quiet", "--prune", "origin");
   try {
     git("-C", dir, "merge-base", "--is-ancestor", commit, "origin/main");

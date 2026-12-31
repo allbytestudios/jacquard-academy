@@ -512,6 +512,44 @@ const parts = {
     await page.locator("#up-to-date:visible, #go:visible").first().waitFor();
     assert.deepEqual(errors, []);
   },
+  async "the whole book in one frame, with every lesson opening in a tab"() {
+    const { page, errors, shot, go, fits } = await open();
+    const files = JSON.parse(await readFile("course/project.json", "utf8")).files.flatMap(({ files }) => files);
+    const lessons = files.filter(({ path }) => path);
+    const heading = (title) => page.locator("section:visible h1", { hasText: title }).waitFor();
+    const front = () => page.locator('[role="tab"][aria-selected="true"]').innerText();
+    // Every written lesson is in the list, so none can be forgotten.
+    assert.deepEqual(lessons.map(({ path }) => path).sort(), (await readdir("course")).filter((name) => name.endsWith(".jnote")).sort());
+    await go("/book/#T3");
+    await heading("Enumerations");
+    await shot("book", false);
+    for (const { id, title } of lessons) {
+      await page.evaluate((id) => { location.hash = id; }, id);
+      await heading(title);
+    }
+    assert.equal(await page.getByRole("tab").count(), lessons.length + (lessons.some(({ id }) => id === "E1") ? 0 : 1));
+    // Back goes to the lesson before, and a reload keeps the one in front.
+    await page.goBack();
+    await heading(lessons.at(-2).title);
+    assert.ok((await front()).includes(lessons.at(-2).title));
+    await page.reload({ waitUntil: "networkidle" });
+    await heading(lessons.at(-2).title);
+    // A game leads to its own page, and links to one that exists.
+    for (const { link } of files) if (link) assert.equal((await fetch(base + link)).status, 200, link);
+    await page.evaluate(() => { location.hash = "Q4"; });
+    await heading("Loops");
+    await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: /Rock, paper, scissors/ }).click();
+    await page.waitForURL("**/lessons/rock-paper-scissors/");
+    await page.setViewportSize({ width: 375, height: 800 });
+    await go("/book/");
+    await page.locator("section:visible h1").waitFor();
+    await fits("the book on a phone");
+    await shot("book-phone", false);
+    await page.getByRole("button", { name: "Jacquard Academy" }).click();
+    await page.waitForURL(`${base}/`);
+    assert.ok(!(await readFile("dist/index.html", "utf8")).includes("/book/"), "not linked until it is approved");
+    assert.deepEqual(errors, []);
+  },
   async "search engines get the pages"() {
     const home = await readFile("dist/index.html", "utf8");
     assert.match(await readFile("dist/robots.txt", "utf8"), /^User-agent: \*\nAllow: \/\n\nSitemap: https:/);
@@ -539,10 +577,10 @@ const parts = {
   },
 };
 
-// A few at a time: with all of them at once, pages load too slowly on a busy computer.
+// Two at a time: more of them slow down the whole computer, and then pages load too slowly.
 const waiting = Object.entries(parts);
 let failed = 0;
-await Promise.all(Array.from({ length: 4 }, async () => {
+await Promise.all(Array.from({ length: 2 }, async () => {
   for (let part = waiting.shift(); part; part = waiting.shift()) {
     const [name, run] = part;
     try { await run(); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}\n${error.stack}`); }

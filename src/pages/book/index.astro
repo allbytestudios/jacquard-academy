@@ -1,0 +1,71 @@
+---
+/** The whole book in the engine's frame: chapters and lessons on the left, and a tab for each open one. Not linked yet. */
+import NotebookFacts from "../../components/NotebookFacts.astro";
+import { notebookPath } from "../../lib/books";
+import { notebooks } from "../../lib/notebooks";
+---
+{/* Like the page of a lesson, this one is dark and doesn't use the site's layout. */}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <title>Software Development Fundamentals · Jacquard Academy</title>
+  <style is:inline>
+    html, body { height: 100%; margin: 0; background: #1e222a; color: #d7dae0; font-family: system-ui, sans-serif; }
+    #book { height: 100vh; height: 100dvh; } .notice { padding: 20px; } .notice a { color: #8ab8ff; }
+  </style>
+</head>
+<body>
+  <main id="book"></main>
+  <noscript><div class="notice"><p>Running programs needs JavaScript turned on. These are the lessons as text:</p><ul>{notebooks.map(({ id, title }) => <li><a href={notebookPath(id)}>{title}</a></li>)}</ul></div></noscript>
+  <NotebookFacts />
+  <script>
+    import { mountWorkspace, notebooks, readProject } from "@lasse-engine/workspace";
+    import { wordsFrom } from "@lasse-engine/notebook/src/view";
+    import list from "../../../course/project.json";
+    import words from "../../../course/words.json";
+    import { Learner, notebookStore } from "../../scripts/learner";
+    const texts = import.meta.glob<string>("../../../course/*.jnote", { query: "?raw", import: "default" });
+    const parent = document.getElementById("book")!;
+    // The address says which lesson is in front, and which place in it: #T3 or #T3/try-it.
+    const asked = () => {
+      const [id, ...at] = location.hash.slice(1).split("/");
+      return { id: id || undefined, at: at.join("/") || undefined };
+    };
+    try {
+      const learner = await Learner.open();
+      const { id: open, at } = asked();
+      let ready = false;
+      const workspace = mountWorkspace(parent, {
+        project: readProject(list),
+        load: ({ path }) => texts[`../../../course/${path}`]!(),
+        kinds: [notebooks({ store: await notebookStore(learner.device), words: wordsFrom(words) })],
+        open, at,
+        progress: learner.done(),
+        home: { label: "Jacquard Academy", onClick: () => location.assign("/") },
+        remember: `book/${learner.device.person?.id ?? ""}`,
+        onLink: ({ link }) => location.assign(link!),
+        onShow: ({ file, at }) => {
+          document.title = `${file.title} · Jacquard Academy`;
+          const hash = `#${file.id}${at ? `/${at}` : ""}`;
+          // After Back, the address is already right.
+          if (asked().id === file.id && asked().at === at) return;
+          history[ready ? "pushState" : "replaceState"](null, "", hash);
+        },
+      });
+      ready = true;
+      addEventListener("popstate", () => {
+        const { id, at } = asked();
+        if (id) workspace.show(id, at);
+      });
+    } catch (error) {
+      console.error(error);
+      parent.replaceChildren(Object.assign(document.createElement("p"), { className: "notice", textContent: "The book could not load. Check your connection, then reload the page." }));
+    }
+  </script>
+</body>
+</html>
