@@ -55,6 +55,10 @@ age = 15;
 console.log(name, age, member);
 ```
 
+Read the `:` as **"has the type"**. So `let age: number = 14;` says: create a variable `age`, which has the type number, and put 14 in it. The type comes before the `=`, and the value comes after it.
+
+You've seen a colon in objects, too, as in `{ name: "Ana" }`. There, it's followed by the **value** of a property. After a variable's name, it's followed by a **type**.
+
 The program does the same as it would without the types. We can still give `age` a new value, because 15 is a number too.
 
 ### When a type doesn't fit {#type-error}

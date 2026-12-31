@@ -11,6 +11,46 @@ released: no
 
 ## Spec
 
+A colon after a variable's name says which type it has. `let age: number` means that `age` holds a number, and nothing else. But sometimes one type isn't enough.
+
+### One type or another
+
+Some houses have a number like 12, and others have one like 12a, which has to be a string. So the variable has to allow **both** types. For that, you write a `|` between them:
+
+```ts
+let house: number | string = 12;
+console.log(house);
+
+house = "12a";
+console.log(house);
+```
+
+There are two signs here, and each has its own job:
+
+- **`:`** means "has the type". After it comes the type of the variable.
+- **`|`** means "or". It makes one type out of several, so `number | string` allows a number **or** a string.
+
+Together, the first line says: `house` has the type number or string. At any moment, there's still just one value in it, and that value is either a number or a string.
+
+You can use this inside a larger type, too. In an array of house numbers, every value can be one or the other:
+
+```ts
+const houses: (number | string)[] = [12, "12a", 14];
+
+houses.push("14b");
+console.log(houses.length);
+```
+
+The parentheses show what belongs together: every value in the array is a number or a string. Without them, `number | string[]` would mean one number, or an array of strings.
+
+There's a price for this. TypeScript only lets you do things that work for both types, so you can't calculate with a value like this until you've checked which one it is. That's what the next lesson is about.
+
+TypeScript's documentation calls a type with a `|` in it a **union type**. You may come across that name when you look something up.
+
+Be careful not to mix up two signs that look alike. Between types you write a single `|`. Between two conditions you write `||`, as before.
+
+### When any string is too much
+
 The type `string` allows every string there is. Often, that's more than you want. A T-shirt, for example, only comes in a few sizes. This program has a spelling mistake in one of them. Does TypeScript notice?
 
 ```ts
@@ -22,15 +62,13 @@ console.log(size);
 
 It doesn't. `"lagre"` is a string like any other, so the type is right and the program runs. Nobody told TypeScript which sizes there are.
 
-The type `string` is simply too wide here. We need a type of our own, with exactly three valid values: small, medium and large.
+The type `string` allows too much here. We want exactly three values: small, medium and large.
 
 ### Only these values {#allowed-values}
 
-A type that lists all of its valid values is called an **enumeration**, or **enum** for short. To enumerate means to list things one by one. The days of the week, the suits in a deck of cards and the states of a traffic light are good examples. Most programming languages have enumerations, and each has its own way to write them.
+You can use a single value as a type. The type `"small"` allows the string `"small"`, and nothing else. That isn't very useful by itself. But with `|`, you can put several of them together: `"small" | "medium" | "large"` allows small **or** medium **or** large.
 
-In TypeScript, you usually write the values with a `|` between them. Read that sign as "or": small **or** medium **or** large.
-
-Look at the type of `size` in this program. **It isn't `string` anymore. It's an enumeration with three valid values**, and anything else gets a red line. Fix the mistake, and run the program.
+So the type of `size` in this program isn't `string` anymore. It has **three valid values**, and anything else gets a red line. Fix the mistake, and run the program.
 
 ```ts
 let size: "small" | "medium" | "large" = "small";
@@ -56,15 +94,23 @@ console.log(size);
 ```
 :::
 
-The three values are still written as strings, with quotes around them. But the type of `size` only allows these three, and no other string.
+The values are ordinary strings, with quotes around them. Only the type is stricter: it allows these three strings, and no others.
 
-**How other languages write it.** Java, C++ and C# have a special word for it. In Java, for example, you'd write `enum Size { SMALL, MEDIUM, LARGE }`, and the values are names of their own, not strings. TypeScript has the word `enum`, too, but most people use the form with `|`, so we'll do that as well. The idea is the same everywhere: you list the valid values, and the language refuses all the others.
+### Enumerations
 
-Be careful not to mix up the two signs. Between types you write a single `|`. Between two conditions you write `||`, as before.
+A type with a fixed list of values is called an **enumeration**, or **enum** for short. To enumerate means to list things one by one. The days of the week, the suits in a deck of cards and the states of a traffic light are good examples.
+
+Many languages have a special way to write one. In Java, C# or Godot's own language, for example, you'd write something like this:
+
+`enum Size { SMALL, MEDIUM, LARGE }`
+
+That creates a new type, `Size`, with three names in it. In the rest of the program, you'd write `Size.SMALL` instead of a string.
+
+TypeScript has `enum`, too. But in TypeScript, many programmers list the strings with `|` instead, and so do we. It isn't the same thing: there are no new names, just a type that allows a few strings. But it does the same job, because every value outside the list is refused. When we say "enumeration" in these lessons, we mean a list like this.
 
 ### Give it a name
 
-An enumeration can get long, and you often need it in more than one place. So you can give it a name with `type`.
+A list like that can get long, and you often need it in more than one place. So you can give it a name with `type`.
 
 ```ts
 type Size = "small" | "medium" | "large";
@@ -113,23 +159,6 @@ if (shirt.size === "medium") {
 :::
 
 With `string` as the type, this mistake would have been hard to find. The condition would just be false every time, without any error.
-
-### One type or another
-
-The `|` can also stand between whole types. Some houses have a number like 12, and others have one like 12a, which has to be a string.
-
-```ts
-const houses: (number | string)[] = [12, "12a", 14];
-
-houses.push("14b");
-console.log(houses.length);
-```
-
-The parentheses show what belongs together: every value in the array is a number or a string. Without them, `number | string[]` would mean one number, or an array of strings.
-
-There's a price for this. TypeScript only lets you do things that work for both types, so you can't calculate with a value like this until you've checked which one it is. That's what the next lesson is about.
-
-This isn't an enumeration, because nobody could list all the numbers and strings. TypeScript's documentation has one name for every type with a `|` in it, enumerations included: a **union type**. You may come across that name when you look something up.
 
 ### How precise should a type be?
 

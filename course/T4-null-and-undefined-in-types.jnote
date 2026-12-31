@@ -13,7 +13,7 @@ released: no
 
 Values are often missing. Not everyone has a phone number, and a match that hasn't been played doesn't have a score. You know `null` and `undefined` for that. Now you'll say it in the type, so that nobody forgets.
 
-A value that can be missing is called **optional**. You already have what you need to write it down: the `|` that means "or", followed by `null`.
+A value that can be missing is called **optional**. You already have what you need to write it down: `|`, which means "or". With `string | null`, you allow two types: a string, or `null`.
 
 ```ts
 const person: { name: string; phone: string | null } = { name: "Ana", phone: null };
@@ -21,7 +21,12 @@ const person: { name: string; phone: string | null } = { name: "Ana", phone: nul
 console.log(person.phone);
 ```
 
-`string | null` says that the phone number is a string, or that there isn't one. If the type were only `string`, TypeScript wouldn't allow `null` here.
+The first line is long, so read it in two parts. The `=` is in the middle:
+
+- **Before the `=` are the types.** `person` has the type `{ name: string; phone: string | null }`. So it's an object with a `name`, which is a string, and a `phone`, which is a string or `null`.
+- **After the `=` are the values.** This person's `name` is `"Ana"`, and the `phone` is `null`, because Ana doesn't have one.
+
+If the type of `phone` were only `string`, TypeScript wouldn't allow `null` here.
 
 ### Check before you use it {#check-first}
 
