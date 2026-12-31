@@ -37,7 +37,7 @@ Quotes and brackets come in pairs. The editor helps you with this: when you type
 
 **What the red line means.** Before your program runs, the editor checks all of it, as a **compiler** does. A compiler translates code into something a computer can run, and it refuses code that breaks the rules. Programmers then say that the code "doesn't compile". So a red squiggly line always means the same thing here: this program won't run until you fix it.
 
-Some languages are compiled, others are **interpreted**, which means they're read and carried out as the program runs, and JavaScript, the language you're using here, is a bit of both. We'll discuss that in detail later in the course.
+Some languages are compiled, others are **interpreted**, which means they're read and carried out as the program runs, and JavaScript, the language you're using here, is a bit of both. We'll discuss that in detail in book 311, Compilers and Interpreters.
 
 ### The mistake can be just above it {#just-above}
 
