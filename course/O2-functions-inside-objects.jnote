@@ -1,0 +1,799 @@
+---
+jnote: 1
+id: O2
+title: Functions inside objects
+goal: Put data and the functions that work with it together in one object.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+You've been using functions that belong to an object for a long time. In `names.push("Ana")`, the function `push` belongs to the array `names`. In `console.log("Hello")`, the function `log` belongs to `console`. The dot says whose function it is.
+
+Your own objects can have functions, too. This counter has a number, and a function that adds 1 to it. What does it print?
+
+```ts
+const counter = {
+  count: 0,
+  increase() {
+    this.count = this.count + 1;
+  },
+};
+
+counter.increase();
+counter.increase();
+console.log(counter.count);
+```
+
+`count` is a property, as you know it. `increase` is a function that belongs to the object, and programmers call that a **method**. You write it like any other function, but without the word `function`. Between the parts of the object there are commas, as always.
+
+**`this` means the object that the method belongs to.** When you call `counter.increase()`, `this` is `counter`, so `this.count` is the count of that counter. Without `this`, JavaScript would look for an ordinary variable named `count`, and there isn't one.
+
+So the dot gives you two kinds of things: `counter.count` is data, and `counter.increase()` does something. You can tell them apart by the parentheses.
+
+### Methods with inputs and results
+
+A method can have inputs and give something back, just like other functions. To describe it in an interface, write its first line without a body.
+
+```ts
+interface Account {
+  balance: number;
+  deposit(amount: number): void;
+  canPay(price: number): boolean;
+}
+
+const account: Account = {
+  balance: 20,
+  deposit(amount: number): void {
+    this.balance = this.balance + amount;
+  },
+  canPay(price: number): boolean {
+    return this.balance >= price;
+  },
+};
+
+console.log(account.canPay(25));
+account.deposit(10);
+console.log(account.canPay(25));
+```
+
+The interface now says what an account **knows**, which is its balance, and what it can **do**: take a deposit, and tell you whether it has enough money. `deposit` changes the balance and gives nothing back, so its result is `void`.
+
+If you only read the interface, you already know how to use an account. You don't have to know how it works inside.
+
+### Why put them together?
+
+You could write `deposit` as an ordinary function that receives an account, and that would work. But as a program grows, it helps to keep the data and the rules about it in one place.
+
+Take the lives of a player in a game. They should never go below 0. If ten different lines in your program write `player.lives = player.lives - 1`, all ten of them have to remember that rule. With a method, the rule is written down once.
+
+```ts
+const player = {
+  name: "Ana",
+  lives: 1,
+  loseLife() {
+    if (this.lives > 0) {
+      this.lives = this.lives - 1;
+    }
+  },
+};
+
+player.loseLife();
+player.loseLife();
+console.log(player.lives);
+```
+
+**Not everything needs a method.** If a function works with several objects, or only reads one and has little to do with it, an ordinary function is fine. A good question to ask is: does this belong to what the object **is**? Losing a life belongs to a player. Printing the winner of a tournament doesn't.
+
+Two mistakes are easy to make:
+
+- **Leaving out `this`.** Inside a method, write `this.lives`, not just `lives`.
+- **Leaving out the parentheses.** `player.loseLife` only names the method. `player.loseLife()` runs it.
+
+Objects like these are at the heart of many languages, such as Java, C#, Python and Ruby. Python writes `self` in place of `this`, but the idea is the same.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### A lamp {#lamp}
+
+```ts
+const lamp = {
+  on: false,
+  press() {
+    this.on = !this.on;
+  },
+};
+
+lamp.press();
+lamp.press();
+lamp.press();
+console.log(lamp.on);
+```
+
+::: Why does it print that?
+Every press turns it around: from off to on, to off, and to on again.
+:::
+
+Make it print `false`, without changing the lamp itself.
+
+```test
+the lamp is off
+  prints "false"
+```
+
+::: One way to do it
+```ts solution
+const lamp = {
+  on: false,
+  press() {
+    this.on = !this.on;
+  },
+};
+
+lamp.press();
+lamp.press();
+console.log(lamp.on);
+```
+:::
+
+### Two objects {#two-objects}
+
+Both players have a method with the same name. Which points does it change?
+
+```ts
+interface Player {
+  points: number;
+  score(): void;
+}
+
+const ana: Player = {
+  points: 0,
+  score(): void {
+    this.points = this.points + 1;
+  },
+};
+const ben: Player = {
+  points: 10,
+  score(): void {
+    this.points = this.points + 1;
+  },
+};
+
+ana.score();
+ana.score();
+ben.score();
+
+console.log(ana.points);
+console.log(ben.points);
+```
+
+::: Why does it print that?
+`this` is the object before the dot. In `ana.score()`, that's Ana, and in `ben.score()`, it's Ben. So each player has their own points.
+
+The two objects look almost the same, and writing them twice isn't great. The next lesson solves that.
+:::
+
+Make it print `2` and `13`, by changing only the lines that call the methods.
+
+```test
+Ben scores three times
+  prints "2"
+  prints "13"
+```
+
+::: One way to do it
+```ts solution
+interface Player {
+  points: number;
+  score(): void;
+}
+
+const ana: Player = {
+  points: 0,
+  score(): void {
+    this.points = this.points + 1;
+  },
+};
+const ben: Player = {
+  points: 10,
+  score(): void {
+    this.points = this.points + 1;
+  },
+};
+
+ana.score();
+ana.score();
+ben.score();
+ben.score();
+ben.score();
+
+console.log(ana.points);
+console.log(ben.points);
+```
+:::
+
+### Something is missing {#missing-parentheses}
+
+Someone presses the button of a doorbell. What does this print?
+
+```ts
+const doorbell = {
+  rings: 0,
+  ring() {
+    this.rings = this.rings + 1;
+  },
+};
+
+doorbell.ring;
+console.log(doorbell.rings);
+```
+
+::: Why does it print that?
+Without parentheses, `doorbell.ring` only names the method, and nothing runs. JavaScript doesn't complain, which makes this mistake easy to miss.
+:::
+
+Fix the line that should ring the doorbell, so that the program prints `1`.
+
+```test
+it rings once
+  prints "1"
+```
+
+::: One way to do it
+```ts solution
+const doorbell = {
+  rings: 0,
+  ring() {
+    this.rings = this.rings + 1;
+  },
+};
+
+doorbell.ring();
+console.log(doorbell.rings);
+```
+:::
+
+## Development
+
+### Add a method {#water-bottle}
+
+This bottle has some water in it, and `drink` should take out the amount that someone drinks. Write the body of the method. In this problem, nobody drinks more than there is. The last line stores what's left, a **number**, in `left`.
+
+```ts
+const start = 500;
+
+const bottle = {
+  water: start,
+  drink(amount: number): void {
+    
+  },
+};
+
+bottle.drink(200);
+bottle.drink(50);
+const left = bottle.water;
+```
+
+```test
+250 is left
+  expect left is 250
+it works for a full bottle
+  given start = 1000
+  expect left is 750
+the bottle can be empty at the end
+  given start = 250
+  expect left is 0
+```
+
+::: Hint 1
+The water in the bottle is `this.water`.
+:::
+
+::: Hint 2
+Give `this.water` a new value: what it was before, minus `amount`.
+:::
+
+::: One way to do it
+```ts solution
+const start = 500;
+
+const bottle = {
+  water: start,
+  drink(amount: number): void {
+    this.water = this.water - amount;
+  },
+};
+
+bottle.drink(200);
+bottle.drink(50);
+const left = bottle.water;
+```
+:::
+
+### What's it all worth? {#basket-total}
+
+`total` should give back the price of everything in the basket together. Write its body, with a loop. The last line stores the **number** that it gives back in `result`.
+
+```ts
+const start: number[] = [4, 10];
+
+const basket = {
+  prices: start,
+  add(price: number): void {
+    this.prices.push(price);
+  },
+  total(): number {
+    
+  },
+};
+
+basket.add(6);
+const result = basket.total();
+```
+
+```test
+4, 10 and 6 add up to 20
+  expect result is 20
+it works for another basket
+  given start = [1, 2, 3]
+  expect result is 12
+with only the new price, that's the total
+  given start = []
+  expect result is 6
+```
+
+::: Hint 1
+Go through `this.prices` with a loop: `for (const price of this.prices) { }`
+:::
+
+::: Hint 2
+Create a variable for the sum before the loop, and give it back after the loop. It's an ordinary variable inside the method, so it doesn't need `this`.
+:::
+
+::: One way to do it
+```ts solution
+const start: number[] = [4, 10];
+
+const basket = {
+  prices: start,
+  add(price: number): void {
+    this.prices.push(price);
+  },
+  total(): number {
+    let sum = 0;
+    for (const price of this.prices) {
+      sum = sum + price;
+    }
+    return sum;
+  },
+};
+
+basket.add(6);
+const result = basket.total();
+```
+:::
+
+### Describe what it can do {#door-interface}
+
+The door is already there, but its interface isn't. Write the interface `Door` above the program. A door has:
+
+- `open`, a **boolean**
+- a method `push`, without inputs, that gives nothing back
+- a method `fits`, which receives a height, a **number**, and gives back a **boolean**
+
+```ts
+const door: Door = {
+  open: false,
+  push(): void {
+    this.open = true;
+  },
+  fits(height: number): boolean {
+    return height < 200;
+  },
+};
+
+door.push();
+const result = door.open;
+```
+
+```test
+the door is open
+  expect result is true
+the methods have the right inputs
+  allows door.push();
+  allows door.fits(180);
+  refuses door.push(5);
+  refuses door.fits();
+  refuses door.fits("180");
+the methods have the right results
+  allows const answer: boolean = door.fits(180);
+  refuses const answer: string = door.fits(180);
+  refuses const answer: boolean = door.push();
+`open` is a boolean
+  allows door.open = false;
+  refuses door.open = "yes";
+```
+
+::: Hint 1
+In an interface, a method is only its first line, with a `;` at the end.
+:::
+
+::: Hint 2
+The first one is `push(): void;`. The other one has an input between the parentheses.
+:::
+
+::: One way to do it
+```ts solution
+interface Door {
+  open: boolean;
+  push(): void;
+  fits(height: number): boolean;
+}
+
+const door: Door = {
+  open: false,
+  push(): void {
+    this.open = true;
+  },
+  fits(height: number): boolean {
+    return height < 200;
+  },
+};
+
+door.push();
+const result = door.open;
+```
+:::
+
+### A rule in one place {#elevator}
+
+An elevator goes from floor 0 up to floor 5. Write the bodies of both methods. `up` goes one floor up, but never above 5. `down` goes one floor down, but never below 0. The program goes down once and then up twice, and stores the floor, a **number**, in `floor`.
+
+```ts
+const start = 0;
+
+const elevator = {
+  floor: start,
+  /** Goes one floor up. On floor 5, it stays there. */
+  up(): void {
+    
+  },
+  /** Goes one floor down. On floor 0, it stays there. */
+  down(): void {
+    
+  },
+};
+
+elevator.down();
+elevator.up();
+elevator.up();
+const floor = elevator.floor;
+```
+
+```test
+on floor 0, it can't go down, so it ends on floor 2
+  expect floor is 2
+from floor 3, it ends on floor 4
+  given start = 3
+  expect floor is 4
+from floor 5, it ends on floor 5 again, and not above it
+  given start = 5
+  expect floor is 5
+```
+
+::: Hint 1
+Each method needs an `if` that asks whether there's a floor to go to.
+:::
+
+::: Hint 2
+In `up`, the question is `this.floor < 5`. In `down`, it's `this.floor > 0`.
+:::
+
+::: One way to do it
+```ts solution
+const start = 0;
+
+const elevator = {
+  floor: start,
+  /** Goes one floor up. On floor 5, it stays there. */
+  up(): void {
+    if (this.floor < 5) {
+      this.floor = this.floor + 1;
+    }
+  },
+  /** Goes one floor down. On floor 0, it stays there. */
+  down(): void {
+    if (this.floor > 0) {
+      this.floor = this.floor - 1;
+    }
+  },
+};
+
+elevator.down();
+elevator.up();
+elevator.up();
+const floor = elevator.floor;
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### A list of things to do {#to-do-list}
+
+Write the bodies of all three methods. `add` puts a task at the end of the list. `has` says whether a task is on the list. `count` gives back how many tasks there are. The program stores a **boolean** in `found` and a **number** in `amount`.
+
+```ts
+interface ToDo {
+  tasks: string[];
+  add(task: string): void;
+  has(task: string): boolean;
+  count(): number;
+}
+
+const start: string[] = ["wash"];
+const wanted = "cook";
+
+const list: ToDo = {
+  tasks: start,
+  add(task: string): void {
+    
+  },
+  has(task: string): boolean {
+    
+  },
+  count(): number {
+    
+  },
+};
+
+list.add("cook");
+list.add("read");
+const found = list.has(wanted);
+const amount = list.count();
+```
+
+```test
+cook is one of three tasks
+  expect found is true
+  expect amount is 3
+sleep isn't on the list
+  given wanted = "sleep"
+  expect found is false
+it works for an empty list
+  given start = []
+  given wanted = "read"
+  expect found is true
+  expect amount is 2
+the first task is still there
+  given wanted = "wash"
+  expect found is true
+```
+
+::: Hint 1
+`this.tasks` is an ordinary array, so everything you know about arrays works here.
+:::
+
+::: Hint 2
+Use `push` in the first method, `includes` in the second, and `length` in the third.
+:::
+
+::: One way to do it
+```ts solution
+interface ToDo {
+  tasks: string[];
+  add(task: string): void;
+  has(task: string): boolean;
+  count(): number;
+}
+
+const start: string[] = ["wash"];
+const wanted = "cook";
+
+const list: ToDo = {
+  tasks: start,
+  add(task: string): void {
+    this.tasks.push(task);
+  },
+  has(task: string): boolean {
+    return this.tasks.includes(task);
+  },
+  count(): number {
+    return this.tasks.length;
+  },
+};
+
+list.add("cook");
+list.add("read");
+const found = list.has(wanted);
+const amount = list.count();
+```
+:::
+
+### Where does it belong? {#where-it-belongs}
+
+A program has an object for a bank account, with a balance. When someone takes out money, the balance must never go below 0. Money is taken out in several places in the program. Where should the rule be?
+
+Decide first, and then open the answers.
+
+::: In each of those places, with an `if` before the balance changes
+It works as long as nobody forgets it. But one day someone adds another place, and the rule is missing there.
+:::
+
+::: In a method `withdraw` of the account
+**This is the best choice.** The rule belongs to the account, and it's written down once. Every place that calls `withdraw` follows it.
+:::
+
+::: In a comment above the account
+A comment helps people who read it. But nothing checks whether the program really follows it.
+:::
+
+### Find the mistake {#repair-scoreboard}
+
+A team starts with 10 points, and this scoreboard should add the points that they score. They score 3 and then 2, so the **number** in `result` should be 15. But it's too low. Run the program, find the mistake, and fix it.
+
+```ts
+const points = 10;
+
+const board = {
+  points: points,
+  addPoints(amount: number): void {
+    this.points = points + amount;
+  },
+};
+
+board.addPoints(3);
+board.addPoints(2);
+const result = board.points;
+console.log(result);
+```
+
+```test
+10, 3 and 2 make 15
+  expect result is 15
+it works for another start
+  given points = 0
+  expect result is 5
+```
+
+::: Hint 1
+What's on the board after the first call? And what does the second call add its 2 to?
+:::
+
+::: Hint 2
+There are two things named `points` here: the variable at the top, which always stays 10, and the property of the board. Which one does the method use?
+:::
+
+::: One way to do it
+```ts solution
+const points = 10;
+
+const board = {
+  points: points,
+  addPoints(amount: number): void {
+    this.points = this.points + amount;
+  },
+};
+
+board.addPoints(3);
+board.addPoints(2);
+const result = board.points;
+console.log(result);
+```
+:::
+
+### The price of an order {#order-price}
+
+`prices` is a map with the price of everything in a café, and `order` is an array of **strings** with what someone wants. Use a loop to add up the prices, and store the **number** in `total`. If the café doesn't have something, it costs nothing.
+
+```ts
+const prices: Map<string, number> = new Map();
+prices.set("tea", 3);
+prices.set("cake", 5);
+const order: string[] = ["tea", "cake", "tea"];
+let total = 0;
+
+```
+
+```test
+two teas and a cake cost 11
+  expect total is 11
+what the café doesn't have costs nothing
+  given order = ["cake", "pizza"]
+  expect total is 5
+without an order, it's 0
+  given order = []
+  expect total is 0
+```
+
+::: Hint
+`prices.get(item)` can be `undefined`. Use `??` to turn that into 0.
+:::
+
+::: One way to do it
+```ts solution
+const prices: Map<string, number> = new Map();
+prices.set("tea", 3);
+prices.set("cake", 5);
+const order: string[] = ["tea", "cake", "tea"];
+let total = 0;
+
+for (const item of order) {
+  total = total + (prices.get(item) ?? 0);
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Write the whole object {#thermostat}
+
+Write the object `thermostat`, so that it follows its interface. It starts at the temperature in `start`. `warmer` adds 1 to it, and `cooler` takes 1 away. The program stores the temperature, a **number**, in `result`.
+
+```ts
+interface Thermostat {
+  temperature: number;
+  warmer(): void;
+  cooler(): void;
+}
+
+const start = 20;
+
+const thermostat: Thermostat = { };
+
+thermostat.warmer();
+thermostat.warmer();
+thermostat.cooler();
+const result = thermostat.temperature;
+```
+
+```test
+20 becomes 21
+  expect result is 21
+it works for another start
+  given start = -1
+  expect result is 0
+```
+
+::: Hint
+The object needs three parts with commas between them: `temperature: start`, and the two methods.
+:::
+
+::: One way to do it
+```ts solution
+interface Thermostat {
+  temperature: number;
+  warmer(): void;
+  cooler(): void;
+}
+
+const start = 20;
+
+const thermostat: Thermostat = {
+  temperature: start,
+  warmer(): void {
+    this.temperature = this.temperature + 1;
+  },
+  cooler(): void {
+    this.temperature = this.temperature - 1;
+  },
+};
+
+thermostat.warmer();
+thermostat.warmer();
+thermostat.cooler();
+const result = thermostat.temperature;
+```
+:::
+
+## Elsewhere
+
+- [Working with objects](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Working_with_objects) in MDN's JavaScript guide

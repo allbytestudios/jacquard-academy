@@ -103,5 +103,6 @@
   "in-between ;": {"title":";","what":"Separates the three parts of a counting loop: where to start, how long to keep going, and what to do after each round.","example":"for (let i = 0; i < 3; i++)"},
   "end ;": {"title":";","what":"Ends an instruction, like the period at the end of a sentence. JavaScript often works without it, but it's a good habit to write it."},
   ",": {"title":",","what":"Separates the values in an array, or the values you give to a function.","example":"[12, 7, 30]"},
-  ".": {"title":".","what":"Gives you something that belongs to whatever comes before it. `console.log` is the `log` that belongs to `console`, and `word.length` is the length of `word`."}
+  ".": {"title":".","what":"Gives you something that belongs to whatever comes before it. `console.log` is the `log` that belongs to `console`, and `word.length` is the length of `word`."},
+  "this": {"title":"this","what":"Means the object that the method belongs to. When you call `counter.increase()`, `this` is `counter`: the object before the dot.","example":"const counter = {\n  count: 0,\n  increase() {\n    this.count = this.count + 1;\n  },\n};","topic":"O2-functions-inside-objects.jnote"}
 }
