@@ -1,8 +1,8 @@
 ---
 jnote: 1
 id: F2
-title: Types for inputs and results
-goal: Describe exactly what a function takes in and what it gives back.
+title: Types for function inputs and result
+goal: Say which types a function takes in and gives back, so that anyone can use it without reading its code.
 license: CC BY-SA 4.0
 types: yes
 bits: no
@@ -11,9 +11,17 @@ released: no
 
 ## Spec
 
+Imagine that someone else wrote a function called `ticketPrice`, and you want to use it. What do you put in: an age, a name, or a whole person? And what do you get back: a number, or text like `"9 dollars"`? Without types, you'd have to read the code inside to find out.
+
+In a static language, the first line of the function answers those questions, because you write down the type of everything that goes in and of what comes out:
+
+`function ticketPrice(age: number): number`
+
+That line is called the **signature** of the function. It's the start of a **spec**: it tells you how to use the function, and the type checker makes sure that everyone sticks to it. It takes a number, the age, and gives back a number, the price. You know that without seeing any of the code inside.
+
 ### The inputs {#input-type}
 
-In the last lesson, we left out the types of the inputs. In a typed language, that isn't enough, because nothing says what you're going to put in. This function has a red line for that reason. Fix it by writing `value: number` between the parentheses.
+In the last lesson, we left out the types of the inputs. Static languages require them, because nothing else says what you're going to put in. This function has a red line for that reason. Fix it by writing `value: number` between the parentheses.
 
 ```ts
 function double(value) {
@@ -45,7 +53,7 @@ An input gets its type in the same way as a variable. Now the type checker can l
 
 ### The result
 
-You can also say what comes out. The type of the result goes after the parentheses, with a colon in front of it.
+The type of the result goes after the parentheses, with a colon in front of it. Many static languages require this one as well. Here, the type checker can often work it out from the code, but we write it down anyway. Then the reader sees it right away, and the function can't give back something else by mistake.
 
 ```ts
 function isAdult(age: number): boolean {
@@ -56,7 +64,7 @@ console.log(isAdult(20));
 console.log(isAdult(11));
 ```
 
-The first line of a function, with its name, its inputs and its result, is called the **signature**. Read this one as: `isAdult` takes a number and gives back a boolean.
+So a signature has three parts: the name, the inputs and the result. Read this one as: `isAdult` takes a number and gives back a boolean.
 
 It's an old idea. In mathematics, *f* : ℝ → ℝ says that the function *f* takes a real number and gives back a real number. The signs differ from one language to the next, but programmers everywhere describe functions like this. You'll see it in documentation, in textbooks and at work.
 
@@ -129,7 +137,7 @@ Compare the plain sentences with the signature, `function best(scores: number[])
 
 The signature is shorter and more exact, but it doesn't say everything. It doesn't tell you that you get the **highest** score, for example. A function that gives back the lowest one can have the very same signature.
 
-That's why professionals write a few sentences with it. The signature and those sentences together are the **specification** of the function, or **spec** for short. It usually goes in a comment right above the function.
+That's why professionals write a few sentences with it. The signature and those sentences together are the complete **specification** of the function, or spec for short. They define how it behaves. It usually goes in a comment right above the function.
 
 ```ts
 /**

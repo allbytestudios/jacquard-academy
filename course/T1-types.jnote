@@ -103,7 +103,27 @@ In a small program, you can remember what belongs in each variable. In a large o
 - They tell whoever reads the code what a value is.
 - They let the editor suggest what you can do with a value.
 
-**The language you're using here** shows why people want this. JavaScript was made in 1995, for small programs on web pages. Over the years, people built very large programs with it, and those were hard to change without breaking something. So in 2012, Microsoft published **TypeScript**, which is JavaScript with types that are checked before the program runs. Browsers only run JavaScript, so after the check, the types are taken out again. This editor does that each time you press Run.
+### Static or dynamic?
+
+Neither one is better for everything. Each makes something easy, and you pay for it somewhere else.
+
+**Static typing** takes more work at the start, and makes a program easier to change later:
+
+- You have to think about your types before the program runs, and write many of them down.
+- Now and then, the type checker refuses a program that would have worked.
+- In return, it checks **all** of the code after every change. Say you rename `price` to `cost` in a shop with three hundred files. You get a red line in every place that still says `price`, and when there are no red lines left, you've found them all.
+
+**Dynamic typing** gives you more freedom at the start, and makes a program harder to maintain later:
+
+- You can try out an idea quickly and change your mind, without updating any types.
+- The same code can work with many kinds of values, without having to say so.
+- In return, nobody warns you about the places you forgot. After renaming `price`, you only find those when the program gets there. So you need more test cases, and more care.
+
+That's why static typing is a good choice for a large system that keeps growing, with many people adding to it for years. Dynamic typing is popular for small scripts, for experiments, and for working with data once.
+
+It's not always one or the other. Many programs start small and grow, and that's why several dynamic languages now let you add types later.
+
+**The language you're using here** came about in the same way. JavaScript was made in 1995, for small programs on web pages. Over the years, people built very large programs with it, and those were hard to change without breaking something. So in 2012, Microsoft published **TypeScript**, which is JavaScript with types that are checked before the program runs. Browsers only run JavaScript, so after the check, the types are taken out again. This editor does that each time you press Run.
 
 You've been writing JavaScript until now, and everything you've learned still works. From here on, you're using TypeScript. But the ideas are the same in other typed languages, and they're what these lessons are about.
 
