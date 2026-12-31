@@ -109,5 +109,7 @@
   "constructor": {"title":"constructor","what":"A method of a class that runs once for each new object. It gives the properties their first values. Its inputs come from the parentheses after `new Player`.","example":"constructor(name: string) {\n  this.name = name;\n}","topic":"B4-many-objects-of-one-kind.jnote"},
   "method": {"title":"method","what":"A **method** is a function that belongs to an object. You call it with a dot and parentheses. Inside it, `this` is the object before the dot.","example":"counter.increase();","topic":"O2-functions-inside-objects.jnote"},
   "private": {"title":"private","what":"Says that only the class itself may use this property or method. Everywhere else, using it gets a red line.","example":"private balance = 0;","topic":"O3-keeping-the-inside-private.jnote"},
-  "...": {"title":"... (spread)","what":"Means everything that's in an array or an object. Inside `[ ]` or `{ }`, that gives you a new array or object with the same values.","example":"const copy = [...names];\nconst later = { ...player, points: 4 };","topic":"D6-making-a-copy.jnote"}
+  "...": {"title":"... (spread)","what":"Means everything that's in an array or an object. Inside `[ ]` or `{ }`, that gives you a new array or object with the same values.","example":"const copy = [...names];\nconst later = { ...player, points: 4 };","topic":"D6-making-a-copy.jnote"},
+  "Math": {"title":"Math","what":"An object that comes with the language, with functions for calculating.","example":"Math.ceil(1.2) // 2\nMath.max(3, 8) // 8","topic":"split-problem.jnote"},
+  ".ceil": {"title":"ceil","what":"Rounds a number up to a whole number. The name comes from ceiling.","example":"Math.ceil(1.2) // 2","topic":"split-problem.jnote"}
 }

@@ -1,0 +1,472 @@
+---
+jnote: 1
+id: split-problem
+title: Breaking a problem into functions
+goal: Turn a problem that's too large to solve at once into small steps, and build them one by one.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Two creatures fight. The fox has 12 health, and the bear has 20. They take turns attacking, and the fox starts. Who wins?
+
+That's too much to write in one go. You'd have to think about damage, armor, health, turns and the winner, all at the same time. So don't start with code. Start by writing down, in plain sentences, what has to happen:
+
+1. The first creature attacks. Work out how much **damage** that does.
+2. Work out how much **health** the other one has left.
+3. If the other one is still standing, it attacks back in the same way.
+4. **Repeat** this until one of them has no health left.
+5. The one that's still standing is the **winner**.
+
+Each sentence is much easier than the whole problem. The first two sentences each describe one job with a clear result, so they become functions. The others say in which order things happen, and that's the job of one more function: `battle`.
+
+### Start at the top {#fill-in}
+
+You can write `battle` first, as if the other functions already existed. You only need to know their **signatures**: what goes in, and what comes out.
+
+To be able to run the program, give each missing function a simple answer that has the right type. That's called a **stub**. In this program, `damageOf` is still a stub: every attack does 1 damage. Replace it with the real rule: the damage is the strength of the attacker minus the armor of the defender, but at least 1.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+  strength: number;
+  armor: number;
+}
+
+const fox: Creature = { name: "Fox", health: 12, strength: 5, armor: 1 };
+const bear: Creature = { name: "Bear", health: 20, strength: 4, armor: 2 };
+
+function battle(first: Creature, second: Creature): string {
+  let firstHealth = first.health;
+  let secondHealth = second.health;
+
+  while (firstHealth > 0 && secondHealth > 0) {
+    secondHealth = healthAfterHit(secondHealth, damageOf(first, second));
+    if (secondHealth > 0) {
+      firstHealth = healthAfterHit(firstHealth, damageOf(second, first));
+    }
+  }
+  return firstHealth > 0 ? first.name : second.name;
+}
+
+function damageOf(attacker: Creature, defender: Creature): number {
+  return 1;
+}
+
+function healthAfterHit(health: number, damage: number): number {
+  const left = health - damage;
+  return left < 0 ? 0 : left;
+}
+
+console.log(battle(fox, bear));
+```
+
+```test
+the fox does 3 damage to the bear
+  expect damageOf(fox, bear) === 3
+the bear does 3 damage to the fox
+  expect damageOf(bear, fox) === 3
+an attack does at least 1 damage
+  expect damageOf({ name: "Mouse", health: 2, strength: 1, armor: 0 }, bear) === 1
+the bear wins
+  prints "Bear"
+```
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+  strength: number;
+  armor: number;
+}
+
+const fox: Creature = { name: "Fox", health: 12, strength: 5, armor: 1 };
+const bear: Creature = { name: "Bear", health: 20, strength: 4, armor: 2 };
+
+function battle(first: Creature, second: Creature): string {
+  let firstHealth = first.health;
+  let secondHealth = second.health;
+
+  while (firstHealth > 0 && secondHealth > 0) {
+    secondHealth = healthAfterHit(secondHealth, damageOf(first, second));
+    if (secondHealth > 0) {
+      firstHealth = healthAfterHit(firstHealth, damageOf(second, first));
+    }
+  }
+  return firstHealth > 0 ? first.name : second.name;
+}
+
+function damageOf(attacker: Creature, defender: Creature): number {
+  const damage = attacker.strength - defender.armor;
+  return damage < 1 ? 1 : damage;
+}
+
+function healthAfterHit(health: number, damage: number): number {
+  const left = health - damage;
+  return left < 0 ? 0 : left;
+}
+
+console.log(battle(fox, bear));
+```
+:::
+
+Read `battle` again. It follows the plain sentences almost word for word. It says **what** happens, and the small functions say **how**.
+
+The rule "at least 1" matters more than it seems. Without it, two creatures with strong armor could do 0 damage forever, and the loop would never end.
+
+### From the top or from the bottom?
+
+You just worked from the top: the large function first, and then the parts. That's called **top-down**. It's a good way to start when you know what the whole should do, but not yet which parts you need.
+
+You can also start with the small parts, test each of them, and build the larger ones from those. That's called **bottom-up**. It works well when you already know the parts, or when you aren't sure whether the hardest one is possible.
+
+Most programmers switch between the two all the time.
+
+### Where do you split?
+
+- **Where you'd start a new sentence.** One sentence with one result is often one function.
+- **Where something is needed twice.** Both creatures use `damageOf`, each from its own side.
+- **Where the rules may change.** If the game gets magic one day, you only have to change how damage is worked out.
+- **Where you want to test something.** `damageOf` is easy to test by itself. In a whole battle, a wrong number is hard to find.
+
+Give each function what it needs as an input, and let it give back its result. If two functions secretly use the same variable from outside, you've split the code, but not the problem.
+
+::: Splitting up whole systems {later 301}
+The same way of thinking works for programs that hundreds of people build together. There, the parts are much larger than functions, and choosing the borders between them is one of the hardest decisions. That's called **software architecture**.
+:::
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Still a stub {#still-a-stub}
+
+What does this print?
+
+```ts
+function priceOf(product: string): number {
+  return 1;
+}
+
+function total(products: string[]): number {
+  let sum = 0;
+  for (const product of products) {
+    sum = sum + priceOf(product);
+  }
+  return sum;
+}
+
+console.log(total(["bread", "milk", "bread"]));
+```
+
+::: Why does it print that?
+`priceOf` is a stub, so every product costs 1, and three products cost 3. The prices aren't right yet, but you can already see that `total` goes through all of the products.
+:::
+
+Replace the stub: bread costs 3, and everything else costs 2. Then it prints `8`.
+
+```test
+two loaves of bread and a milk cost 8
+  prints "8"
+bread costs 3, and milk costs 2
+  expect priceOf("bread") === 3
+  expect priceOf("milk") === 2
+```
+
+::: One way to do it
+```ts solution
+function priceOf(product: string): number {
+  return product === "bread" ? 3 : 2;
+}
+
+function total(products: string[]): number {
+  let sum = 0;
+  for (const product of products) {
+    sum = sum + priceOf(product);
+  }
+  return sum;
+}
+
+console.log(total(["bread", "milk", "bread"]));
+```
+:::
+
+## Development
+
+### The missing part {#best-word}
+
+`longestWord` should give back the longest word in a sentence, a **string**. If two words are equally long, it's the first one. The large function is finished, but one part is still a stub. `longer` takes two **strings** and gives back the longer one, or the first one if they're equally long. Write it.
+
+```ts
+const sentence = "the quick brown elephant";
+
+function longestWord(sentence: string): string {
+  let longest = "";
+  for (const word of sentence.split(" ")) {
+    longest = longer(longest, word);
+  }
+  return longest;
+}
+
+function longer(first: string, second: string): string {
+  return first;
+}
+
+const result = longestWord(sentence);
+```
+
+```test
+elephant is the longest word
+  expect result is "elephant"
+the longest word can come first
+  given sentence = "yesterday it rained"
+  expect result is "yesterday"
+`longer` works by itself
+  expect longer("cat", "horse") === "horse"
+  expect longer("horse", "cat") === "horse"
+if they're equally long, it's the first one
+  expect longer("cat", "dog") === "cat"
+```
+
+::: Hint
+Compare `second.length` with `first.length`. When exactly should you give back `second`?
+:::
+
+::: One way to do it
+```ts solution
+const sentence = "the quick brown elephant";
+
+function longestWord(sentence: string): string {
+  let longest = "";
+  for (const word of sentence.split(" ")) {
+    longest = longer(longest, word);
+  }
+  return longest;
+}
+
+function longer(first: string, second: string): string {
+  return second.length > first.length ? second : first;
+}
+
+const result = longestWord(sentence);
+```
+:::
+
+### From sentences to functions {#parking}
+
+A parking garage works out what someone has to pay:
+
+1. Work out how many hours the car was there. An hour that has started counts as a whole hour.
+2. The first hour is free. Every other hour costs 3.
+
+Write a function for each sentence, both with a **number** as the input and as the result. `startedHours` gets the minutes, and `priceFor` gets the hours. Then store the price in `price`, using both functions. You can round a number up with `Math.ceil`: `Math.ceil(1.2)` is 2.
+
+```ts
+const minutes = 130;
+let price = 0;
+```
+
+```test
+130 minutes are 3 started hours, so 6 to pay
+  expect price is 6
+exactly one hour is free
+  given minutes = 60
+  expect price is 0
+one minute more costs 3
+  given minutes = 61
+  expect price is 3
+`startedHours` works by itself
+  expect startedHours(130) === 3
+  expect startedHours(120) === 2
+`priceFor` works by itself
+  expect priceFor(3) === 6
+someone who drives straight out again pays nothing
+  expect priceFor(0) === 0
+```
+
+::: Hint 1
+There are 60 minutes in an hour, so start with `minutes / 60`.
+:::
+
+::: Hint 2
+After the free hour, there are `hours - 1` hours left to pay. What if `hours` is 0?
+:::
+
+::: One way to do it
+```ts solution
+const minutes = 130;
+let price = 0;
+
+function startedHours(minutes: number): number {
+  return Math.ceil(minutes / 60);
+}
+
+function priceFor(hours: number): number {
+  return hours <= 1 ? 0 : (hours - 1) * 3;
+}
+
+price = priceFor(startedHours(minutes));
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Where would you split it? {#where-to-split}
+
+A program reads the grades of a class, works out the average of each student, and prints a table with the results. Which functions would you choose?
+
+Decide first, and then open the answers.
+
+::: One function, `makeReport`
+It has at least two jobs, working out and printing. You can't test an average without printing a whole table.
+:::
+
+::: `averageOf` for one student, and `printReport` for the table
+**This is the best choice.** `averageOf` is easy to test, and you can use it in other places, too. `printReport` goes through the students and calls it for each of them.
+:::
+
+::: `firstPart` and `secondPart`
+The code is split in the middle, but the problem isn't. The names show it: nobody can tell what each part does.
+:::
+
+### Find the mistake {#battle-again}
+
+The rabbit attacks first and is strong enough to win with a single hit. But the program says that the wolf wins. All the small functions have been tested, and they're right. So where's the mistake? Fix it.
+
+```ts
+const rabbitHealth = 3;
+const wolfHealth = 8;
+
+function healthAfterHit(health: number, damage: number): number {
+  const left = health - damage;
+  return left < 0 ? 0 : left;
+}
+
+function winner(rabbit: number, wolf: number): string {
+  while (rabbit > 0 && wolf > 0) {
+    wolf = healthAfterHit(wolf, 9);
+    rabbit = healthAfterHit(rabbit, 5);
+  }
+  return rabbit > 0 ? "Rabbit" : "Wolf";
+}
+
+const result = winner(rabbitHealth, wolfHealth);
+```
+
+```test
+the rabbit wins with its first hit
+  expect result is "Rabbit"
+a stronger wolf survives the first hit and wins
+  given wolfHealth = 20
+  expect result is "Wolf"
+a rabbit with enough health wins after two hits
+  given rabbitHealth = 6
+  given wolfHealth = 15
+  expect result is "Rabbit"
+```
+
+::: Hint 1
+Go through the loop step by step. What are `wolf` and `rabbit` after each line?
+:::
+
+::: Hint 2
+Can a wolf with no health left still attack?
+:::
+
+::: One way to do it
+```ts solution
+const rabbitHealth = 3;
+const wolfHealth = 8;
+
+function healthAfterHit(health: number, damage: number): number {
+  const left = health - damage;
+  return left < 0 ? 0 : left;
+}
+
+function winner(rabbit: number, wolf: number): string {
+  while (rabbit > 0 && wolf > 0) {
+    wolf = healthAfterHit(wolf, 9);
+    if (wolf > 0) {
+      rabbit = healthAfterHit(rabbit, 5);
+    }
+  }
+  return rabbit > 0 ? "Rabbit" : "Wolf";
+}
+
+const result = winner(rabbitHealth, wolfHealth);
+```
+:::
+
+When the small functions are right and the result is still wrong, the mistake has to be in how they're put together. That's one more reason to test the parts by themselves.
+
+### Too many functions? {#one-line}
+
+Someone writes a program that only prints today's menu, three lines of text. A friend says that it needs at least three functions, one for each line. Do you agree?
+
+::: Yes, every program needs functions
+A function has to earn its place. Here, `printFirstLine` would say no more than the line itself, and nothing is used twice.
+:::
+
+::: No, three lines are fine as they are
+**This is the best choice.** The problem is already small enough to understand at once, so there's nothing to break up.
+:::
+
+## More practice {optional}
+
+### A password check {#strong-password}
+
+A password is strong if it's at least 8 characters long **and** contains a digit. Write `hasDigit`, which takes a **string** and gives back a **boolean**. Then write `isStrong`, which also takes a **string** and gives back a **boolean**, and uses `hasDigit`. The program stores the result in `strong`.
+
+```ts
+const password = "elephant7";
+let strong = false;
+```
+
+```test
+a long password with a digit is strong
+  expect strong is true
+too short
+  given password = "cat7"
+  expect strong is false
+no digit
+  given password = "elephants"
+  expect strong is false
+`hasDigit` works by itself
+  expect hasDigit("a1") === true
+  expect hasDigit("abc") === false
+  expect hasDigit("") === false
+exactly 8 characters are enough
+  expect isStrong("abcdefg1") === true
+```
+
+::: Hint
+A loop can go through the characters of a string. `"0123456789".includes(character)` tells you whether one of them is a digit.
+:::
+
+::: One way to do it
+```ts solution
+const password = "elephant7";
+let strong = false;
+
+function hasDigit(text: string): boolean {
+  for (const character of text) {
+    if ("0123456789".includes(character)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isStrong(password: string): boolean {
+  return password.length >= 8 && hasDigit(password);
+}
+
+strong = isStrong(password);
+```
+:::

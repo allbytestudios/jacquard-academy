@@ -1,0 +1,474 @@
+---
+jnote: 1
+id: one-job
+title: Good names and one job per function
+goal: Write functions that people understand from their name alone, and that do one thing well.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+In this book, you'll build a small game: two creatures take turns attacking, until one of them has no health left. We'll keep coming back to it, and after each chapter, it'll be better organized.
+
+It starts with a single function. Can you tell what it's for?
+
+```ts
+function doIt(a: number, b: number): number {
+  const x = a - b;
+  return x < 0 ? 0 : x;
+}
+
+console.log(doIt(10, 3));
+console.log(doIt(2, 5));
+```
+
+It works, and the types are right. You can work out **what it calculates**: `a` minus `b`, but never less than 0. What you can't see is **what it means**. Now look at the same function with other names:
+
+```ts
+function healthAfterHit(health: number, damage: number): number {
+  const left = health - damage;
+  return left < 0 ? 0 : left;
+}
+
+console.log(healthAfterHit(10, 3));
+console.log(healthAfterHit(2, 5));
+```
+
+Nothing changed for the computer. But you now know what the function is for, what to put in, and even why the result can't be less than 0: there's no such thing as less than no health.
+
+You write code once, but it's read many times, by others and by you. A good name helps every single time.
+
+### What makes a good name?
+
+- **It says what something means**, not how it's calculated. `healthAfterHit` is better than `subtractWithMinimum`.
+- **A function that does something starts with a verb**, such as `printScore` or `removePlayer`. A function that only gives back a value can be named after that value, such as `healthAfterHit`.
+- **A boolean sounds like a question**, such as `isAlive` or `hasWon`. Then `if (isAlive(health))` reads like a sentence.
+- **The same thing always has the same name.** If it's `health` in one place and `life` in another, the reader wonders whether there's a difference.
+- **The larger the scope, the more a name has to say.** In a loop of two lines, `i` is fine. A variable that the whole program uses needs a full name.
+
+Be careful with names that fit everything, like `data`, `temp`, `handle` or `doIt`. They tell the reader nothing.
+
+A wrong name is worse than a vague one, because people believe it. If you change what a function does, check whether its name is still true.
+
+### One job {#one-job}
+
+This function says in its name that it does two things. It works out the health, **and** it prints a message.
+
+The game now needs the new health for the next turn, without printing anything. Split the function: `healthAfterHit` only gives back the new health, a **number**, and the message is printed outside it.
+
+```ts
+const health = 10;
+
+function hitAndPrint(health: number, damage: number): void {
+  const left = health - damage;
+  console.log(`Health: ${left < 0 ? 0 : left}`);
+}
+
+hitAndPrint(health, 3);
+```
+
+```test
+the message is still printed
+  prints "Health: 7"
+`healthAfterHit` gives back the new health
+  expect healthAfterHit(10, 3) === 7
+health never goes below 0
+  expect healthAfterHit(2, 5) === 0
+```
+
+::: Hint
+Rename the function, change its result type to `number`, and use `return` instead of `console.log`.
+:::
+
+::: One way to do it
+```ts solution
+const health = 10;
+
+function healthAfterHit(health: number, damage: number): number {
+  const left = health - damage;
+  return left < 0 ? 0 : left;
+}
+
+console.log(`Health: ${healthAfterHit(health, 3)}`);
+```
+:::
+
+Now the game can use the calculation without the message. You can also test it, because a test can look at what a function gives back.
+
+**How do you notice that a function does too much?** Describe it in one sentence. If you need the word "and", it probably has two jobs. Other signs are a name that's hard to find, and a function that you have to scroll through.
+
+**Can you go too far?** Yes. If every line has its own function, the reader has to jump around all the time. A new function should make the place where it's called easier to read. If it doesn't, leave the code where it is.
+
+::: The single responsibility principle {later 301}
+Professionals have a name for this idea, and they use it for larger parts of a program, too: each part should have one job, and so only one reason to change.
+:::
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### A name that isn't true {#untrue-name}
+
+What does this print?
+
+```ts
+function isAlive(health: number): boolean {
+  return health <= 0;
+}
+
+console.log(isAlive(5));
+```
+
+::: Why does it print that?
+5 isn't less than or equal to 0, so the function gives back `false`. It answers the opposite question: whether the creature has been defeated. The name isn't true.
+:::
+
+Make the name true: change the inside of the function, so that it prints `true`.
+
+```test
+someone with 5 health is alive
+  prints "true"
+someone with no health isn't
+  expect isAlive(0) === false
+```
+
+::: One way to do it
+```ts solution
+function isAlive(health: number): boolean {
+  return health > 0;
+}
+
+console.log(isAlive(5));
+```
+:::
+
+### Which job comes first? {#two-jobs}
+
+What does this print, and in which order?
+
+```ts
+function damageOf(strength: number): number {
+  console.log("working it out");
+  return strength * 2;
+}
+
+const damage = damageOf(3);
+console.log("Damage:", damage);
+```
+
+::: Why does it print that?
+The call comes first, so its message is printed first. The function has a second job that its name doesn't mention: it prints something. If you call it a hundred times, you get a hundred messages.
+:::
+
+Make it print only `Damage: 6`.
+
+```test
+it only prints the damage
+  prints "Damage: 6"
+```
+
+::: One way to do it
+```ts solution
+function damageOf(strength: number): number {
+  return strength * 2;
+}
+
+const damage = damageOf(3);
+console.log("Damage:", damage);
+```
+:::
+
+## Development
+
+### Read it like a sentence {#has-won}
+
+The condition in this program is hard to read. Write the function `hasWon`. It takes the health of the player and the health of the opponent, both **numbers**. It gives back a **boolean**: `true` if the player still has health left and the opponent doesn't. Then use it in the `if`.
+
+```ts
+const playerHealth = 4;
+const opponentHealth = 0;
+let message = "keep fighting";
+
+if (playerHealth > 0 && opponentHealth <= 0) {
+  message = "you won";
+}
+```
+
+```test
+the player has won
+  expect message is "you won"
+the opponent is still standing
+  given opponentHealth = 3
+  expect message is "keep fighting"
+`hasWon` answers the question by itself
+  expect hasWon(4, 0) === true
+  expect hasWon(4, 1) === false
+  expect hasWon(0, 0) === false
+the program uses it
+  calls hasWon
+```
+
+::: Hint 1
+The first line is `function hasWon(player: number, opponent: number): boolean {`.
+:::
+
+::: Hint 2
+The condition is already a boolean, so you can give it back right away.
+:::
+
+::: One way to do it
+```ts solution
+const playerHealth = 4;
+const opponentHealth = 0;
+let message = "keep fighting";
+
+function hasWon(player: number, opponent: number): boolean {
+  return player > 0 && opponent <= 0;
+}
+
+if (hasWon(playerHealth, opponentHealth)) {
+  message = "you won";
+}
+```
+:::
+
+### Two jobs, two functions {#split-turn}
+
+`turn` works out the damage **and** the new health. The damage is the strength of the attacker minus the armor of the defender, but at least 1.
+
+Split it. Write `damageOf`, which takes `strength` and `armor` and gives back the damage. Then write `healthAfterHit`, which takes `health` and `damage` and gives back the new health, but never less than 0. All of them are **numbers**. The last line should store the same result as before in `left`, using both functions.
+
+```ts
+const strength = 6;
+const armor = 2;
+const health = 10;
+
+function turn(strength: number, armor: number, health: number): number {
+  let damage = strength - armor;
+  if (damage < 1) {
+    damage = 1;
+  }
+  const left = health - damage;
+  return left < 0 ? 0 : left;
+}
+
+const left = turn(strength, armor, health);
+```
+
+```test
+6 health is left
+  expect left is 6
+strong armor still lets 1 through
+  given armor = 9
+  expect left is 9
+`damageOf` works by itself
+  expect damageOf(6, 2) === 4
+  expect damageOf(1, 5) === 1
+`healthAfterHit` works by itself
+  expect healthAfterHit(10, 4) === 6
+  expect healthAfterHit(3, 4) === 0
+the program uses both
+  calls damageOf, healthAfterHit
+```
+
+::: Hint 1
+The first four lines inside `turn` are one job, and the last two are the other.
+:::
+
+::: Hint 2
+The result of the first function is an input of the second: `healthAfterHit(health, damageOf(strength, armor))`.
+:::
+
+::: One way to do it
+```ts solution
+const strength = 6;
+const armor = 2;
+const health = 10;
+
+function damageOf(strength: number, armor: number): number {
+  const damage = strength - armor;
+  return damage < 1 ? 1 : damage;
+}
+
+function healthAfterHit(health: number, damage: number): number {
+  const left = health - damage;
+  return left < 0 ? 0 : left;
+}
+
+const left = healthAfterHit(health, damageOf(strength, armor));
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Which name? {#choose-name}
+
+A function takes an array of creatures and gives back an array with only those that have health left. What should it be called?
+
+Decide first, and then open the answers.
+
+::: `filterCreatures`
+It says that some creatures are left out, but not which ones. The reader has to look inside.
+:::
+
+::: `livingCreatures`
+**This is the best choice.** It names what you get back, so `for (const creature of livingCreatures(team))` needs no explanation.
+:::
+
+::: `checkHealth`
+That sounds as if you get a yes or a no, or as if something happens when the health is low. It doesn't say that you get an array.
+:::
+
+::: `getArrayOfCreaturesWithHealthGreaterThanZero`
+It's true, but it repeats what the code and the type already say. If the rule changes, the name has to change, too.
+:::
+
+### Should you split it? {#keep-together}
+
+Someone wants to split this function, so that adding and dividing each have a function of their own:
+
+`function average(a: number, b: number): number { return (a + b) / 2; }`
+
+Is that a good idea?
+
+::: Yes, it does two things
+It does two calculations, but it has only one job: the average. You can describe it without "and".
+:::
+
+::: No, it has one job
+**This is the best choice.** The name says everything, and the line is easy to read. Functions called `add` and `half` would say no more than `+` and `/ 2`, and the reader would have to look in three places.
+:::
+
+### Find the mistake {#strongest-name}
+
+`strongest` should give back the name of the creature with the highest strength, a **string**. The program stores it in `champion`, but it's the wrong one. Fix the function.
+
+```ts
+interface Creature {
+  name: string;
+  strength: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", strength: 4 },
+  { name: "Bear", strength: 9 },
+  { name: "Owl", strength: 3 },
+];
+
+function strongest(creatures: Creature[]): string {
+  let best = creatures[0];
+  for (const creature of creatures) {
+    if (creature.strength < best.strength) {
+      best = creature;
+    }
+  }
+  return best.name;
+}
+
+const champion = strongest(team);
+```
+
+```test
+the bear is the strongest
+  expect champion is "Bear"
+the first one can be the strongest, too
+  given team = [{ name: "Wolf", strength: 7 }, { name: "Mouse", strength: 1 }]
+  expect champion is "Wolf"
+```
+
+::: Hint
+Which creature does the function really look for?
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  strength: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", strength: 4 },
+  { name: "Bear", strength: 9 },
+  { name: "Owl", strength: 3 },
+];
+
+function strongest(creatures: Creature[]): string {
+  let best = creatures[0];
+  for (const creature of creatures) {
+    if (creature.strength > best.strength) {
+      best = creature;
+    }
+  }
+  return best.name;
+}
+
+const champion = strongest(team);
+```
+:::
+
+## More practice {optional}
+
+### Three jobs {#shop-report}
+
+`report` adds up the prices, takes off a discount and prints the result. Write two functions: `sum` gives back the total of an array of **numbers**, and `withDiscount` takes a **number** and gives back 10 less if it's 50 or more. The program should still print the same line.
+
+```ts
+const prices = [20, 40];
+
+function report(prices: number[]): void {
+  let total = 0;
+  for (const price of prices) {
+    total = total + price;
+  }
+  if (total >= 50) {
+    total = total - 10;
+  }
+  console.log(`To pay: ${total}`);
+}
+
+report(prices);
+```
+
+```test
+the line is the same
+  prints "To pay: 50"
+`sum` only adds up
+  expect sum([20, 40]) === 60
+  expect sum([]) === 0
+`withDiscount` only takes off the discount
+  expect withDiscount(50) === 40
+  expect withDiscount(49) === 49
+```
+
+::: Hint
+The last line can become ``console.log(`To pay: ${withDiscount(sum(prices))}`);``.
+:::
+
+::: One way to do it
+```ts solution
+const prices = [20, 40];
+
+function sum(prices: number[]): number {
+  let total = 0;
+  for (const price of prices) {
+    total = total + price;
+  }
+  return total;
+}
+
+function withDiscount(total: number): number {
+  return total >= 50 ? total - 10 : total;
+}
+
+console.log(`To pay: ${withDiscount(sum(prices))}`);
+```
+:::
+
+## Elsewhere
+
+- [Reading 3: Code Review](https://web.mit.edu/6.102/www/sp25/classes/03-code-review/), from MIT's course on software construction, also about good names

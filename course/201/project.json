@@ -1,0 +1,207 @@
+{
+  "project": 1,
+  "title": "Object-Oriented Design",
+  "open": [
+    "one-job"
+  ],
+  "files": [
+    {
+      "id": "chapter-1",
+      "title": "Small, clear functions",
+      "number": "2.1",
+      "data": {
+        "about": "Write functions that others understand right away, and split large problems into small ones."
+      },
+      "files": [
+        {
+          "id": "one-job",
+          "title": "Good names and one job per function",
+          "number": "2.1.1",
+          "path": "one-job.jnote"
+        },
+        {
+          "id": "split-problem",
+          "title": "Breaking a problem into functions",
+          "number": "2.1.2",
+          "path": "split-problem.jnote"
+        },
+        {
+          "id": "no-surprises",
+          "title": "Functions without surprises",
+          "number": "2.1.3",
+          "note": "Coming soon"
+        },
+        {
+          "id": "improve-code",
+          "title": "Improving code without changing what it does",
+          "number": "2.1.4",
+          "note": "Coming soon"
+        }
+      ]
+    },
+    {
+      "id": "chapter-2",
+      "title": "Shared data",
+      "number": "2.2",
+      "data": {
+        "about": "See what happens when several parts of a program use the same object, and avoid the usual mistakes."
+      },
+      "files": [
+        {
+          "id": "same-object",
+          "title": "Two names for the same object",
+          "number": "2.2.1",
+          "note": "Coming soon"
+        },
+        {
+          "id": "equal-things",
+          "title": "When are two things equal?",
+          "number": "2.2.2",
+          "note": "Coming soon"
+        },
+        {
+          "id": "deep-copies",
+          "title": "Copying data inside data",
+          "number": "2.2.3",
+          "note": "Coming soon"
+        },
+        {
+          "id": "take-apart",
+          "title": "Taking values apart",
+          "number": "2.2.4",
+          "note": "Coming soon"
+        }
+      ]
+    },
+    {
+      "id": "chapter-3",
+      "title": "Functions as values",
+      "number": "2.3",
+      "data": {
+        "about": "Give one function to another, so that you can say what should happen, and when."
+      },
+      "files": [
+        {
+          "id": "pass-function",
+          "title": "Passing a function to a function",
+          "number": "2.3.1",
+          "note": "Coming soon"
+        },
+        {
+          "id": "remembering-functions",
+          "title": "Functions that remember",
+          "number": "2.3.2",
+          "note": "Coming soon"
+        },
+        {
+          "id": "map-filter-reduce",
+          "title": "map, filter and reduce",
+          "number": "2.3.3",
+          "note": "Coming soon"
+        }
+      ]
+    },
+    {
+      "id": "chapter-4",
+      "title": "Objects that work together",
+      "number": "2.4",
+      "data": {
+        "about": "Use different kinds of things in the same way, and build large objects from small ones."
+      },
+      "files": [
+        {
+          "id": "many-kinds",
+          "title": "Many kinds, one interface",
+          "number": "2.4.1",
+          "note": "Coming soon"
+        },
+        {
+          "id": "smaller-objects",
+          "title": "Building objects from smaller ones",
+          "number": "2.4.2",
+          "note": "Coming soon"
+        },
+        {
+          "id": "inheritance",
+          "title": "Inheritance, and when not to use it",
+          "number": "2.4.3",
+          "note": "Coming soon"
+        },
+        {
+          "id": "always-true",
+          "title": "Rules that always hold",
+          "number": "2.4.4",
+          "note": "Coming soon"
+        }
+      ]
+    },
+    {
+      "id": "chapter-5",
+      "title": "Larger programs",
+      "number": "2.5",
+      "data": {
+        "about": "Split a program into files, deal with errors, and test what depends on chance or time."
+      },
+      "files": [
+        {
+          "id": "into-files",
+          "title": "Splitting a program into files",
+          "number": "2.5.1",
+          "note": "Coming soon"
+        },
+        {
+          "id": "when-it-fails",
+          "title": "When something fails",
+          "number": "2.5.2",
+          "note": "Coming soon"
+        },
+        {
+          "id": "test-tables",
+          "title": "Table-driven tests",
+          "number": "2.5.3",
+          "note": "Coming soon"
+        },
+        {
+          "id": "stand-ins",
+          "title": "Stand-ins for chance and time",
+          "number": "2.5.4",
+          "note": "Coming soon"
+        }
+      ]
+    },
+    {
+      "id": "chapter-6",
+      "title": "Choosing the outside",
+      "number": "2.6",
+      "data": {
+        "about": "Decide which objects should exist, and what the rest of the program may know about them."
+      },
+      "files": [
+        {
+          "id": "which-objects",
+          "title": "Which objects should exist?",
+          "number": "2.6.1",
+          "note": "Coming soon"
+        },
+        {
+          "id": "two-designs",
+          "title": "Comparing two designs",
+          "number": "2.6.2",
+          "note": "Coming soon"
+        },
+        {
+          "id": "changing-state",
+          "title": "Objects that change state",
+          "number": "2.6.3",
+          "note": "Coming soon"
+        },
+        {
+          "id": "telling-others",
+          "title": "Telling others that something happened",
+          "number": "2.6.4",
+          "note": "Coming soon"
+        }
+      ]
+    }
+  ]
+}
