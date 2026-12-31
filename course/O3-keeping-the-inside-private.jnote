@@ -1,0 +1,801 @@
+---
+jnote: 1
+id: O3
+title: Keeping the inside private
+goal: Decide what the rest of the program may use, and protect everything else.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+A method can hold a rule, such as "you can't take out more money than you have". But nobody is forced to use that method. What does this program print?
+
+```ts
+class OpenAccount {
+  balance = 50;
+
+  withdraw(amount: number): void {
+    if (amount <= this.balance) {
+      this.balance = this.balance - amount;
+    }
+  }
+}
+
+const open = new OpenAccount();
+open.withdraw(80);
+console.log(open.balance);
+
+open.balance = open.balance - 80;
+console.log(open.balance);
+```
+
+The method refuses to take out 80. But the line after it changes the balance directly, and the rule doesn't help at all.
+
+With the word `private` in front of a property, only the class itself can use it. Everywhere else, it gets a red line.
+
+```ts
+class Account {
+  private balance = 50;
+
+  withdraw(amount: number): void {
+    if (amount <= this.balance) {
+      this.balance = this.balance - amount;
+    }
+  }
+
+  getBalance(): number {
+    return this.balance;
+  }
+}
+
+const account = new Account();
+account.withdraw(80);
+account.withdraw(20);
+console.log(account.getBalance());
+```
+
+Inside the class, nothing has changed: the methods use `this.balance` as before. But outside of it, `account.balance = -30` doesn't compile anymore. The only way to take out money is `withdraw`, so the rule always holds.
+
+The program still needs to know the balance, and that's what `getBalance` is for. It lets everyone **read** the balance, without letting them change it.
+
+What everyone may use is called **public**, and it's what you get when you don't write anything. The public part is the outside of your class. The private part is its inside.
+
+### You can change the inside later
+
+There's a second reason, and in a large program it's the more important one. Nobody else can use what's private, so **you can change it without breaking anything**.
+
+This account has the same methods, but it works in another way. It doesn't store a balance. It remembers every change, and adds them up when someone asks.
+
+```ts
+class AccountWithHistory {
+  private changes: number[] = [50];
+
+  withdraw(amount: number): void {
+    if (amount <= this.getBalance()) {
+      this.changes.push(-amount);
+    }
+  }
+
+  getBalance(): number {
+    let sum = 0;
+    for (const change of this.changes) {
+      sum = sum + change;
+    }
+    return sum;
+  }
+}
+
+const savings = new AccountWithHistory();
+savings.withdraw(80);
+savings.withdraw(20);
+console.log(savings.getBalance());
+```
+
+The program below the class does the same as before, and it prints the same. If other lines had used `balance` directly, all of them would have to change now.
+
+### What should be private?
+
+**Start with everything private**, and make public only what others really need. It's easy to make something public later. The other way around is hard, because by then, other code may depend on it.
+
+- **Properties** are usually private, especially when there's a rule about them.
+- **Methods** are public when they're what the class is for. A method that only helps the other methods is private, too.
+- **A property that never changes** can be public and `readonly`, such as the name of a player. Everyone can read it, and nobody can break anything.
+
+### Don't hand out the inside
+
+Watch out when a method gives back an array. It's the same array that's inside, so whoever gets it could change it. You know a word that prevents this: give it back as `readonly`.
+
+```ts
+class Team {
+  private names: string[] = [];
+
+  add(name: string): void {
+    if (!this.names.includes(name)) {
+      this.names.push(name);
+    }
+  }
+
+  getNames(): readonly string[] {
+    return this.names;
+  }
+}
+
+const team = new Team();
+team.add("Ana");
+team.add("Ana");
+team.add("Ben");
+console.log(team.getNames());
+```
+
+Nobody can be in the team twice. Without `readonly`, `team.getNames().push("Ana")` would get around that rule.
+
+Keeping the inside private is often called **encapsulation**. Java, C# and many other languages use the same word, `private`. In TypeScript, it's checked before the program runs, like all types. It protects you from mistakes, but it isn't a way to hide a password.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Around the rule {#around-the-rule}
+
+This volume should never go above 10. What does the program print?
+
+```ts
+class Speaker {
+  volume = 9;
+
+  louder(): void {
+    if (this.volume < 10) {
+      this.volume = this.volume + 1;
+    }
+  }
+
+  getVolume(): number {
+    return this.volume;
+  }
+}
+
+const speaker = new Speaker();
+speaker.louder();
+speaker.louder();
+speaker.volume = speaker.volume + 5;
+console.log(speaker.getVolume());
+```
+
+::: Why does it print that?
+`louder` stops at 10, as it should. But the line after that changes the property directly, and it doesn't know the rule.
+:::
+
+Make `volume` private. Then one line gets a red line, so take that one out.
+
+```test
+the volume stays at 10
+  prints "10"
+nobody can change it directly
+  allows speaker.louder();
+  allows const volume: number = speaker.getVolume();
+  refuses speaker.volume = 50;
+```
+
+::: One way to do it
+```ts solution
+class Speaker {
+  private volume = 9;
+
+  louder(): void {
+    if (this.volume < 10) {
+      this.volume = this.volume + 1;
+    }
+  }
+
+  getVolume(): number {
+    return this.volume;
+  }
+}
+
+const speaker = new Speaker();
+speaker.louder();
+speaker.louder();
+console.log(speaker.getVolume());
+```
+:::
+
+### Handing out the inside {#handing-out}
+
+What does this program print?
+
+```ts
+class Queue {
+  private people: string[] = ["Ana", "Ben"];
+
+  getPeople(): string[] {
+    return this.people;
+  }
+}
+
+const queue = new Queue();
+const people = queue.getPeople();
+people.push("Cleo");
+console.log(queue.getPeople().length);
+```
+
+::: Why does it print that?
+`people` is private, but `getPeople` hands out the array itself. So `push` adds Cleo to the array that's inside the queue.
+:::
+
+Change the type that `getPeople` gives back, so that nobody can do that. Then take out the line that gets a red line.
+
+```test
+there are still two people
+  prints "2"
+everyone can look, but nobody can change it
+  allows const first = queue.getPeople()[0];
+  refuses queue.getPeople().push("Dev");
+```
+
+::: One way to do it
+```ts solution
+class Queue {
+  private people: string[] = ["Ana", "Ben"];
+
+  getPeople(): readonly string[] {
+    return this.people;
+  }
+}
+
+const queue = new Queue();
+const people = queue.getPeople();
+console.log(queue.getPeople().length);
+```
+:::
+
+## Development
+
+### Only through the methods {#step-counter}
+
+This class counts someone's steps. Make `steps` private, and write the body of `getSteps`, which gives back the **number** of steps. The last line stores it in `result`.
+
+```ts
+const walked = 300;
+
+class StepCounter {
+  steps = 0;
+
+  /** Adds these steps. Steps can't be negative, so then it does nothing. */
+  walk(amount: number): void {
+    if (amount > 0) {
+      this.steps = this.steps + amount;
+    }
+  }
+
+  /** Gives back how many steps there are so far. */
+  getSteps(): number {
+    
+  }
+}
+
+const counter = new StepCounter();
+counter.walk(walked);
+counter.walk(-100);
+counter.walk(50);
+const result = counter.getSteps();
+```
+
+```test
+300 and 50 steps are 350
+  expect result is 350
+it works for another number of steps
+  given walked = 1000
+  expect result is 1050
+the steps are private
+  allows counter.walk(5);
+  refuses counter.steps = 0;
+  refuses const steps = counter.steps;
+```
+
+::: Hint 1
+Write `private` in front of the property.
+:::
+
+::: Hint 2
+Inside the class, you can still use `this.steps`.
+:::
+
+::: One way to do it
+```ts solution
+const walked = 300;
+
+class StepCounter {
+  private steps = 0;
+
+  /** Adds these steps. Steps can't be negative, so then it does nothing. */
+  walk(amount: number): void {
+    if (amount > 0) {
+      this.steps = this.steps + amount;
+    }
+  }
+
+  /** Gives back how many steps there are so far. */
+  getSteps(): number {
+    return this.steps;
+  }
+}
+
+const counter = new StepCounter();
+counter.walk(walked);
+counter.walk(-100);
+counter.walk(50);
+const result = counter.getSteps();
+```
+:::
+
+### Public or private? {#quiz-class}
+
+This quiz keeps the score. Decide what should be public. Players see the `question`, and it never changes. Nobody may see the `answer`, or change the number of `tries`. `clean` only helps `guess`: it takes out the spaces around a word.
+
+Write `private` or `readonly` in front of the properties and methods that need it. The program stores two results: whether the guess is right, a **boolean**, in `right`, and the **number** of tries in `tries`.
+
+```ts
+const word = " paris ";
+
+class Quiz {
+  question = "What's the capital of France?";
+  answer = "paris";
+  tries = 0;
+
+  clean(text: string): string {
+    return text.trim();
+  }
+
+  guess(text: string): boolean {
+    this.tries = this.tries + 1;
+    return this.clean(text) === this.answer;
+  }
+
+  getTries(): number {
+    return this.tries;
+  }
+}
+
+const quiz = new Quiz();
+quiz.guess("rome");
+const right = quiz.guess(word);
+const tries = quiz.getTries();
+```
+
+```test
+the second guess is right
+  expect right is true
+  expect tries is 2
+a wrong guess is still wrong
+  given word = "london"
+  expect right is false
+everyone can read the question, but not change it
+  allows const text: string = quiz.question;
+  refuses quiz.question = "What's 1 + 1?";
+the rest of the inside is private
+  allows quiz.guess("oslo");
+  refuses const answer = quiz.answer;
+  refuses quiz.tries = 0;
+  refuses quiz.clean("oslo");
+```
+
+::: Hint 1
+Go through them one by one, and ask: does anyone outside the class need this?
+:::
+
+::: Hint 2
+Three of them are private: `answer`, `tries` and `clean`. The question is `readonly`.
+:::
+
+::: One way to do it
+```ts solution
+const word = " paris ";
+
+class Quiz {
+  readonly question = "What's the capital of France?";
+  private answer = "paris";
+  private tries = 0;
+
+  private clean(text: string): string {
+    return text.trim();
+  }
+
+  guess(text: string): boolean {
+    this.tries = this.tries + 1;
+    return this.clean(text) === this.answer;
+  }
+
+  getTries(): number {
+    return this.tries;
+  }
+}
+
+const quiz = new Quiz();
+quiz.guess("rome");
+const right = quiz.guess(word);
+const tries = quiz.getTries();
+```
+:::
+
+### Change the inside {#change-the-inside}
+
+This class works out the average of someone's grades. It stores every grade, although it only needs them to add them up.
+
+```ts
+class OldGrades {
+  private grades: number[] = [];
+
+  add(grade: number): void {
+    this.grades.push(grade);
+  }
+
+  getAverage(): number {
+    if (this.grades.length === 0) {
+      return 0;
+    }
+    let sum = 0;
+    for (const grade of this.grades) {
+      sum = sum + grade;
+    }
+    return sum / this.grades.length;
+  }
+}
+```
+
+Here's a new version with another inside: it only remembers the sum of the grades, and how many there are. Write the bodies of both methods, so that they do exactly the same as before. You don't need a loop. The last line stores the average, a **number**, in `result`.
+
+```ts
+const second = 9;
+
+class Grades {
+  private sum = 0;
+  private count = 0;
+
+  /** Adds a grade. */
+  add(grade: number): void {
+    
+  }
+
+  /** Gives back the average of all the grades, or 0 if there aren't any. */
+  getAverage(): number {
+    
+  }
+}
+
+const grades = new Grades();
+const empty = grades.getAverage();
+grades.add(6);
+grades.add(second);
+grades.add(9);
+const result = grades.getAverage();
+```
+
+```test
+the average of 6, 9 and 9 is 8
+  expect result is 8
+it works for another grade
+  given second = 3
+  expect result is 6
+without any grades, it's 0
+  expect empty is 0
+the inside is still private
+  allows grades.add(7);
+  refuses grades.sum = 100;
+```
+
+::: Hint 1
+`add` changes both properties: the sum gets bigger by the grade, and the count by 1.
+:::
+
+::: Hint 2
+The average is the sum divided by the count. But you can't divide by 0, so ask about that first.
+:::
+
+::: One way to do it
+```ts solution
+const second = 9;
+
+class Grades {
+  private sum = 0;
+  private count = 0;
+
+  /** Adds a grade. */
+  add(grade: number): void {
+    this.sum = this.sum + grade;
+    this.count = this.count + 1;
+  }
+
+  /** Gives back the average of all the grades, or 0 if there aren't any. */
+  getAverage(): number {
+    if (this.count === 0) {
+      return 0;
+    }
+    return this.sum / this.count;
+  }
+}
+
+const grades = new Grades();
+const empty = grades.getAverage();
+grades.add(6);
+grades.add(second);
+grades.add(9);
+const result = grades.getAverage();
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### A guest list {#guest-list}
+
+Write the class `GuestList` above the program. Its constructor receives how many guests there's room for, a **number**. The method `add` receives a name, a **string**, and gives back a **boolean**. If there's room and the name isn't on the list yet, it adds the name and gives back `true`. Otherwise, it gives back `false`. The method `getNames` gives back the names in a way that nobody can change. All the properties are private.
+
+The program stores the results in `answers`, and the names in `names`.
+
+```ts
+const room = 2;
+const list = new GuestList(room);
+const answers = [list.add("Ana"), list.add("Ana"), list.add("Ben"), list.add("Cleo")];
+const names = list.getNames();
+```
+
+```test
+Ana can't come twice, and there's no room for Cleo
+  expect answers is [true, false, true, false]
+  expect names is ["Ana", "Ben"]
+with more room, Cleo can come
+  given room = 5
+  expect answers is [true, false, true, true]
+  expect names is ["Ana", "Ben", "Cleo"]
+without any room, nobody can
+  given room = 0
+  expect answers is [false, false, false, false]
+  expect names is []
+nobody can get around the rules
+  allows const first: string = list.getNames()[0];
+  refuses list.getNames().push("Dev");
+  refuses new GuestList("2");
+```
+
+::: Hint 1
+The class needs two private properties: the room, and an array with the names.
+:::
+
+::: Hint 2
+In `add`, there are two reasons to give back `false`: `this.names.length >= this.room`, and `this.names.includes(name)`.
+:::
+
+::: One way to do it
+```ts solution
+class GuestList {
+  private room: number;
+  private names: string[] = [];
+
+  constructor(room: number) {
+    this.room = room;
+  }
+
+  add(name: string): boolean {
+    if (this.names.length >= this.room || this.names.includes(name)) {
+      return false;
+    }
+    this.names.push(name);
+    return true;
+  }
+
+  getNames(): readonly string[] {
+    return this.names;
+  }
+}
+
+const room = 2;
+const list = new GuestList(room);
+const answers = [list.add("Ana"), list.add("Ana"), list.add("Ben"), list.add("Cleo")];
+const names = list.getNames();
+```
+:::
+
+### Does this need to be private? {#private-or-plain}
+
+A map app stores places. Each place has a name and two numbers that say where it is. The app reads them from a file, shows them, and never changes them. There are no rules about them. What fits best?
+
+Decide first, and then open the answers.
+
+::: A class with three private properties and three methods to read them
+Private protects a rule, or an inside that may change. Here there's neither, so this is a lot of code that does nothing for you.
+:::
+
+::: An interface with three `readonly` properties
+**This is the best choice.** It's plain data that everyone may read, and `readonly` makes sure that nobody changes it by accident.
+:::
+
+::: An interface with three ordinary properties
+It works, too. But then nothing stops a line that changes a place by accident, although that should never happen.
+:::
+
+### Find the mistake {#repair-private-score}
+
+This program doesn't compile. It should give the player 10 points for each of the coins, and store the points, a **number**, in `result`. Fix it **without** making `points` public.
+
+```ts
+const coins = 3;
+
+class Score {
+  private points = 0;
+
+  addCoin(): void {
+    this.points = this.points + 10;
+  }
+
+  getPoints(): number {
+    return this.points;
+  }
+}
+
+const score = new Score();
+for (let i = 0; i < coins; i++) {
+  score.points = score.points + 10;
+}
+const result = score.getPoints();
+```
+
+```test
+3 coins are 30 points
+  expect result is 30
+it works for another number of coins
+  given coins = 5
+  expect result is 50
+the points are still private
+  allows score.addCoin();
+  refuses score.points = 100;
+```
+
+::: Hint
+The class already has a method that does what the loop is trying to do.
+:::
+
+::: One way to do it
+```ts solution
+const coins = 3;
+
+class Score {
+  private points = 0;
+
+  addCoin(): void {
+    this.points = this.points + 10;
+  }
+
+  getPoints(): number {
+    return this.points;
+  }
+}
+
+const score = new Score();
+for (let i = 0; i < coins; i++) {
+  score.addCoin();
+}
+const result = score.getPoints();
+```
+:::
+
+### The coldest day {#coldest-day}
+
+Write the body of `coldest`, which gives back the lowest temperature, or `null` if there aren't any. It has promised not to change the array. Use a loop. The last line stores what it gives back, a **number** or `null`, in `result`.
+
+```ts
+const temperatures: readonly number[] = [4, -2, 7];
+
+/** Gives back the lowest temperature, or null if there aren't any. */
+function coldest(temperatures: readonly number[]): number | null {
+  
+}
+
+const result = coldest(temperatures);
+```
+
+```test
+the lowest is -2
+  expect result is -2
+0 can be the lowest
+  given temperatures = [5, 0, 3]
+  expect result is 0
+without temperatures, it's null
+  given temperatures = []
+  expect result is null
+```
+
+::: Hint 1
+Start with `let lowest: number | null = null;`
+:::
+
+::: Hint 2
+In the loop, a temperature is the new lowest if `lowest` is still `null`, or if it's lower than `lowest`.
+:::
+
+::: One way to do it
+```ts solution
+const temperatures: readonly number[] = [4, -2, 7];
+
+/** Gives back the lowest temperature, or null if there aren't any. */
+function coldest(temperatures: readonly number[]): number | null {
+  let lowest: number | null = null;
+  for (const temperature of temperatures) {
+    if (lowest === null || temperature < lowest) {
+      lowest = temperature;
+    }
+  }
+  return lowest;
+}
+
+const result = coldest(temperatures);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### A safe {#safe-code}
+
+Write the class `Safe` above the program. The constructor receives the secret code, a **string**, and a safe starts closed. The method `open` receives a code. If it's the right one, the safe is open from then on. The method `isOpen` gives back a **boolean**. The code must be private. The program stores the result in `result`.
+
+```ts
+const typed = "1234";
+const safe = new Safe("1234");
+safe.open(typed);
+safe.open("0000");
+const result = safe.isOpen();
+```
+
+```test
+the right code opens it, and it stays open
+  expect result is true
+a wrong code doesn't
+  given typed = "1111"
+  expect result is false
+nobody can open it without the code
+  allows safe.open("9999");
+  refuses safe.isOpen = true;
+  refuses safe.open(1234);
+```
+
+::: Hint
+A property and a method can't have the same name. Because `open` is a method, call the property something else, such as `opened`.
+:::
+
+::: One way to do it
+```ts solution
+class Safe {
+  private code: string;
+  private opened = false;
+
+  constructor(code: string) {
+    this.code = code;
+  }
+
+  open(code: string): void {
+    if (code === this.code) {
+      this.opened = true;
+    }
+  }
+
+  isOpen(): boolean {
+    return this.opened;
+  }
+}
+
+const typed = "1234";
+const safe = new Safe("1234");
+safe.open(typed);
+safe.open("0000");
+const result = safe.isOpen();
+```
+:::
+
+## Elsewhere
+
+- [Member visibility in the TypeScript handbook](https://www.typescriptlang.org/docs/handbook/2/classes.html#member-visibility)

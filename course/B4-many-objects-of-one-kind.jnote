@@ -1,0 +1,862 @@
+---
+jnote: 1
+id: B4
+title: Many objects of one kind
+goal: Write a class once, and create as many objects from it as you need.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+In the last lesson, Ana and Ben each had their own object, with the same method written out twice. With ten players, you'd have to write it ten times, and fix every mistake in it ten times.
+
+A **class** solves this. It's a plan for a kind of object: you write down once what each of them has and what it can do. Then you create as many objects from it as you like.
+
+```ts
+class Player {
+  name: string;
+  points: number;
+
+  constructor(name: string) {
+    this.name = name;
+    this.points = 0;
+  }
+
+  score(): void {
+    this.points = this.points + 1;
+  }
+}
+
+const ana = new Player("Ana");
+const ben = new Player("Ben");
+
+ana.score();
+ana.score();
+ben.score();
+console.log(ana.name, ana.points);
+console.log(ben.name, ben.points);
+```
+
+Let's go through the class from top to bottom.
+
+- **The properties** come first: every player has a name and points. It looks just like an interface.
+- **The `constructor`** is a method that runs once for each new object. It gives the properties their first values.
+- **The methods** come after that. They work as you know them, and there are no commas between them.
+
+To create an object, write `new`, the name of the class, and the inputs for the constructor. You've done that before: `new Map()` creates an object from a class that comes with JavaScript.
+
+`new Player("Ana")` runs the constructor with `"Ana"` as its `name`. In there, `this` is the new object, so `this.name = name` stores the input in that object. The two names look alike, but `name` is the input, and `this.name` is the property.
+
+### Each object has its own data
+
+The methods are written once, but every object has its own properties. That's why Ana can have 2 points and Ben only 1. Here's a smaller class. How many cars and bikes does it count?
+
+```ts
+class Counter {
+  count = 0;
+
+  increase(): void {
+    this.count = this.count + 1;
+  }
+}
+
+const cars = new Counter();
+const bikes = new Counter();
+
+cars.increase();
+cars.increase();
+bikes.increase();
+console.log(cars.count, bikes.count);
+```
+
+When a property always starts with the same value, you can write that value right next to it, as in `count = 0`. TypeScript sees that it's a number. This class doesn't need a constructor, because there's nothing to pass in.
+
+### A class is also a type
+
+You can use the name of a class wherever a type belongs, such as in an array or for the input of a function. And because all the objects have the same methods, you can go through them with a loop.
+
+```ts
+class Account {
+  owner: string;
+  balance: number;
+
+  constructor(owner: string, balance: number) {
+    this.owner = owner;
+    this.balance = balance;
+  }
+
+  deposit(amount: number): void {
+    this.balance = this.balance + amount;
+  }
+}
+
+const accounts: Account[] = [new Account("Ana", 50), new Account("Ben", 20)];
+
+for (const account of accounts) {
+  account.deposit(10);
+  console.log(account.owner, account.balance);
+}
+```
+
+Everyone gets 10. If the bank adds another account tomorrow, the loop doesn't have to change.
+
+**Class or interface?** Both describe a kind of object, but only a class can create one.
+
+- Use an **interface** when an object only holds data, like a book with a title and pages. You write the object between `{ }`.
+- Use a **class** when the objects also have methods, and you need several of them.
+
+An object that was created from a class is often called an **instance** of that class. Java, C#, Python and many other languages have classes, and they look a lot like this one. A class can also be built on top of another class. That's called **inheritance**, and we'll discuss it in more detail in a later class.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Two lamps {#two-lamps}
+
+```ts
+class Lamp {
+  on = false;
+
+  press(): void {
+    this.on = !this.on;
+  }
+}
+
+const kitchen = new Lamp();
+const hall = new Lamp();
+
+kitchen.press();
+hall.press();
+hall.press();
+
+console.log(kitchen.on);
+console.log(hall.on);
+```
+
+::: Why does it print that?
+Every lamp has its own `on`. The one in the kitchen was pressed once, so it's on. The one in the hall was pressed twice, so it's off again.
+:::
+
+Add a third lamp named `garden` below the other two, press it once, and print whether it's on, so that the program prints `true`, `false` and `true`.
+
+```test
+the lamp in the garden is on, too
+  prints "true"
+  prints "false"
+  prints "true"
+```
+
+::: One way to do it
+```ts solution
+class Lamp {
+  on = false;
+
+  press(): void {
+    this.on = !this.on;
+  }
+}
+
+const kitchen = new Lamp();
+const hall = new Lamp();
+const garden = new Lamp();
+
+kitchen.press();
+hall.press();
+hall.press();
+garden.press();
+
+console.log(kitchen.on);
+console.log(hall.on);
+console.log(garden.on);
+```
+:::
+
+### What the constructor does {#constructor-price}
+
+```ts
+class Ticket {
+  seat: string;
+  price: number;
+
+  constructor(seat: string, age: number) {
+    this.seat = seat;
+    this.price = 9;
+    if (age < 12) {
+      this.price = 5;
+    }
+  }
+}
+
+const first = new Ticket("A1", 30);
+const second = new Ticket("A2", 8);
+
+console.log(first.price);
+console.log(second.price);
+```
+
+::: Why does it print that?
+The constructor is ordinary code, so it can decide things. It uses the age to choose a price, but it doesn't store the age. So a ticket has a seat and a price, and nothing else.
+:::
+
+People who are 65 or older should pay 7. Change the constructor, and then change the age for the first ticket to 70, so that the program prints `7` and `5`.
+
+```test
+someone who is 70 pays 7, and a child still pays 5
+  prints "7"
+  prints "5"
+```
+
+::: One way to do it
+```ts solution
+class Ticket {
+  seat: string;
+  price: number;
+
+  constructor(seat: string, age: number) {
+    this.seat = seat;
+    this.price = 9;
+    if (age < 12) {
+      this.price = 5;
+    }
+    if (age >= 65) {
+      this.price = 7;
+    }
+  }
+}
+
+const first = new Ticket("A1", 70);
+const second = new Ticket("A2", 8);
+
+console.log(first.price);
+console.log(second.price);
+```
+:::
+
+### A loop over objects {#hungry-pets}
+
+```ts
+class Pet {
+  name: string;
+  meals = 0;
+
+  constructor(name: string) {
+    this.name = name;
+  }
+
+  feed(): void {
+    this.meals = this.meals + 1;
+  }
+}
+
+const pets: Pet[] = [new Pet("Rex"), new Pet("Tom")];
+pets[1].feed();
+
+for (const pet of pets) {
+  pet.feed();
+}
+console.log(pets[0].meals);
+console.log(pets[1].meals);
+```
+
+::: Why does it print that?
+`pets[1]` is Tom, who gets a meal before the loop. Then the loop feeds both of them once.
+:::
+
+Make it print `1` and `3`, by adding one line.
+
+```test
+Tom gets one meal more
+  prints "1"
+  prints "3"
+```
+
+::: One way to do it
+```ts solution
+class Pet {
+  name: string;
+  meals = 0;
+
+  constructor(name: string) {
+    this.name = name;
+  }
+
+  feed(): void {
+    this.meals = this.meals + 1;
+  }
+}
+
+const pets: Pet[] = [new Pet("Rex"), new Pet("Tom")];
+pets[1].feed();
+pets[1].feed();
+
+for (const pet of pets) {
+  pet.feed();
+}
+console.log(pets[0].meals);
+console.log(pets[1].meals);
+```
+:::
+
+## Development
+
+### Write a constructor {#book-constructor}
+
+Write the body of the constructor, so that a new book gets its title and its number of pages. The last lines create two books, and store the first title, a **string**, in `title`, and all the pages together, a **number**, in `pages`.
+
+```ts
+const firstTitle = "Dune";
+
+class Book {
+  title = "";
+  pages = 0;
+
+  constructor(title: string, pages: number) {
+    
+  }
+}
+
+const one = new Book(firstTitle, 412);
+const two = new Book("Emma", 474);
+const title = one.title;
+const pages = one.pages + two.pages;
+```
+
+```test
+it's Dune, and the two have 886 pages
+  expect title is "Dune"
+  expect pages is 886
+it works for another book
+  given firstTitle = "Momo"
+  expect title is "Momo"
+```
+
+::: Hint 1
+The new book is `this`, so its title is `this.title`.
+:::
+
+::: Hint 2
+Store each input in the property with the same name. The first line is `this.title = title;`
+:::
+
+::: One way to do it
+```ts solution
+const firstTitle = "Dune";
+
+class Book {
+  title = "";
+  pages = 0;
+
+  constructor(title: string, pages: number) {
+    this.title = title;
+    this.pages = pages;
+  }
+}
+
+const one = new Book(firstTitle, 412);
+const two = new Book("Emma", 474);
+const title = one.title;
+const pages = one.pages + two.pages;
+```
+:::
+
+### Write a class {#rectangle-class}
+
+Write the class `Rectangle` above the program. A rectangle has a `width` and a `height`, both **numbers**, which the constructor receives in that order. Its method `area` gives back its width times its height, and `isSquare` says whether both are the same, as a **boolean**. The program stores the results in `size` and `square`.
+
+```ts
+const width = 4;
+const shape = new Rectangle(width, 3);
+const size = shape.area();
+const square = shape.isSquare();
+```
+
+```test
+4 by 3 is 12, and it isn't a square
+  expect size is 12
+  expect square is false
+3 by 3 is a square
+  given width = 3
+  expect size is 9
+  expect square is true
+the types are right
+  allows const other = new Rectangle(1, 2);
+  allows const sum: number = shape.width + shape.height;
+  refuses const other = new Rectangle("1", 2);
+  refuses const other = new Rectangle(1);
+  refuses const answer: string = shape.area();
+  refuses const answer: number = shape.isSquare();
+```
+
+::: Hint 1
+Start with `class Rectangle { }`. Inside it, write the two properties, then the constructor, and then the two methods.
+:::
+
+::: Hint 2
+A method looks like this: `area(): number { }`. The width of this rectangle is `this.width`.
+:::
+
+::: One way to do it
+```ts solution
+class Rectangle {
+  width: number;
+  height: number;
+
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+  }
+
+  area(): number {
+    return this.width * this.height;
+  }
+
+  isSquare(): boolean {
+    return this.width === this.height;
+  }
+}
+
+const width = 4;
+const shape = new Rectangle(width, 3);
+const size = shape.area();
+const square = shape.isSquare();
+```
+:::
+
+### One class in place of two objects {#two-plants}
+
+These two objects have the same method, written twice. Write a class `Plant` that has a `name`, a **string**, a `height`, a **number**, and the method `grow`. Then create `rose` and `oak` from it. The constructor receives the name and the height, in that order.
+
+```ts
+const start = 10;
+
+const rose = {
+  name: "Rose",
+  height: start,
+  grow(): void {
+    this.height = this.height + 2;
+  },
+};
+const oak = {
+  name: "Oak",
+  height: 100,
+  grow(): void {
+    this.height = this.height + 2;
+  },
+};
+
+rose.grow();
+rose.grow();
+oak.grow();
+const heights = [rose.height, oak.height];
+```
+
+```test
+both plants have grown
+  expect heights is [14, 102]
+it works for another start
+  given start = 0
+  expect heights is [4, 102]
+there's a class for new plants
+  allows const fern: Plant = new Plant("Fern", 5);
+  refuses const fern: Plant = new Plant(5, "Fern");
+```
+
+::: Hint 1
+The method can stay as it is. Only move it into the class, without the comma after it.
+:::
+
+::: Hint 2
+Then one line is enough for each plant: `const rose = new Plant("Rose", start);`
+:::
+
+::: One way to do it
+```ts solution
+const start = 10;
+
+class Plant {
+  name: string;
+  height: number;
+
+  constructor(name: string, height: number) {
+    this.name = name;
+    this.height = height;
+  }
+
+  grow(): void {
+    this.height = this.height + 2;
+  }
+}
+
+const rose = new Plant("Rose", start);
+const oak = new Plant("Oak", 100);
+
+rose.grow();
+rose.grow();
+oak.grow();
+const heights = [rose.height, oak.height];
+```
+:::
+
+### An object for each name {#team-of-players}
+
+`names` is an array of strings. Use a loop to create a `Player` for each name, and add them to `players` in the same order. After that, the first player scores, and the last lines store everyone's name in `result`, an array of **strings**, and the points of the first player, a **number**, in `points`.
+
+```ts
+class Player {
+  name: string;
+  points = 0;
+
+  constructor(name: string) {
+    this.name = name;
+  }
+
+  score(): void {
+    this.points = this.points + 1;
+  }
+}
+
+const names: string[] = ["Ana", "Ben", "Cleo"];
+const players: Player[] = [];
+
+
+
+players[0].score();
+const points = players[0].points;
+const result: string[] = [];
+for (const player of players) {
+  result.push(player.name);
+}
+```
+
+```test
+there are three players
+  expect result is ["Ana", "Ben", "Cleo"]
+  expect points is 1
+it works for other names
+  given names = ["Dev", "Eli"]
+  expect result is ["Dev", "Eli"]
+```
+
+::: Hint 1
+Go through the names with `for (const name of names) { }`.
+:::
+
+::: Hint 2
+In each round, create a player with `new Player(name)`, and add it with `push`.
+:::
+
+::: One way to do it
+```ts solution
+class Player {
+  name: string;
+  points = 0;
+
+  constructor(name: string) {
+    this.name = name;
+  }
+
+  score(): void {
+    this.points = this.points + 1;
+  }
+}
+
+const names: string[] = ["Ana", "Ben", "Cleo"];
+const players: Player[] = [];
+
+for (const name of names) {
+  players.push(new Player(name));
+}
+
+players[0].score();
+const points = players[0].points;
+const result: string[] = [];
+for (const player of players) {
+  result.push(player.name);
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### A parking lot {#parking-lot}
+
+Write the class `ParkingLot` above the program. The constructor receives how many `spaces` there are, a **number**. A new parking lot has 0 `cars`. The method `enter` gives back a **boolean**. If there's still a free space, it adds one car and gives back `true`. If the parking lot is full, it changes nothing and gives back `false`. The program stores the results in `answers` and the number of cars in `cars`.
+
+```ts
+const spaces = 2;
+const lot = new ParkingLot(spaces);
+const answers = [lot.enter(), lot.enter(), lot.enter()];
+const cars = lot.cars;
+```
+
+```test
+the third car can't enter
+  expect answers is [true, true, false]
+  expect cars is 2
+with 5 spaces, they all can
+  given spaces = 5
+  expect answers is [true, true, true]
+  expect cars is 3
+without any spaces, nobody can
+  given spaces = 0
+  expect answers is [false, false, false]
+  expect cars is 0
+the types are right
+  allows const other: number = lot.spaces;
+  refuses const other = new ParkingLot("2");
+  refuses const other: string = lot.enter();
+```
+
+::: Hint 1
+The class needs two properties, `spaces` and `cars`. Only one of them comes from the constructor's input.
+:::
+
+::: Hint 2
+In `enter`, first ask whether it's full: `if (this.cars >= this.spaces) { return false; }`
+:::
+
+::: One way to do it
+```ts solution
+class ParkingLot {
+  spaces: number;
+  cars = 0;
+
+  constructor(spaces: number) {
+    this.spaces = spaces;
+  }
+
+  enter(): boolean {
+    if (this.cars >= this.spaces) {
+      return false;
+    }
+    this.cars = this.cars + 1;
+    return true;
+  }
+}
+
+const spaces = 2;
+const lot = new ParkingLot(spaces);
+const answers = [lot.enter(), lot.enter(), lot.enter()];
+const cars = lot.cars;
+```
+:::
+
+### Which one fits best? {#class-or-not}
+
+A weather app receives a list with the high and the low temperature of each day. It shows them on a page and never changes them. What's the best way to describe a day?
+
+Decide first, and then open the answers.
+
+::: A class with a constructor and a method for each property
+This works, but it's a lot of code for two numbers that never change. The methods would do nothing except give back a value.
+:::
+
+::: An interface with two properties
+**This is the best choice.** A day only holds data here, so an interface says everything there is to say. If a day ever has to do something, you can still change it to a class.
+:::
+
+::: A map with the keys `"high"` and `"low"`
+You know both names while you're writing the program. With a map, TypeScript can't check that they're both there.
+:::
+
+### Find the mistake {#repair-new-dog}
+
+This program should create two dogs, and store how often the first one barked, a **number**, in `result`. But it doesn't compile. Find the mistakes and fix them. The class is right.
+
+```ts
+const times = 3;
+
+class Dog {
+  name: string;
+  barks = 0;
+
+  constructor(name: string) {
+    this.name = name;
+  }
+
+  bark(): void {
+    this.barks = this.barks + 1;
+  }
+}
+
+const rex = Dog("Rex");
+const bo = Dog("Bo");
+
+for (let i = 0; i < times; i++) {
+  rex.bark();
+}
+bo.bark();
+const result = rex.barks;
+```
+
+```test
+Rex barked 3 times
+  expect result is 3
+it works for another number
+  given times = 5
+  expect result is 5
+```
+
+::: Hint
+A class isn't an ordinary function. Which word is missing in front of its name?
+:::
+
+::: One way to do it
+```ts solution
+const times = 3;
+
+class Dog {
+  name: string;
+  barks = 0;
+
+  constructor(name: string) {
+    this.name = name;
+  }
+
+  bark(): void {
+    this.barks = this.barks + 1;
+  }
+}
+
+const rex = new Dog("Rex");
+const bo = new Dog("Bo");
+
+for (let i = 0; i < times; i++) {
+  rex.bark();
+}
+bo.bark();
+const result = rex.barks;
+```
+:::
+
+### Orders on their way {#orders-on-their-way}
+
+`orders` is an array of objects, and each one has a status. Use a loop to count the orders that are `"sent"`, and store that **number** in `underway`.
+
+```ts
+type Status = "new" | "sent" | "delivered";
+
+interface Order {
+  id: number;
+  status: Status;
+}
+
+const orders: Order[] = [{ id: 1, status: "sent" }, { id: 2, status: "new" }, { id: 3, status: "sent" }];
+let underway = 0;
+
+```
+
+```test
+two orders are on their way
+  expect underway is 2
+it works for other orders
+  given orders = [{ id: 4, status: "delivered" }, { id: 5, status: "sent" }]
+  expect underway is 1
+without any orders, it's 0
+  given orders = []
+  expect underway is 0
+```
+
+::: Hint
+In the loop, compare `order.status` with `"sent"`.
+:::
+
+::: One way to do it
+```ts solution
+type Status = "new" | "sent" | "delivered";
+
+interface Order {
+  id: number;
+  status: Status;
+}
+
+const orders: Order[] = [{ id: 1, status: "sent" }, { id: 2, status: "new" }, { id: 3, status: "sent" }];
+let underway = 0;
+
+for (const order of orders) {
+  if (order.status === "sent") {
+    underway = underway + 1;
+  }
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### The better player {#better-player}
+
+Write the body of the method `beats`. It receives another player, and says whether this player has more points than the other one, as a **boolean**. The last line stores what it gives back in `result`.
+
+```ts
+const points = 7;
+
+class Player {
+  name: string;
+  points: number;
+
+  constructor(name: string, points: number) {
+    this.name = name;
+    this.points = points;
+  }
+
+  /** Says whether this player has more points than the other one. */
+  beats(other: Player): boolean {
+    
+  }
+}
+
+const ana = new Player("Ana", points);
+const ben = new Player("Ben", 5);
+const result = ana.beats(ben);
+```
+
+```test
+7 beats 5
+  expect result is true
+4 doesn't beat 5
+  given points = 4
+  expect result is false
+with the same points, nobody beats the other
+  given points = 5
+  expect result is false
+```
+
+::: Hint
+In `ana.beats(ben)`, `this` is Ana and `other` is Ben.
+:::
+
+::: One way to do it
+```ts solution
+const points = 7;
+
+class Player {
+  name: string;
+  points: number;
+
+  constructor(name: string, points: number) {
+    this.name = name;
+    this.points = points;
+  }
+
+  /** Says whether this player has more points than the other one. */
+  beats(other: Player): boolean {
+    return this.points > other.points;
+  }
+}
+
+const ana = new Player("Ana", points);
+const ben = new Player("Ben", 5);
+const result = ana.beats(ben);
+```
+:::
+
+## Elsewhere
+
+- [Classes in the TypeScript handbook](https://www.typescriptlang.org/docs/handbook/2/classes.html)

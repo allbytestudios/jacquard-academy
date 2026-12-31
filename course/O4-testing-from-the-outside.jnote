@@ -1,0 +1,1185 @@
+---
+jnote: 1
+id: O4
+title: Testing from the outside
+goal: Write test cases that check what a class does, and keep working when its inside changes.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+You've written test cases for functions: you give a function an input, and compare what it gives back with the spec. How do you do that for a class, where the interesting part is private?
+
+You use it like everyone else does. **Create an object, call its public methods, and check what they give back.** You never look inside.
+
+### A basket and its test cases
+
+This basket adds up prices. Below it are two test cases.
+
+```ts
+class Basket {
+  private prices: number[] = [];
+
+  add(price: number): void {
+    this.prices.push(price);
+  }
+
+  getTotal(): number {
+    let sum = 0;
+    for (const price of this.prices) {
+      sum = sum + price;
+    }
+    return sum;
+  }
+}
+
+const basket = new Basket();
+const startsEmpty = basket.getTotal() === 0;
+
+basket.add(4);
+basket.add(6);
+const addsUp = basket.getTotal() === 10;
+
+console.log(startsEmpty && addsUp);
+```
+
+They don't mention the array. They only say what the spec says: a new basket has a total of 0, and when you add 4 and 6, it's 10.
+
+### The same test cases, another inside
+
+Now someone notices that the array isn't needed, and rewrites the class. It only remembers the total. The test cases below it are exactly the same as before, down to the last letter.
+
+```ts
+class Basket {
+  private total = 0;
+
+  add(price: number): void {
+    this.total = this.total + price;
+  }
+
+  getTotal(): number {
+    return this.total;
+  }
+}
+
+const basket = new Basket();
+const startsEmpty = basket.getTotal() === 0;
+
+basket.add(4);
+basket.add(6);
+const addsUp = basket.getTotal() === 10;
+
+console.log(startsEmpty && addsUp);
+```
+
+They still pass, so you know that the rewritten class does the same as the old one. **This is what makes test cases so valuable.** You can improve the inside of your code whenever you like, and find out within a second whether it still works.
+
+Imagine that a test case had asked whether `prices.length` is 2. It would fail now, although nothing is wrong. Test cases like that get in the way of every improvement, until people stop trusting them, or stop improving the code.
+
+So think of a class as a closed box. Programmers call this **black-box testing**: you can see what goes in and what comes out, but not what happens in between. The same idea works for things that are much larger than a class. You can test a whole program, or a whole website, by using it from the outside and comparing what it does with its spec.
+
+### Which test cases do you need?
+
+As with functions, look for groups and borders. But objects have something that functions don't: they **remember**. What a method does depends on what happened before. So also ask:
+
+- **How does it start?** Check a new object, before anything has happened.
+- **What if you call a method twice?** The second time is often different from the first.
+- **What happens at the limit?** Fill it up, empty it, and then try once more.
+- **When it says no, does it really change nothing?** Check what it gives back, and also check the object afterwards.
+
+**Create a new object for each test case**, or at least for each group of them. Otherwise, one test case depends on what another one did, and it's hard to see which of them found the mistake.
+
+Sometimes you can't check something from the outside. Then don't make a private property public just for the test. Ask who would ever notice the mistake. If someone would, there's a public method that shows it, or there should be one. If nobody would, you don't need to test it.
+
+### Why this matters so much
+
+If you remember one lesson from this chapter, let it be this one. Every large program is made of parts, and people can only work on them safely when each part has a clear outside, and test cases that check it. That's true whoever writes the inside: you, someone else, or an AI. You don't have to trust code because it looks right. You can check that it does what the spec says.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Which one fails? {#which-one-fails}
+
+This class has a mistake. Which of the two test cases notices it?
+
+```ts
+/** The lives of a player. They never go below 0. */
+class Lives {
+  private lives: number;
+
+  constructor(lives: number) {
+    this.lives = lives;
+  }
+
+  lose(): void {
+    if (this.lives >= 0) {
+      this.lives = this.lives - 1;
+    }
+  }
+
+  getLives(): number {
+    return this.lives;
+  }
+}
+
+const one = new Lives(3);
+one.lose();
+console.log(one.getLives() === 2);
+
+const two = new Lives(1);
+two.lose();
+two.lose();
+console.log(two.getLives() === 0);
+```
+
+::: Why does it print that?
+With one life, the first `lose` goes to 0. The second one should do nothing, but 0 is also `>= 0`, so the lives go to -1. You only see it if you go to the limit, and then try once more.
+:::
+
+Fix the class, so that both test cases print `true`.
+
+```test
+both test cases pass
+  prints "true"
+  prints "true"
+```
+
+::: One way to do it
+```ts solution
+/** The lives of a player. They never go below 0. */
+class Lives {
+  private lives: number;
+
+  constructor(lives: number) {
+    this.lives = lives;
+  }
+
+  lose(): void {
+    if (this.lives > 0) {
+      this.lives = this.lives - 1;
+    }
+  }
+
+  getLives(): number {
+    return this.lives;
+  }
+}
+
+const one = new Lives(3);
+one.lose();
+console.log(one.getLives() === 2);
+
+const two = new Lives(1);
+two.lose();
+two.lose();
+console.log(two.getLives() === 0);
+```
+:::
+
+### Who made the mess? {#shared-object}
+
+This class is right. What do its test cases print?
+
+```ts
+class Counter {
+  private count = 0;
+
+  increase(): void {
+    this.count = this.count + 1;
+  }
+
+  getCount(): number {
+    return this.count;
+  }
+}
+
+const counter = new Counter();
+counter.increase();
+console.log(counter.getCount() === 1);
+
+counter.increase();
+counter.increase();
+console.log(counter.getCount() === 2);
+```
+
+::: Why does it print that?
+Both test cases use the same counter. When the second one starts, the counter is already at 1, so two more make 3. The test case is wrong, not the class.
+:::
+
+Give the second test case its own counter, so that it no longer depends on the first one. Leave the `=== 2` as it is.
+
+```test
+both test cases pass
+  prints "true"
+  prints "true"
+```
+
+::: One way to do it
+```ts solution
+class Counter {
+  private count = 0;
+
+  increase(): void {
+    this.count = this.count + 1;
+  }
+
+  getCount(): number {
+    return this.count;
+  }
+}
+
+const counter = new Counter();
+counter.increase();
+console.log(counter.getCount() === 1);
+
+const other = new Counter();
+other.increase();
+other.increase();
+console.log(other.getCount() === 2);
+```
+:::
+
+## Development
+
+We check your test cases as we did in chapter 3. First they have to pass with the right class. Then we put in other versions of the class, each with one mistake, and your test cases have to notice every one of them.
+
+### Test a class {#test-seats}
+
+Write test cases for this class. Store each one in a variable, and combine them all in `allPass`, a **boolean** that's `true` only when all of them pass.
+
+```ts
+/** The seats of a small bus. */
+class Seats {
+  private free: number;
+
+  constructor(seats: number) {
+    this.free = seats;
+  }
+
+  /** Takes a seat and gives back true. If there isn't a free one, it only gives back false. */
+  take(): boolean {
+    if (this.free === 0) {
+      return false;
+    }
+    this.free = this.free - 1;
+    return true;
+  }
+
+  /** Gives back how many seats are free. */
+  getFree(): number {
+    return this.free;
+  }
+}
+
+
+const allPass = true;
+```
+
+```test
+the test cases pass for the right class
+  expect allPass is true
+they notice a class that never says no
+  swap Seats
+    /** The seats of a small bus. */
+    class Seats {
+      private free: number;
+
+      constructor(seats: number) {
+        this.free = seats;
+      }
+
+      /** Takes a seat and gives back true. If there isn't a free one, it only gives back false. */
+      take(): boolean {
+        if (this.free === 0) {
+          return true;
+        }
+        this.free = this.free - 1;
+        return true;
+      }
+
+      /** Gives back how many seats are free. */
+      getFree(): number {
+        return this.free;
+      }
+    }
+  expect allPass is false
+they notice a class that always keeps one seat free
+  swap Seats
+    /** The seats of a small bus. */
+    class Seats {
+      private free: number;
+
+      constructor(seats: number) {
+        this.free = seats;
+      }
+
+      /** Takes a seat and gives back true. If there isn't a free one, it only gives back false. */
+      take(): boolean {
+        if (this.free <= 1) {
+          return false;
+        }
+        this.free = this.free - 1;
+        return true;
+      }
+
+      /** Gives back how many seats are free. */
+      getFree(): number {
+        return this.free;
+      }
+    }
+  expect allPass is false
+they notice a class that doesn't count
+  swap Seats
+    /** The seats of a small bus. */
+    class Seats {
+      private free: number;
+
+      constructor(seats: number) {
+        this.free = seats;
+      }
+
+      /** Takes a seat and gives back true. If there isn't a free one, it only gives back false. */
+      take(): boolean {
+        if (this.free === 0) {
+          return false;
+        }
+            return true;
+      }
+
+      /** Gives back how many seats are free. */
+      getFree(): number {
+        return this.free;
+      }
+    }
+  expect allPass is false
+```
+
+::: Hint 1
+Start with a small bus: `const bus = new Seats(2);`. Then you reach the limit quickly.
+:::
+
+::: Hint 2
+Take a seat, and check how many are free. Take the other one, and then try once more. What should `take` give back that time?
+:::
+
+::: Hint 3
+A test case looks like this: `const first = bus.take() === true;`. At the end, join them with `&&`.
+:::
+
+::: One way to do it
+```ts solution
+/** The seats of a small bus. */
+class Seats {
+  private free: number;
+
+  constructor(seats: number) {
+    this.free = seats;
+  }
+
+  /** Takes a seat and gives back true. If there isn't a free one, it only gives back false. */
+  take(): boolean {
+    if (this.free === 0) {
+      return false;
+    }
+    this.free = this.free - 1;
+    return true;
+  }
+
+  /** Gives back how many seats are free. */
+  getFree(): number {
+    return this.free;
+  }
+}
+
+const bus = new Seats(2);
+const first = bus.take() === true;
+const oneLeft = bus.getFree() === 1;
+const second = bus.take() === true;
+const full = bus.take() === false;
+const noneLeft = bus.getFree() === 0;
+
+const allPass = first && oneLeft && second && full && noneLeft;
+```
+:::
+
+### Stay outside {#stay-outside}
+
+These test cases pass, but two of them look inside the class. If someone rewrites the class, they'll break. Change those two, so that they only use the public methods. Leave the class as it is. `allPass` is still a **boolean** that says whether they all pass.
+
+We'll also run your test cases with a team that uses a map on the inside.
+
+```ts
+/** The names of a team. Everyone is in it only once. */
+class Team {
+  names: string[] = [];
+
+  add(name: string): void {
+    if (!this.names.includes(name)) {
+      this.names.push(name);
+    }
+  }
+
+  has(name: string): boolean {
+    return this.names.includes(name);
+  }
+
+  getSize(): number {
+    return this.names.length;
+  }
+}
+
+const team = new Team();
+team.add("Ana");
+team.add("Ben");
+team.add("Ana");
+
+const onlyOnce = team.names.length === 2;
+const benIsIn = team.names[1] === "Ben";
+const cleoIsnt = team.has("Cleo") === false;
+
+const allPass = onlyOnce && benIsIn && cleoIsnt;
+```
+
+```test
+the test cases pass
+  expect allPass is true
+they still pass when the inside is a map
+  swap Team
+    class Team {
+      private members: Map<string, boolean> = new Map();
+
+      add(name: string): void {
+        this.members.set(name, true);
+      }
+
+      has(name: string): boolean {
+        return this.members.has(name);
+      }
+
+      getSize(): number {
+        return this.members.size;
+      }
+    }
+  expect allPass is true
+they notice when someone is in the team twice
+  swap Team
+    /** The names of a team. Everyone is in it only once. */
+    class Team {
+      names: string[] = [];
+
+      add(name: string): void {
+        if (name !== "") {
+          this.names.push(name);
+        }
+      }
+
+      has(name: string): boolean {
+        return this.names.includes(name);
+      }
+
+      getSize(): number {
+        return this.names.length;
+      }
+    }
+  expect allPass is false
+they notice when `has` always says yes
+  swap Team
+    /** The names of a team. Everyone is in it only once. */
+    class Team {
+      names: string[] = [];
+
+      add(name: string): void {
+        if (!this.names.includes(name)) {
+          this.names.push(name);
+        }
+      }
+
+      has(name: string): boolean {
+        return true;
+      }
+
+      getSize(): number {
+        return this.names.length;
+      }
+    }
+  expect allPass is false
+```
+
+::: Hint 1
+Which lines use `team.names`? Look for a method that tells you the same thing.
+:::
+
+::: Hint 2
+`getSize` tells you how many people there are, and `has` tells you whether someone is in the team.
+:::
+
+::: One way to do it
+```ts solution
+/** The names of a team. Everyone is in it only once. */
+class Team {
+  names: string[] = [];
+
+  add(name: string): void {
+    if (!this.names.includes(name)) {
+      this.names.push(name);
+    }
+  }
+
+  has(name: string): boolean {
+    return this.names.includes(name);
+  }
+
+  getSize(): number {
+    return this.names.length;
+  }
+}
+
+const team = new Team();
+team.add("Ana");
+team.add("Ben");
+team.add("Ana");
+
+const onlyOnce = team.getSize() === 2;
+const benIsIn = team.has("Ben") === true;
+const cleoIsnt = team.has("Cleo") === false;
+
+const allPass = onlyOnce && benIsIn && cleoIsnt;
+```
+:::
+
+### First the test cases {#test-first-heater}
+
+This time, the test cases are already there, and the class isn't finished. Read them to find out what a heater has to do. Then finish the class, so that `allPass`, a **boolean**, becomes `true`. Don't change the test cases.
+
+```ts
+class Heater {
+  private degrees = 0;
+
+  warmer(): void {
+    
+  }
+
+  getDegrees(): number {
+    
+  }
+}
+
+const heater = new Heater();
+const startsAt20 = heater.getDegrees() === 20;
+
+heater.warmer();
+const goesUp = heater.getDegrees() === 21;
+
+const hot = new Heater();
+for (let i = 0; i < 50; i++) {
+  hot.warmer();
+}
+const stopsAt25 = hot.getDegrees() === 25;
+
+const allPass = startsAt20 && goesUp && stopsAt25;
+```
+
+```test
+all the test cases pass
+  expect allPass is true
+  expect startsAt20 is true
+  expect goesUp is true
+  expect stopsAt25 is true
+the inside is private
+  allows heater.warmer();
+  refuses heater.degrees = 30;
+```
+
+::: Hint 1
+Take the test cases one at a time. The first one tells you how many degrees a new heater has.
+:::
+
+::: Hint 2
+The last one calls `warmer` 50 times. So `warmer` needs an `if` that stops at 25.
+:::
+
+::: One way to do it
+```ts solution
+class Heater {
+  private degrees = 20;
+
+  warmer(): void {
+    if (this.degrees < 25) {
+      this.degrees = this.degrees + 1;
+    }
+  }
+
+  getDegrees(): number {
+    return this.degrees;
+  }
+}
+
+const heater = new Heater();
+const startsAt20 = heater.getDegrees() === 20;
+
+heater.warmer();
+const goesUp = heater.getDegrees() === 21;
+
+const hot = new Heater();
+for (let i = 0; i < 50; i++) {
+  hot.warmer();
+}
+const stopsAt25 = hot.getDegrees() === 25;
+
+const allPass = startsAt20 && goesUp && stopsAt25;
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Test an account {#test-account}
+
+Write test cases for this class, and combine them in `allPass`, a **boolean**. We'll run them with five other versions. One of them has a different inside but does everything right, so your test cases have to pass for that one, too.
+
+```ts
+/** An account that starts with a balance of 0. */
+class Account {
+  private balance = 0;
+
+  /** Adds this amount. */
+  deposit(amount: number): void {
+    this.balance = this.balance + amount;
+  }
+
+  /** Takes out this amount and gives back true. If there isn't enough, it only gives back false. */
+  withdraw(amount: number): boolean {
+    if (amount > this.balance) {
+      return false;
+    }
+    this.balance = this.balance - amount;
+    return true;
+  }
+
+  /** Gives back the balance. */
+  getBalance(): number {
+    return this.balance;
+  }
+}
+
+
+const allPass = true;
+```
+
+```test
+the test cases pass for the right class
+  expect allPass is true
+they still pass when the inside is different
+  swap Account
+    class Account {
+      private changes: number[] = [];
+
+      deposit(amount: number): void {
+        this.changes.push(amount);
+      }
+
+      withdraw(amount: number): boolean {
+        if (amount > this.getBalance()) {
+          return false;
+        }
+        this.changes.push(-amount);
+        return true;
+      }
+
+      getBalance(): number {
+        let sum = 0;
+        for (const change of this.changes) {
+          sum = sum + change;
+        }
+        return sum;
+      }
+    }
+  expect allPass is true
+they notice when you can't take out everything
+  swap Account
+    /** An account that starts with a balance of 0. */
+    class Account {
+      private balance = 0;
+
+      /** Adds this amount. */
+      deposit(amount: number): void {
+        this.balance = this.balance + amount;
+      }
+
+      /** Takes out this amount and gives back true. If there isn't enough, it only gives back false. */
+      withdraw(amount: number): boolean {
+        if (amount >= this.balance) {
+          return false;
+        }
+        this.balance = this.balance - amount;
+        return true;
+      }
+
+      /** Gives back the balance. */
+      getBalance(): number {
+        return this.balance;
+      }
+    }
+  expect allPass is false
+they notice when you can take out too much
+  swap Account
+    /** An account that starts with a balance of 0. */
+    class Account {
+      private balance = 0;
+
+      /** Adds this amount. */
+      deposit(amount: number): void {
+        this.balance = this.balance + amount;
+      }
+
+      /** Takes out this amount and gives back true. If there isn't enough, it only gives back false. */
+      withdraw(amount: number): boolean {
+        if (amount < 0) {
+          return false;
+        }
+        this.balance = this.balance - amount;
+        return true;
+      }
+
+      /** Gives back the balance. */
+      getBalance(): number {
+        return this.balance;
+      }
+    }
+  expect allPass is false
+they notice when a second deposit replaces the first
+  swap Account
+    /** An account that starts with a balance of 0. */
+    class Account {
+      private balance = 0;
+
+      /** Adds this amount. */
+      deposit(amount: number): void {
+        this.balance = amount;
+      }
+
+      /** Takes out this amount and gives back true. If there isn't enough, it only gives back false. */
+      withdraw(amount: number): boolean {
+        if (amount > this.balance) {
+          return false;
+        }
+        this.balance = this.balance - amount;
+        return true;
+      }
+
+      /** Gives back the balance. */
+      getBalance(): number {
+        return this.balance;
+      }
+    }
+  expect allPass is false
+they notice when it says no, but takes the money anyway
+  swap Account
+    /** An account that starts with a balance of 0. */
+    class Account {
+      private balance = 0;
+
+      /** Adds this amount. */
+      deposit(amount: number): void {
+        this.balance = this.balance + amount;
+      }
+
+      /** Takes out this amount and gives back true. If there isn't enough, it only gives back false. */
+      withdraw(amount: number): boolean {
+        if (amount > this.balance) {
+          this.balance = this.balance - amount;
+          return false;
+        }
+        this.balance = this.balance - amount;
+        return true;
+      }
+
+      /** Gives back the balance. */
+      getBalance(): number {
+        return this.balance;
+      }
+    }
+  expect allPass is false
+```
+
+::: Hint 1
+Use the questions from above. What if you call `deposit` twice? What if you take out exactly everything? And what if you take out a little more than that?
+:::
+
+::: Hint 2
+When `withdraw` gives back `false`, also check the balance afterwards. It shouldn't have changed.
+:::
+
+::: Hint 3
+Create a new account for each group of test cases, and give each one a deposit first.
+:::
+
+::: One way to do it
+```ts solution
+/** An account that starts with a balance of 0. */
+class Account {
+  private balance = 0;
+
+  /** Adds this amount. */
+  deposit(amount: number): void {
+    this.balance = this.balance + amount;
+  }
+
+  /** Takes out this amount and gives back true. If there isn't enough, it only gives back false. */
+  withdraw(amount: number): boolean {
+    if (amount > this.balance) {
+      return false;
+    }
+    this.balance = this.balance - amount;
+    return true;
+  }
+
+  /** Gives back the balance. */
+  getBalance(): number {
+    return this.balance;
+  }
+}
+
+const adds = new Account();
+adds.deposit(30);
+adds.deposit(20);
+const bothCount = adds.getBalance() === 50;
+
+const everything = new Account();
+everything.deposit(50);
+const canTakeAll = everything.withdraw(50) === true;
+const nothingLeft = everything.getBalance() === 0;
+
+const tooMuch = new Account();
+tooMuch.deposit(50);
+const saysNo = tooMuch.withdraw(51) === false;
+const keepsMoney = tooMuch.getBalance() === 50;
+
+const allPass = bothCount && canTakeAll && nothingLeft && saysNo && keepsMoney;
+```
+:::
+
+### Test the helper? {#test-the-helper}
+
+A class for a quiz has a public method `guess`. It uses a private method `clean`, which takes out the spaces around a word. You want to be sure that `clean` works. What's the best thing to do?
+
+Decide first, and then open the answers.
+
+::: Make `clean` public, and test it directly
+Then everyone can use it, and you can't change it anymore without breaking something. That's a high price for one test case.
+:::
+
+::: Test `guess` with spaces around the word
+**This is the best choice.** The spec says that a guess with spaces counts, so that's what you check. It doesn't matter whether `clean` does it, or something else.
+:::
+
+::: Don't test it, because it's private
+What's private can still have mistakes, and players would notice this one. You can test it from the outside.
+:::
+
+### Find the mistake {#repair-meter-test}
+
+`allPass`, a **boolean**, should be `true`, but it's `false`. Read the spec above the class. Is the class wrong, or a test case? Fix the one that is.
+
+```ts
+/** A parking meter. One coin gives you 10 minutes, and you can have 30 minutes at most. */
+class Meter {
+  private minutes = 0;
+
+  addCoin(): void {
+    if (this.minutes < 30) {
+      this.minutes = this.minutes + 10;
+    }
+  }
+
+  getMinutes(): number {
+    return this.minutes;
+  }
+}
+
+const short = new Meter();
+short.addCoin();
+const oneCoin = short.getMinutes() === 10;
+
+const long = new Meter();
+for (let i = 0; i < 4; i++) {
+  long.addCoin();
+}
+const fourCoins = long.getMinutes() === 40;
+
+const allPass = oneCoin && fourCoins;
+```
+
+```test
+the test cases pass for the right class
+  expect allPass is true
+they notice a meter without a limit
+  swap Meter
+    /** A parking meter. One coin gives you 10 minutes, and you can have 30 minutes at most. */
+    class Meter {
+      private minutes = 0;
+
+      addCoin(): void {
+        if (this.minutes >= 0) {
+          this.minutes = this.minutes + 10;
+        }
+      }
+
+      getMinutes(): number {
+        return this.minutes;
+      }
+    }
+  expect allPass is false
+they notice a meter that stops too early
+  swap Meter
+    /** A parking meter. One coin gives you 10 minutes, and you can have 30 minutes at most. */
+    class Meter {
+      private minutes = 0;
+
+      addCoin(): void {
+        if (this.minutes < 20) {
+          this.minutes = this.minutes + 10;
+        }
+      }
+
+      getMinutes(): number {
+        return this.minutes;
+      }
+    }
+  expect allPass is false
+```
+
+::: Hint
+The spec says what's right. How many minutes can you have at most?
+:::
+
+::: One way to do it
+```ts solution
+/** A parking meter. One coin gives you 10 minutes, and you can have 30 minutes at most. */
+class Meter {
+  private minutes = 0;
+
+  addCoin(): void {
+    if (this.minutes < 30) {
+      this.minutes = this.minutes + 10;
+    }
+  }
+
+  getMinutes(): number {
+    return this.minutes;
+  }
+}
+
+const short = new Meter();
+short.addCoin();
+const oneCoin = short.getMinutes() === 10;
+
+const long = new Meter();
+for (let i = 0; i < 4; i++) {
+  long.addCoin();
+}
+const fourCoins = long.getMinutes() === 30;
+
+const allPass = oneCoin && fourCoins;
+```
+:::
+
+### How many of each? {#count-words}
+
+Write the body of `countWords`, which counts how often each word is in the array, and gives back a map with the words as its keys and **numbers** as its values. Use a loop. The last line stores the map in `result`.
+
+```ts
+const words: readonly string[] = ["yes", "no", "yes"];
+
+/** Counts how often each word is in the array. */
+function countWords(words: readonly string[]): Map<string, number> {
+  
+}
+
+const result = countWords(words);
+```
+
+```test
+two times yes and one time no
+  expect result is new Map([["yes", 2], ["no", 1]])
+it works for other words
+  given words = ["maybe"]
+  expect result is new Map([["maybe", 1]])
+without any words, the map is empty
+  given words = []
+  expect result is new Map()
+```
+
+::: Hint 1
+Create an empty map first, and give it back at the end.
+:::
+
+::: Hint 2
+`counts.get(word) ?? 0` is how often you've seen this word so far.
+:::
+
+::: One way to do it
+```ts solution
+const words: readonly string[] = ["yes", "no", "yes"];
+
+/** Counts how often each word is in the array. */
+function countWords(words: readonly string[]): Map<string, number> {
+  const counts: Map<string, number> = new Map();
+  for (const word of words) {
+    counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  return counts;
+}
+
+const result = countWords(words);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Waiting in line {#test-line}
+
+Write test cases for this class, and combine them in `allPass`, a **boolean**. We'll run them with three other versions, which each have a mistake.
+
+```ts
+/** People who are waiting. Whoever came first is helped first. */
+class Line {
+  private names: string[] = [];
+
+  /** Adds someone at the end. */
+  join(name: string): void {
+    this.names.push(name);
+  }
+
+  /** Takes out the first person and gives back their name, or null if nobody is waiting. */
+  next(): string | null {
+    if (this.names.length === 0) {
+      return null;
+    }
+    const name = this.names[0];
+    this.names.splice(0, 1);
+    return name;
+  }
+}
+
+
+const allPass = true;
+```
+
+```test
+the test cases pass for the right class
+  expect allPass is true
+they notice when the last person is helped first
+  swap Line
+    /** People who are waiting. Whoever came first is helped first. */
+    class Line {
+      private names: string[] = [];
+
+      /** Adds someone at the end. */
+      join(name: string): void {
+        this.names.push(name);
+      }
+
+      /** Takes out the first person and gives back their name, or null if nobody is waiting. */
+      next(): string | null {
+        if (this.names.length === 0) {
+          return null;
+        }
+        const name = this.names[this.names.length - 1];
+        this.names.splice(this.names.length - 1, 1);
+        return name;
+      }
+    }
+  expect allPass is false
+they notice when the same person is helped again
+  swap Line
+    /** People who are waiting. Whoever came first is helped first. */
+    class Line {
+      private names: string[] = [];
+
+      /** Adds someone at the end. */
+      join(name: string): void {
+        this.names.push(name);
+      }
+
+      /** Takes out the first person and gives back their name, or null if nobody is waiting. */
+      next(): string | null {
+        if (this.names.length === 0) {
+          return null;
+        }
+        const name = this.names[0];
+        return name;
+      }
+    }
+  expect allPass is false
+they notice when an empty line doesn't give back null
+  swap Line
+    /** People who are waiting. Whoever came first is helped first. */
+    class Line {
+      private names: string[] = [];
+
+      /** Adds someone at the end. */
+      join(name: string): void {
+        this.names.push(name);
+      }
+
+      /** Takes out the first person and gives back their name, or null if nobody is waiting. */
+      next(): string | null {
+        if (this.names.length === 0) {
+          return "";
+        }
+        const name = this.names[0];
+        this.names.splice(0, 1);
+        return name;
+      }
+    }
+  expect allPass is false
+```
+
+::: Hint 1
+You need at least two people to see whether the order is right.
+:::
+
+::: Hint 2
+Keep calling `next` until nobody is waiting anymore, and check what it gives back each time.
+:::
+
+::: One way to do it
+```ts solution
+/** People who are waiting. Whoever came first is helped first. */
+class Line {
+  private names: string[] = [];
+
+  /** Adds someone at the end. */
+  join(name: string): void {
+    this.names.push(name);
+  }
+
+  /** Takes out the first person and gives back their name, or null if nobody is waiting. */
+  next(): string | null {
+    if (this.names.length === 0) {
+      return null;
+    }
+    const name = this.names[0];
+    this.names.splice(0, 1);
+    return name;
+  }
+}
+
+const line = new Line();
+line.join("Ana");
+line.join("Ben");
+const anaFirst = line.next() === "Ana";
+const thenBen = line.next() === "Ben";
+const nobodyLeft = line.next() === null;
+
+const allPass = anaFirst && thenBen && nobodyLeft;
+```
+:::
