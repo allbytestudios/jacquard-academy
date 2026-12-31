@@ -1,7 +1,7 @@
 ---
 jnote: 1
 id: T6
-title: What types can't check
+title: Limits of types
 goal: Know which mistakes a typed language finds for you, and which ones you still have to look for yourself.
 license: CC BY-SA 4.0
 types: yes

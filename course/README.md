@@ -21,7 +21,7 @@ Most lessons were written for this project. These three adapt someone else's tex
 
 | Lesson | Source |
 |---|---|
-| T6 What types can't check | Adapted from [Reading 1: Static Checking](https://web.mit.edu/6.102/www/sp25/classes/01-static-checking/) |
+| T6 Limits of types | Adapted from [Reading 1: Static Checking](https://web.mit.edu/6.102/www/sp25/classes/01-static-checking/) |
 | F2 Types for inputs and results | Adapted from [Reading 4: Specifications](https://web.mit.edu/6.102/www/sp25/classes/04-specifications/) |
 | F5 Writing test cases | Adapted from [Reading 2: Testing](https://web.mit.edu/6.102/www/sp25/classes/02-testing/) |
 

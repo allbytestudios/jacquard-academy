@@ -137,9 +137,9 @@
         },
         {
           "id": "T6",
-          "title": "What types can't check",
+          "title": "Limits of types",
           "number": "1.3.4",
-          "path": "T6-what-types-cant-check.jnote"
+          "path": "T6-limits-of-types.jnote"
         },
         {
           "id": "F1",
