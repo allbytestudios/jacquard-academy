@@ -31,6 +31,7 @@ const { notebook: { title, goal, source } } = Astro.props;
     import { notebookStore } from "../../scripts/learner";
     import { Device } from "@engine/device";
     import { mountNotebook, wordsFrom } from "@lasse-engine/notebook/src/view";
+    import books from "../../../course/books.json";
     import words from "../../../course/words.json";
     import { filePath } from "../../lib/books";
     const files = Object.keys(import.meta.glob("../../../course/*.jnote")).map((path) => path.split("/").at(-1)!);
@@ -41,6 +42,7 @@ const { notebook: { title, goal, source } } = Astro.props;
         store: await notebookStore(device),
         at: location.hash.slice(1) || undefined,
         words: wordsFrom(words),
+        books,
         onOpen: (file, name) => location.assign(filePath(file, files) + (name ? `#${name}` : "")),
       });
       addEventListener("hashchange", () => view.goTo(location.hash.slice(1)));

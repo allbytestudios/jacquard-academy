@@ -310,7 +310,7 @@ const parts = {
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
     const files = (await readdir("course")).filter((file) => file.endsWith(".jnote")).map((file) => resolve("course", file));
     assert.ok(files.length > 0);
-    await promisify(execFile)(process.execPath, ["scripts/check-notebooks.mjs", ...files], { cwd: dir });
+    await promisify(execFile)(process.execPath, ["scripts/check-notebooks.mjs", "--books", resolve("course/books.json"), ...files], { cwd: dir });
   },
   async "the notebooks show, run and remember progress"() {
     const { page, errors, shot, go, fits } = await open();

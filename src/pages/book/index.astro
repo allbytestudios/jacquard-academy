@@ -27,6 +27,7 @@ import { notebooks } from "../../lib/notebooks";
     import { mountWorkspace, notebooks, readProject } from "@lasse-engine/workspace";
     import { wordsFrom } from "@lasse-engine/notebook/src/view";
     import list from "../../../course/project.json";
+    import books from "../../../course/books.json";
     import words from "../../../course/words.json";
     import { Learner, notebookStore } from "../../scripts/learner";
     const texts = import.meta.glob<string>("../../../course/*.jnote", { query: "?raw", import: "default" });
@@ -43,7 +44,7 @@ import { notebooks } from "../../lib/notebooks";
       const workspace = mountWorkspace(parent, {
         project: readProject(list),
         load: ({ path }) => texts[`../../../course/${path}`]!(),
-        kinds: [notebooks({ store: await notebookStore(learner.device), words: wordsFrom(words) })],
+        kinds: [notebooks({ store: await notebookStore(learner.device), words: wordsFrom(words), books })],
         open, at,
         progress: learner.done(),
         home: { label: "Jacquard Academy", onClick: () => location.assign("/") },
