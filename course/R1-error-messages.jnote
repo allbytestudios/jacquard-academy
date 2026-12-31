@@ -36,14 +36,14 @@ console.log("start");
 console.log(players[1].name);
 ```
 
-It printed `start`, so it got at least that far. Then it stopped on line 9. The last line of the message is what JavaScript itself says: `Cannot read properties of undefined (reading 'name')`. We explain it in plain words, but most other places don't, so let's take it apart:
+It printed `start`, so it got at least that far. Then it stopped on line 9. The last line is the original message: `Cannot read properties of undefined (reading 'name')`. We explain it in plain words, but most other places don't, so let's take it apart:
 
 - `reading 'name'` tells you which property it wanted. Look for `.name` on that line.
 - `properties of undefined` tells you what it found **before the dot**: nothing.
 
-So `players[1]` is `undefined`. There's only one player, and she's at position 0. You'll probably see this message more often than any other, in every program you ever write in JavaScript.
+So `players[1]` is `undefined`. There's only one player, and she's at position 0. You'll probably see this message more often than any other, and other languages have the same mistake under another name. In Java, for example, it's called a `NullPointerException`.
 
-TypeScript didn't warn you here. It knows that `players` has players in it, but not how many.
+There was no red line here. The type says that `players` has players in it, but not how many.
 
 ### Where it stops isn't always where the mistake is
 
@@ -80,7 +80,7 @@ Sometimes a small change gives you ten red lines at once. That's often a single 
 
 ### Messages that you'll meet often
 
-| JavaScript or TypeScript says | It means | Look at |
+| The message | It means | Look at |
 |---|---|---|
 | `Cannot read properties of undefined` | There's nothing before the dot | The position in the array, or the value that a function received |
 | `x is not defined` | There's no variable with that name here | The spelling, and where the variable was created |
@@ -93,7 +93,7 @@ Sometimes a small change gives you ten red lines at once. That's often a single 
 
 ### Read first, then think
 
-The message describes the problem, not the best repair. If TypeScript says that a value can be `null`, you could change types until the red line disappears. But then the program has the same problem, and nobody warns you anymore. Always ask what the program **should** do, and change it so that it does that.
+The message describes the problem, not the best repair. If the type checker says that a value can be `null`, you could change types until the red line disappears. But then the program has the same problem, and nobody warns you anymore. Always ask what the program **should** do, and change it so that it does that.
 
 ## Test cases
 
@@ -431,7 +431,7 @@ If only the price were missing, the program wouldn't stop here. `cost` would be 
 :::
 
 ::: `order` is `undefined`
-Then the message would say `reading 'item'`, because JavaScript would already get stuck at the first dot.
+Then the message would say `reading 'item'`, because the program would already get stuck at the first dot.
 :::
 
 ::: `order.item` is `undefined`
@@ -459,7 +459,7 @@ it works for other grades
 ```
 
 ::: Hint
-What does JavaScript work out first: the `+` or the `/`?
+What does the computer work out first: the `+` or the `/`?
 :::
 
 ::: One way to do it
@@ -586,7 +586,7 @@ the first one can be the cheapest
 :::
 
 ::: Hint 2
-`best` is a position, so it should get the value of `i`, not a price. Both are numbers, so TypeScript can't see the difference.
+`best` is a position, so it should get the value of `i`, not a price. Both are numbers, so the type checker can't see the difference.
 :::
 
 ::: One way to do it

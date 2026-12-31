@@ -36,3 +36,7 @@ MIT doesn't endorse this project.
 - **F2** takes the parts of a specification (signature, what it requires, what it gives back), who is responsible for which part, saying what and not
   how, the idea of `find`, and empty arrays in place of `null`.
 - **F5** takes why trying everything or anything doesn't work, dividing inputs into groups, testing borders, writing tests first, and running them again after changes.
+
+## Which language
+
+The programs are TypeScript, but the lessons teach ideas that work in other languages, too: types, enumerations, functions, and why you'd use them. So the texts say "the type checker" or "the computer", and name a language only where it does something in its own way, or in a link to a reference. The lesson T1 explains where TypeScript comes from.

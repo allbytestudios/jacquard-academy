@@ -186,7 +186,7 @@ console.log(warm);
 
 ### Past the end {#past-the-end}
 
-One of these positions doesn't exist. What does JavaScript print for it?
+One of these positions doesn't exist. What does the program print for it?
 
 ```ts
 const days = ["Mon", "Tue"];
@@ -196,7 +196,7 @@ console.log(days[2]);
 ```
 
 ::: Why does it print that?
-The last position is 1, so there's nothing at position 2. JavaScript tells you that with `undefined`. The program doesn't stop, which makes this mistake easy to miss.
+The last position is 1, so there's nothing at position 2. You get `undefined` for that. The program doesn't stop, which makes this mistake easy to miss.
 :::
 
 Make it print `Wed` twice, without any `undefined`. You can change anything you like, as long as you still use an array.

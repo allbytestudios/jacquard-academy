@@ -2,7 +2,7 @@
 jnote: 1
 id: T4
 title: Null and undefined in types
-goal: Use null and undefined in a type for values that may be missing, such as a phone number, so that TypeScript reminds you to check them first.
+goal: Use null and undefined in a type for values that may be missing, such as a phone number, so that you can't forget to check them first.
 license: CC BY-SA 4.0
 types: yes
 bits: no
@@ -26,7 +26,7 @@ The first line is long, so read it in two parts. The `=` is in the middle:
 - **Before the `=` are the types.** `person` has the type `{ name: string; phone: string | null }`. So it's an object with a `name`, which is a string, and a `phone`, which is a string or `null`.
 - **After the `=` are the values.** This person's `name` is `"Ana"`, and the `phone` is `null`, because Ana doesn't have one.
 
-If the type of `phone` were only `string`, TypeScript wouldn't allow `null` here.
+If the type of `phone` were only `string`, `null` wouldn't be allowed here.
 
 ### Check before you use it {#check-first}
 
@@ -56,9 +56,9 @@ if (person.phone !== null) {
 ```
 :::
 
-`null` has no length, so without the check, the program would stop with an error for everyone who doesn't have a phone. TypeScript makes you think about those people **before** the program runs.
+`null` has no length, so without the check, the program would stop with an error for everyone who doesn't have a phone. The type makes you think about those people **before** the program runs.
 
-Inside the `if`, TypeScript knows that the value can't be `null` anymore. The type `string | null` has become just `string`. That's called **narrowing**: with each check, fewer values are possible.
+Inside the `if`, the type checker knows that the value can't be `null` anymore. The type `string | null` has become just `string`. That's called **narrowing**: with each check, fewer values are possible.
 
 ### A number or a string
 
@@ -102,7 +102,7 @@ console.log(book.title);
 console.log(book.subtitle);
 ```
 
-You get `undefined`, just like when you go past the end of an array. So TypeScript treats the type of `subtitle` as `string | undefined`, and you have to check it before you use it.
+You get `undefined`, just like when you go past the end of an array. So the type of `subtitle` is really `string | undefined`, and you have to check it before you use it.
 
 ### Which one should you choose?
 
@@ -172,7 +172,7 @@ if (match.goals) {
 ```
 
 ::: Why does it print that?
-That's wrong, and it's a common mistake. In a condition, JavaScript treats 0 as false, just like `null`. The same goes for an empty string. But 0 goals is a real result, and `null` means that there's no result.
+That's wrong, and it's a common mistake. In a condition, 0 counts as false, just like `null`. The same goes for an empty string. That's different in every language, so look it up when you learn a new one. But 0 goals is a real result, and `null` means that there's no result.
 :::
 
 Make it print `played`, by changing the condition. Ask whether the goals are `null`, as you did before.
@@ -454,7 +454,7 @@ This works, but nothing reminds you to check for the empty string. Sooner or lat
 :::
 
 ::: `string | null`
-**This is the best choice.** The type says that there may be no date, and TypeScript makes you check before you use it.
+**This is the best choice.** The type says that there may be no date, and you get a red line if you don't check before you use it.
 :::
 
 ::: `string | boolean`

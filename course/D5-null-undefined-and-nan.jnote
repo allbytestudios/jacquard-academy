@@ -12,7 +12,7 @@ released: no
 
 Some questions have no answer. Who's sitting in an empty seat? What's the highest number in an empty array? A program still has to store something there, so most languages have a special value that means **there is no value**. Java, C# and SQL call it `null`, and Python calls it `None`.
 
-Most languages have just one such value. JavaScript has two: `undefined` and `null`. You've already seen the first one.
+Most languages have just one such value. The one we're using, JavaScript, has two: `undefined` and `null`. You've already seen the first one.
 
 ```ts
 const names = ["Ana", "Ben"];
@@ -24,9 +24,9 @@ console.log(book.pages);
 console.log(winner);
 ```
 
-All three are `undefined`. The first is a position that doesn't exist, the second is a property that doesn't exist, and the third is a variable that never got a value. JavaScript gives you `undefined` **automatically**. It's often a sign of a mistake, like a misspelled property.
+All three are `undefined`. The first is a position that doesn't exist, the second is a property that doesn't exist, and the third is a variable that never got a value. You get `undefined` **automatically**. It's often a sign of a mistake, like a misspelled property.
 
-The second one is `null`. You'll rarely get it from JavaScript itself. Programmers write it to say, **on purpose**, that there's nothing here.
+The second one is `null`. You'll rarely get it automatically. Programmers write it to say, **on purpose**, that there's nothing here.
 
 ```ts
 const seats = ["Ana", null, "Cleo"];
@@ -42,7 +42,7 @@ for (const person of seats) {
 
 The second seat exists, but nobody is sitting in it, and that's exactly what `null` says. You can compare with it just like any other value.
 
-**Why does JavaScript have both?** Mostly because of its history. It was made in 1995 and took `null` from Java, where it means "no object". But JavaScript also allows things that Java doesn't, like asking for a property that doesn't exist. It needed an answer for those, and that became `undefined`.
+**Why are there two?** Mostly because of history. JavaScript was made in 1995 and took `null` from Java, where it means "no object". But it also allows things that Java doesn't, like asking for a property that doesn't exist. It needed an answer for those, and that became `undefined`.
 
 You can think of it like a form:
 
@@ -94,7 +94,7 @@ Now the program doesn't print anything, but it doesn't stop with an error either
 
 Tony Hoare, who came up with this kind of `null` in 1965, later called it his "billion-dollar mistake", because of all the errors it has caused.
 
-You can use `&&` to ask both questions at once. If the left side is false, JavaScript doesn't even look at the right side. So it only checks the age when there is a visitor.
+You can use `&&` to ask both questions at once. If the left side is false, the computer doesn't even look at the right side. So it only checks the age when there is a visitor.
 
 ```ts
 const visitors = [{ name: "Ana", age: 14 }, null, { name: "Ben", age: 40 }];
@@ -110,7 +110,7 @@ The order matters here. If `visitor.age >= 18` were on the left, the program wou
 
 ### When a calculation has no answer
 
-How many apples does each child get if there are 0 apples and 0 children? In math, 0 / 0 has no answer. JavaScript gives you `NaN`, which stands for **not a number**.
+How many apples does each child get if there are 0 apples and 0 children? In math, 0 / 0 has no answer. The result is `NaN`, which stands for **not a number**.
 
 ```ts
 const apples = 0;
@@ -129,13 +129,13 @@ The third line may surprise you: `NaN` isn't equal to anything, not even to itse
 
 `NaN` doesn't stop your program, and it spreads: `NaN + 1` is `NaN` again. If you see it on the screen, look for the first calculation that went wrong.
 
-Watch out for `null` here. In a calculation, JavaScript treats it as 0, so `null + 1` is 1. That's another reason to check first.
+Watch out for `null` here. In a calculation, it counts as 0 here, so `null + 1` is 1. Many other languages stop with an error instead. That's another reason to check first.
 
 ### Which is which?
 
 - `0` is a number, and a real answer.
 - `null` means there's no value, on purpose. Write it when something in your own data can be empty.
-- `undefined` means that nothing was ever filled in. Leave it to JavaScript.
+- `undefined` means that nothing was ever filled in. Don't write it yourself.
 - `NaN` means that a calculation had no answer. It's usually a sign of a mistake.
 
 ## Test cases
@@ -157,7 +157,7 @@ console.log(car.wheels);
 ```
 
 ::: Why does it print that?
-We wrote `null` on purpose, twice. Position 2 and the property `wheels` don't exist, so JavaScript gives us `undefined` for those.
+We wrote `null` on purpose, twice. Position 2 and the property `wheels` don't exist, so we get `undefined` for those.
 :::
 
 Make it print `null`, `green`, `null` and `4`. You can change anything you like, as long as you still use an array.

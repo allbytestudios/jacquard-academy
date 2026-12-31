@@ -43,15 +43,15 @@ console.log(houses.length);
 
 The parentheses show what belongs together: every value in the array is a number or a string. Without them, `number | string[]` would mean one number, or an array of strings.
 
-There's a price for this. TypeScript only lets you do things that work for both types, so you can't calculate with a value like this until you've checked which one it is. That's what the next lesson is about.
+There's a price for this. You can only do things that work for both types, so you can't calculate with a value like this until you've checked which one it is. That's what the next lesson is about.
 
-TypeScript's documentation calls a type with a `|` in it a **union type**. You may come across that name when you look something up.
+A type like this is known as a **union type**. You may come across that name when you look something up.
 
 Be careful not to mix up two signs that look alike. Between types you write a single `|`. Between two conditions you write `||`, as before.
 
 ### When any string is too much
 
-The type `string` allows every string there is. Often, that's more than you want. A T-shirt, for example, only comes in a few sizes. This program has a spelling mistake in one of them. Does TypeScript notice?
+The type `string` allows every string there is. Often, that's more than you want. A T-shirt, for example, only comes in a few sizes. This program has a spelling mistake in one of them. Does the type checker notice?
 
 ```ts
 let size: string = "small";
@@ -60,7 +60,7 @@ size = "lagre";
 console.log(size);
 ```
 
-It doesn't. `"lagre"` is a string like any other, so the type is right and the program runs. Nobody told TypeScript which sizes there are.
+It doesn't. `"lagre"` is a string like any other, so the type is right and the program runs. Nothing in the program says which sizes there are.
 
 The type `string` allows too much here. We want exactly three values: small, medium and large.
 
@@ -106,7 +106,7 @@ Many languages have a special way to write one. In Java, C# or Godot's own langu
 
 That creates a new type, `Size`, with three names in it. In the rest of the program, you'd write `Size.SMALL` instead of a string.
 
-TypeScript has `enum`, too. But in TypeScript, many programmers list the strings with `|` instead, and so do we. It isn't the same thing: there are no new names, just a type that allows a few strings. But it does the same job, because every value outside the list is refused. When we say "enumeration" in these lessons, we mean a list like this.
+TypeScript, the language we're using, has `enum`, too. But many programmers list the strings with `|` instead, and so do we. It isn't the same thing: there are no new names, just a type that allows a few strings. But it does the same job, because every value outside the list is refused. When we say "enumeration" in these lessons, we mean a list like this.
 
 ### Give it a name
 
@@ -127,11 +127,11 @@ console.log(small);
 
 `Size` is now a type of its own, just like `string` or `number`, but with three valid values. `Size[]` is an array of sizes. If the shop adds a size later, there's only one line to change.
 
-**Why does `Size` have a capital letter?** That's a habit, not a rule. In TypeScript, names of types start with a capital letter and names of variables don't, so you can tell `Size` and `size` apart. TypeScript itself doesn't care. If a name has several words, each one gets a capital, as in `ShirtSize`, and that's known as **Pascal case**. Java and C# have the same habit for their types. But it isn't the same everywhere. In Go, a capital letter really does something: it decides whether other parts of a program may use that name. So when you learn a new language, find out what capitals mean there.
+**Why does `Size` have a capital letter?** That's a habit, not a rule. Names of types start with a capital letter and names of variables don't, so you can tell `Size` and `size` apart. The program would work without it. If a name has several words, each one gets a capital, as in `ShirtSize`, and that's known as **Pascal case**. Many languages have this habit, such as Java and C#. But it isn't the same everywhere. In Go, a capital letter really does something: it decides whether other parts of a program may use that name. So when you learn a new language, find out what capitals mean there.
 
 ### It checks your questions, too {#check-questions}
 
-Once TypeScript knows which values are valid, it also checks your questions. This program asks for a size that doesn't exist. Find the mistake and fix it.
+Once the type checker knows which values are valid, it also checks your questions. This program asks for a size that doesn't exist. Find the mistake and fix it.
 
 ```ts
 type Size = "small" | "medium" | "large";

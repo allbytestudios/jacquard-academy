@@ -25,11 +25,11 @@ The winners have changed, although the variable was made with `const`. That's be
 
 Most of the time that's fine. But some data should never change once it's there, such as the results of a race. If you change it by accident somewhere in a long program, the mistake can be hard to find.
 
-TypeScript has a word for this: `readonly`. Write it in front of the type of an array, and nobody can change what's inside. Now the same mistake gets a red line.
+You can say that in the type, with the word `readonly`. Many languages have something like it, though the word and the exact rules differ. Write it in front of the type of an array, and nobody can change what's inside. Now the same mistake gets a red line.
 
 ### A list of winners {#winners}
 
-The race is over, so the winners must not change. One line in this program tries to do it anyway. Point at the red line to see what TypeScript says, and then take that line out.
+The race is over, so the winners must not change. One line in this program tries to do it anyway. Point at the red line to see what's wrong, and then take that line out.
 
 ```ts
 const winners: readonly string[] = ["Ana", "Ben"];
@@ -99,7 +99,7 @@ console.log(scores.length);
 
 The answer is right, but all the scores are gone. `scores.splice(0, 1)` takes the first value out of the array, and the function gets the same array that you have, not a copy of it. Its first line says nothing about that. How that works is an important topic of its own, and we'll discuss it in more detail later.
 
-If the input is `readonly number[]`, the function makes a promise: I'll only look at your data. And TypeScript checks that it keeps the promise.
+If the input is `readonly number[]`, the function makes a promise: I'll only look at your data. And the type checker makes sure that it keeps the promise.
 
 ```ts
 function highestOf(scores: readonly number[]): number {
@@ -468,7 +468,7 @@ Then the program can't put a new value in the status. You could create a new ord
 
 ### Find the mistake {#repair-first-place}
 
-`firstPlace` should give back the name of the winner. The names are in the order in which people finished, so it's the first one. The function gives back the right **string**, which is stored in `winner`, but it also takes the name out of the array, and TypeScript has noticed. Fix the function. Don't change any types.
+`firstPlace` should give back the name of the winner. The names are in the order in which people finished, so it's the first one. The function gives back the right **string**, which is stored in `winner`, but it also takes the name out of the array, and the type checker has noticed. Fix the function. Don't change any types.
 
 ```ts
 const finished: readonly string[] = ["Ana", "Ben", "Cleo"];

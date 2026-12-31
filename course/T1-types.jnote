@@ -23,7 +23,7 @@ Five of them are **primitive types**. These are the basic ones, and each holds a
 
 The others are built from more than one value: **arrays**, like `["Ana", "Ben"]`, and **objects**, like `{ name: "Ana", age: 14 }`.
 
-Nearly every programming language has types like these, sometimes with other names. JavaScript has two more primitive types, `bigint` for enormous whole numbers and `symbol` for unique names, but you'll rarely need them.
+Nearly every programming language has types like these, sometimes with other names. Many have a few more, such as separate types for whole numbers and for decimals.
 
 If you write `typeof` in front of a value, you get the name of its type.
 
@@ -36,15 +36,11 @@ console.log(typeof { name: "Ana" });
 console.log(typeof ["Ana", "Ben"]);
 ```
 
-An array also says `object`, because in JavaScript, an array is a special kind of object. And `typeof null` says `object` too, which is a mistake from JavaScript's first version. It was never fixed, because too many websites would stop working. So to find out whether something is `null`, use `=== null`.
+An array also says `object`, because here, an array is a special kind of object. And `typeof null` says `object` too, which is a mistake from the first version of the language. It was never fixed, because too many websites would stop working. So to find out whether something is `null`, use `=== null`.
 
 The type decides what you can do with a value. You can multiply a number, for example, but it doesn't make sense to multiply a name.
 
 Until now, any value could go in any variable. You can also say which type belongs there, by writing a colon and the type after the variable's name.
-
-**This is the difference between JavaScript and TypeScript**, and it's where TypeScript gets its name: it's JavaScript with types. JavaScript has types too, as you just saw, but it only looks at them while the program runs. TypeScript lets you write them down, and checks them before the program runs. Everything you've learned so far works the same in both.
-
-Browsers only run JavaScript. So once the types have been checked, they're taken out, and what's left is ordinary JavaScript. This editor does that for you each time you press Run.
 
 ```ts
 let name: string = "Ana";
@@ -90,11 +86,28 @@ console.log(price * 2);
 
 That was a **type error**. The code didn't compile, so the program didn't run until you fixed it.
 
-Without the types, JavaScript would have run it and printed `NaN`, because `"seven" * 2` can't be worked out. You would only find the mistake by noticing the strange result.
+Without the types, the program would have run and printed `NaN`, because `"seven" * 2` can't be worked out. You would only find the mistake by noticing the strange result.
 
-### TypeScript can see it, too {#inferred-type}
+### Why write types down?
 
-You often don't have to write the type yourself. If a variable gets a value right away, TypeScript sees which type it has and remembers it. There's no type in this program, but it still has a red line. Give `city` a value that fits, and run it.
+Every language has types. The big difference is **when** they're checked:
+
+- **Before the program runs.** Java, C#, Go and Rust work this way. A mistake shows up while you're still writing the program. This is known as **static typing**, and languages like these are often called **typed languages**. The part that looks for the mistakes is the **type checker**.
+- **While the program runs.** Python, Ruby and JavaScript work this way. You don't have to write any types, so it's quick to get started. But a mistake only shows up when the program gets to that line, and by then, someone may already be using it. This is known as **dynamic typing**.
+
+In a small program, you can remember what belongs in each variable. In a large one that many people work on, nobody can. Then types help you in three ways:
+
+- They find mistakes early, when they're still easy to fix.
+- They tell whoever reads the code what a value is.
+- They let the editor suggest what you can do with a value.
+
+**The language you're using here** shows why people want this. JavaScript was made in 1995, for small programs on web pages. Over the years, people built very large programs with it, and those were hard to change without breaking something. So in 2012, Microsoft published **TypeScript**, which is JavaScript with types that are checked before the program runs. Browsers only run JavaScript, so after the check, the types are taken out again. This editor does that each time you press Run.
+
+You've been writing JavaScript until now, and everything you've learned still works. From here on, you're using TypeScript. But the ideas are the same in other typed languages, and they're what these lessons are about.
+
+### You don't always have to write the type {#inferred-type}
+
+You often don't have to write the type yourself. If a variable gets a value right away, the type checker sees which type it has and remembers it. Many typed languages can do this. There's no type in this program, but it still has a red line. Give `city` a value that fits, and run it.
 
 ```ts
 let city = "Rome";
@@ -119,7 +132,7 @@ console.log(city);
 ```
 :::
 
-`city` starts as a string, so TypeScript expects a string from then on.
+`city` starts as a string, so only strings are allowed from then on.
 
 ### Arrays and objects
 
@@ -144,7 +157,7 @@ console.log(book.title);
 console.log(book.pages + 1);
 ```
 
-Now TypeScript knows exactly what's in `book`. If you forget the pages, or write `book.titel` by mistake, you get a red line. Try it: change `book.title` to `book.titel`.
+Now the type checker knows exactly what's in `book`. If you forget the pages, or write `book.titel` by mistake, you get a red line. Try it: change `book.title` to `book.titel`.
 
 ### When should you write a type?
 
@@ -156,7 +169,7 @@ Often it's clear, but not always. A house number could be a number or a string, 
 
 - **What does it mean?** You calculate with a number, but nobody adds up house numbers or phone numbers. Those are names that happen to have digits in them, so a string fits better. It also keeps the 0 at the start of a phone number.
 - **What would other people expect?** If something is a yes-or-no question, everyone who reads your code expects `true` or `false`, and not `"yes"` or 1.
-- **How much space does it take?** In JavaScript, this rarely matters. It does in languages like C and Java, which have several types of numbers, and in databases with millions of rows.
+- **How much space does it take?** Here, this rarely matters. It does in languages like C and Java, which have several types of numbers, and in databases with millions of rows.
 
 ## Test cases
 
@@ -273,7 +286,7 @@ console.log(parts[0] + parts[1]);
 
 ### Three variables {#three-types}
 
-These variables only get their values later, so TypeScript can't see their types yet. Write the type after each name: `title` is a **string**, `pages` is a **number**, and `finished` is a **boolean**. You don't have to change anything else.
+These variables only get their values later, so the type checker can't see their types yet. Write the type after each name: `title` is a **string**, `pages` is a **number**, and `finished` is a **boolean**. You don't have to change anything else.
 
 ```ts
 let title;

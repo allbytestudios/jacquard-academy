@@ -46,7 +46,7 @@ Let's go through the class from top to bottom.
 - **The `constructor`** is a method that runs once for each new object. It gives the properties their first values.
 - **The methods** come after that. They work as you know them, and there are no commas between them.
 
-To create an object, write `new`, the name of the class, and the inputs for the constructor. You've done that before: `new Map()` creates an object from a class that comes with JavaScript.
+To create an object, write `new`, the name of the class, and the inputs for the constructor. You've done that before: `new Map()` creates an object from a class that comes with the language.
 
 `new Player("Ana")` runs the constructor with `"Ana"` as its `name`. In there, `this` is the new object, so `this.name = name` stores the input in that object. The two names look alike, but `name` is the input, and `this.name` is the property.
 
@@ -72,7 +72,7 @@ bikes.increase();
 console.log(cars.count, bikes.count);
 ```
 
-When a property always starts with the same value, you can write that value right next to it, as in `count = 0`. TypeScript sees that it's a number. This class doesn't need a constructor, because there's nothing to pass in.
+When a property always starts with the same value, you can write that value right next to it, as in `count = 0`. From the 0, it's clear that it's a number. This class doesn't need a constructor, because there's nothing to pass in.
 
 ### A class is also a type
 
@@ -661,7 +661,7 @@ This works, but it's a lot of code for two numbers that never change. The method
 :::
 
 ::: A map with the keys `"high"` and `"low"`
-You know both names while you're writing the program. With a map, TypeScript can't check that they're both there.
+You know both names while you're writing the program. With a map, the type checker can't check that they're both there.
 :::
 
 ### Find the mistake {#repair-new-dog}

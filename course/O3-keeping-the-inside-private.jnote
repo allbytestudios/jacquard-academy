@@ -132,7 +132,7 @@ console.log(team.getNames());
 
 Nobody can be in the team twice. Without `readonly`, `team.getNames().push("Ana")` would get around that rule.
 
-Keeping the inside private is often called **encapsulation**. Java, C# and many other languages use the same word, `private`. In TypeScript, it's checked before the program runs, like all types. It protects you from mistakes, but it isn't a way to hide a password.
+Keeping the inside private is often called **encapsulation**. Java, C# and many other languages use the same word, `private`. It's checked before the program runs, like all types. It protects you from mistakes, but it isn't a way to hide a password.
 
 ## Test cases
 

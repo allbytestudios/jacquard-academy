@@ -33,7 +33,7 @@ console.log((2 + 3) * 4);
 console.log(7 / 2);
 ```
 
-Without parentheses, JavaScript works out 3 times 4 first. With them, it starts with 2 plus 3.
+Without parentheses, the computer works out 3 times 4 first, just like in math. With them, it starts with 2 plus 3.
 
 When you use `+` with strings, it does something else. Look closely at the quotes on the second line.
 

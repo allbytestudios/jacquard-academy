@@ -51,7 +51,7 @@ console.log(ages.has("Cleo"));
 console.log(ages.get("Cleo") ?? 0);
 ```
 
-You get `undefined`. TypeScript can't know which keys will be in the map, so the type of `ages.get("Cleo")` is `number | undefined`, and you have to deal with the missing value before you can calculate with it. As you recall from Null and undefined in types, `??` gives you a default for that.
+You get `undefined`. The type checker can't know which keys will be in the map, so the type of `ages.get("Cleo")` is `number | undefined`, and you have to deal with the missing value before you can calculate with it. As you recall from Null and undefined in types, `??` gives you a default for that.
 
 If you only want to know whether a key is there, use `has`, which gives you `true` or `false`.
 
@@ -615,7 +615,7 @@ Nobody can tell from `settings[1]` that it's the language.
 :::
 
 ::: A map with the names of the settings as keys
-All the values in a map share one type, so you'd have to check every time whether you got a number, a string or a boolean. And if you misspell a key, TypeScript doesn't notice.
+All the values in a map share one type, so you'd have to check every time whether you got a number, a string or a boolean. And if you misspell a key, the type checker doesn't notice.
 :::
 
 ::: An object with three properties

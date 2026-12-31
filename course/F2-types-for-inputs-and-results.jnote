@@ -13,7 +13,7 @@ released: no
 
 ### The inputs {#input-type}
 
-In the last lesson, we left out the types of the inputs. TypeScript doesn't accept that, because it can't tell what you're going to put in. This function has a red line for that reason. Fix it by writing `value: number` between the parentheses.
+In the last lesson, we left out the types of the inputs. In a typed language, that isn't enough, because nothing says what you're going to put in. This function has a red line for that reason. Fix it by writing `value: number` between the parentheses.
 
 ```ts
 function double(value) {
@@ -41,7 +41,7 @@ console.log(double(5));
 ```
 :::
 
-An input gets its type in the same way as a variable. Now TypeScript can check every place where you call the function, and `double("five")` would be a type error.
+An input gets its type in the same way as a variable. Now the type checker can look at every place where you call the function, and `double("five")` would be a type error.
 
 ### The result
 
@@ -62,7 +62,7 @@ It's an old idea. In mathematics, *f* : ℝ → ℝ says that the function *f* t
 
 ### A promise on both sides {#shop-sign}
 
-A signature is a promise that TypeScript checks on both sides. Whoever calls the function has to put in the right types, and the function has to give back the right type. This one doesn't always keep its promise. Point at the red line, and then add `return "open";` where it's missing.
+A signature is a promise that's checked on both sides. Whoever calls the function has to put in the right types, and the function has to give back the right type. This one doesn't always keep its promise. Point at the red line, and then add `return "open";` where it's missing.
 
 ```ts
 function shopSign(hour: number): string {
@@ -129,7 +129,7 @@ Compare the plain sentences with the signature, `function best(scores: number[])
 
 The signature is shorter and more exact, but it doesn't say everything. It doesn't tell you that you get the **highest** score, for example. A function that gives back the lowest one can have the very same signature.
 
-That's why professionals write a few sentences with it. The signature and those sentences together are the **specification** of the function, or **spec** for short. In TypeScript, it usually goes in a comment right above the function.
+That's why professionals write a few sentences with it. The signature and those sentences together are the **specification** of the function, or **spec** for short. It usually goes in a comment right above the function.
 
 ```ts
 /**
@@ -626,7 +626,7 @@ This promises that there's always a phone number. Whoever calls it won't think o
 :::
 
 ::: `function phoneOf(name: string): string | null`
-**This is the best choice.** It says that there may be no answer, and TypeScript makes the caller check for it.
+**This is the best choice.** It says that there may be no answer, and the type checker makes the caller check for it.
 :::
 
 ::: `function phoneOf(name: string): void`

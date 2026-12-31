@@ -36,7 +36,7 @@ console.log(book.lent);
 console.log(book.borrowedBy);
 ```
 
-Look at what this book says. It isn't lent, but Ana has borrowed it. Both can't be true, and nobody can tell which one is wrong. TypeScript doesn't complain, because every type is right.
+Look at what this book says. It isn't lent, but Ana has borrowed it. Both can't be true, and nobody can tell which one is wrong. The type checker doesn't complain, because every type is right.
 
 The mistake is in the design: **the same fact is stored twice**. If Ana has the book, it's lent, so `lent` tells us nothing new. And whatever you store twice will sooner or later disagree. So let's keep only `borrowedBy`. But what should it be when nobody has the book?
 

@@ -23,7 +23,7 @@ console.log("welcome");
 
 Change `age` to 30 and run it again. This time, the line inside the `{ }` is skipped. The last line is outside of them, so it always runs.
 
-Use `else` for what should happen when the answer is false. If you have more questions, you can put `else if` in between. JavaScript goes from top to bottom and only runs the **first** part whose question is true. Which part is that here?
+Use `else` for what should happen when the answer is false. If you have more questions, you can put `else if` in between. The computer goes from top to bottom and only runs the **first** part whose question is true. Which part is that here?
 
 ```ts
 const score = 80;
@@ -39,7 +39,7 @@ if (score >= 90) {
 }
 ```
 
-80 is also more than 20, but JavaScript never gets to that question, because "passed" came first. That's why the order matters: put the strictest question at the top.
+80 is also more than 20, but the program never gets to that question, because "passed" came first. That's why the order matters: put the strictest question at the top.
 
 We often use `if` to decide what goes into a variable. Create the variable with `let` **before** the `if`, then give it a value inside. A variable created inside `{ }` only exists there.
 
@@ -83,7 +83,7 @@ switch (light) {
 }
 ```
 
-Delete the `break;` under "slow down" and run it again. Without the `break`, JavaScript just keeps going into the next part. Lots of programmers have made this mistake.
+Delete the `break;` under "slow down" and run it again. Without the `break`, the program just keeps going into the next part. Lots of programmers have made this mistake.
 
 ## Test cases
 
@@ -146,7 +146,7 @@ if (speed > 50) {
 ```
 
 ::: Why does it print that?
-Without `else`, these are two separate questions. JavaScript asks both of them, and both are true.
+Without `else`, these are two separate questions. The program asks both of them, and both are true.
 :::
 
 Make it print only `fast`.
@@ -428,7 +428,7 @@ console.log(medal);
 ```
 
 ::: Hint 1
-Which question does JavaScript ask first? Is it true for 95?
+Which question does the program ask first? Is it true for 95?
 :::
 
 ::: Hint 2
@@ -575,11 +575,11 @@ console.log(size);
 ```
 
 ::: Hint 1
-For 25, JavaScript asks both questions. What does the second one do to `size`?
+For 25, the program asks both questions. What does the second one do to `size`?
 :::
 
 ::: Hint 2
-JavaScript should only ask the second question when the answer to the first is false.
+The program should only ask the second question when the answer to the first is false.
 :::
 
 ::: One way to do it

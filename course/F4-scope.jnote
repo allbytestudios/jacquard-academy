@@ -26,7 +26,7 @@ console.log(area(3, 4));
 console.log(size);
 ```
 
-The first line prints 12, so the function works. But `size` only exists inside the function, and on the last line JavaScript has never heard of it. The same goes for the inputs, `width` and `height`.
+The first line prints 12, so the function works. But `size` only exists inside the function, and on the last line, the program doesn't know it. The same goes for the inputs, `width` and `height`.
 
 The result does get out, because `return` gives it back. Fix the program by storing it in a variable outside: `const size = area(3, 4);`. Then you can print that one.
 
@@ -61,7 +61,7 @@ function withFee(price) {
 console.log(withFee(10));
 ```
 
-JavaScript looks for `fee` inside the function first. It isn't there, so JavaScript looks around the function and finds it.
+The computer looks for `fee` inside the function first. It isn't there, so it looks around the function and finds it.
 
 Because it looks inside first, two variables can have the same name without getting in each other's way. What does this print?
 

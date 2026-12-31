@@ -30,9 +30,9 @@ console.log(others.length);
 
 `Book` is now a type, just like `string` and `number`, and you made it yourself. `Book[]` is an array of books.
 
-By habit, the name starts with a capital letter, as with every type in TypeScript. Use the word for **one** of them: `Book`, not `Books`. Inside the curly braces, there's a line for each property, with its name and its type.
+By habit, the name starts with a capital letter, as with the other types you name. Use the word for **one** of them: `Book`, not `Books`. Inside the curly braces, there's a line for each property, with its name and its type.
 
-Think of an interface as the **spec** for an object. It says which properties the object must have, and TypeScript checks that it really has them. One of these books doesn't follow the spec. Point at the red line to see why, and fix it. Emma has 474 pages.
+Think of an interface as the **spec** for an object. It says which properties the object must have, and the type checker makes sure that it really has them. One of these books doesn't follow the spec. Point at the red line to see why, and fix it. Emma has 474 pages.
 
 ```ts
 interface Book {
@@ -89,7 +89,7 @@ const emma: Book = { title: "Emma", pages: 474 };
 console.log(longer(dune, emma).title);
 ```
 
-The first line of the function reads almost like a sentence: it takes two books and gives back a book. Inside the function, TypeScript knows that `a.pages` is a number, so it can check what you do with it.
+The first line of the function reads almost like a sentence: it takes two books and gives back a book. Inside the function, the type checker knows that `a.pages` is a number, so it can check what you do with it.
 
 The function gives back a whole `Book`, so you can put `.title` right after the call.
 
@@ -145,7 +145,7 @@ for (const shirt of shirts) {
 
 **Interface or map?** Both store values under a name. If you know the names while you're writing the program, use an interface: every book has a title. If the names are data that can grow, use a map, such as the price of every fruit in a shop.
 
-An interface only describes objects, and it doesn't create any. It's there for you and for TypeScript, and it's gone by the time the program runs. Java, C# and Go have interfaces too, and there they mostly describe what an object can **do**. We'll get to that when objects have functions of their own.
+An interface only describes objects, and it doesn't create any. It's there for you and for the type checker, and it's gone by the time the program runs. Java, C# and Go have interfaces too, and there they mostly describe what an object can **do**. We'll get to that when objects have functions of their own.
 
 ## Test cases
 
@@ -573,11 +573,11 @@ An airport shows its flights on a screen. Every flight has a number, a city it f
 Decide first, and then open the answers.
 
 ::: `Map<string, string>`, with keys like `"city"`
-This can store a flight, but any key is allowed. If one flight has no gate, or someone writes `"ctiy"`, TypeScript doesn't notice.
+This can store a flight, but any key is allowed. If one flight has no gate, or someone writes `"ctiy"`, the type checker doesn't notice.
 :::
 
 ::: An interface `Flight` with three properties
-**This is the best choice.** Every flight has the same three facts, and you know their names while you're writing the program. TypeScript checks that none of them is missing.
+**This is the best choice.** Every flight has the same three facts, and you know their names while you're writing the program. The type checker makes sure that none of them is missing.
 :::
 
 ::: `string[]`, with the three values in a fixed order

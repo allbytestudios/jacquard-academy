@@ -2,7 +2,7 @@
 jnote: 1
 id: T6
 title: What types can't check
-goal: Know which mistakes TypeScript finds for you, and which ones you have to look for yourself.
+goal: Know which mistakes a typed language finds for you, and which ones you still have to look for yourself.
 license: CC BY-SA 4.0
 types: yes
 bits: no
@@ -21,7 +21,7 @@ const total = price + discount;
 console.log(total);
 ```
 
-The customer pays more because of the discount. Every type is right, because adding two numbers gives a number. But the program should have subtracted. TypeScript knows **which kind of value** you have. It doesn't know **what you meant**.
+The customer pays more because of the discount. Every type is right, because adding two numbers gives a number. But the program should have subtracted. A type checker knows **which kind of value** you have. It doesn't know **what you meant**. That's true in every typed language.
 
 It helps to know that a mistake can be found at three moments:
 
@@ -54,7 +54,7 @@ console.log(books[0].title);
 ```
 :::
 
-The type says what each value in the array looks like, but not **how many** there are. So TypeScript couldn't know that the first position was empty. JavaScript found out when it got there, and stopped.
+The type says what each value in the array looks like, but not **how many** there are. So the type checker couldn't know that the first position was empty. The program found out when it got there, and stopped.
 
 ### Not found at all
 
@@ -68,9 +68,9 @@ console.log(third);
 console.log(third * 2);
 ```
 
-TypeScript thinks that `third` is a number, because it comes from an array of numbers. In fact it's `undefined`, and multiplying that gives `NaN`. The program doesn't stop. It just keeps calculating with a value that means nothing.
+The type checker thinks that `third` is a number, because it comes from an array of numbers. In fact it's `undefined`, and multiplying that gives `NaN`. The program doesn't stop. It just keeps calculating with a value that means nothing.
 
-The rule behind all of this is that a type describes a **whole group of values**, and TypeScript can't check what depends on **one particular value** in that group. Dividing is a good example, because it works for every number except one.
+The rule behind all of this is that a type describes a **whole group of values**, and a type checker can't check what depends on **one particular value** in that group. Dividing is a good example, because it works for every number except one.
 
 ```ts
 const cookies = 12;
@@ -80,7 +80,7 @@ const each = cookies / people;
 console.log(each);
 ```
 
-`0` is a perfectly good number, so the types are right. In some languages, like Python, the program would stop here with an error. JavaScript gives you `Infinity` and goes on. So before you divide, ask yourself whether the number could be 0.
+`0` is a perfectly good number, so the types are right. In some languages, like Python, the program would stop here with an error. Here, you get `Infinity`, and the program goes on. So before you divide, ask yourself whether the number could be 0.
 
 ### Numbers are rounded
 
@@ -93,9 +93,9 @@ console.log(big + 1 === big);
 console.log(0.1 + 0.2 === 0.3);
 ```
 
-The first line says that adding 1 made no difference. Above roughly 9 quadrillion, JavaScript can't store every whole number anymore. The second one is `false`, because 0.1 and 0.2 can't be stored exactly, so there's a tiny difference.
+The first line says that adding 1 made no difference. Above roughly 9 quadrillion, this kind of number can't store every whole number anymore. The second one is `false`, because 0.1 and 0.2 can't be stored exactly, so there's a tiny difference.
 
-This isn't special to JavaScript. Most languages store decimals in the same way. For everyday numbers it rarely matters, but it's a good reason to count money in cents.
+This isn't special to one language. Most of them store decimals in the same way. For everyday numbers it rarely matters, but it's a good reason to count money in cents.
 
 Remember also that the types are taken out before the program runs. If your data comes from a file, or from something that a person typed, nothing checks that it really has the type you wrote down. Your program has to do that.
 
@@ -154,7 +154,7 @@ console.log(last);
 ```
 
 ::: Why does it print that?
-The length is 2, but the last position is 1. TypeScript believes that `last` is a string, so it doesn't warn you.
+The length is 2, but the last position is 1. The type checker believes that `last` is a string, so it doesn't warn you.
 :::
 
 Make it print `Ben`, by fixing the position. It should also work if someone adds more names.
@@ -302,7 +302,7 @@ if (people > 0) {
 
 ### The newest message {#newest-message}
 
-`newest` should be the last message in the array, which is a **string**. If there are no messages, it should be `"no messages"`. This program works for some arrays, but not for all of them. TypeScript doesn't warn you, so think about which array causes the problem, and fix the program.
+`newest` should be the last message in the array, which is a **string**. If there are no messages, it should be `"no messages"`. This program works for some arrays, but not for all of them. There's no red line, so think about which array causes the problem, and fix the program.
 
 ```ts
 const messages: string[] = ["Hi!", "Are you there?"];
@@ -411,7 +411,7 @@ It never gets that far, because the program doesn't compile.
 :::
 
 ::: Not at all
-That's what would happen in JavaScript without types. The string would simply go into the array.
+That's what would happen in a language that doesn't check types first. The string would simply go into the array.
 :::
 
 ### What's the best check? {#month-type}
@@ -543,7 +543,7 @@ The types are right, because adding two numbers is allowed and gives a number.
 :::
 
 ::: While the program runs
-Nothing goes wrong for JavaScript, so there's no error. It just works out another number.
+For the computer, nothing goes wrong, so there's no error. It just works out another number.
 :::
 
 ::: Not at all
@@ -557,7 +557,7 @@ In your own code, you write in several places that a level is easy, normal or ha
 Decide first, and then open the answers.
 
 ::: Give it the type `"easy" | "normal" | "hard"`
-**This is the best choice.** You write the values in the code yourself, so TypeScript can see them all, and it finds the mistake before the program runs.
+**This is the best choice.** You write the values in the code yourself, so the type checker can see them all, and it finds the mistake before the program runs.
 :::
 
 ::: Check it with an `if` while the program runs

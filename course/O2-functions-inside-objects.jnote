@@ -30,7 +30,7 @@ console.log(counter.count);
 
 `count` is a property, as you know it. `increase` is a function that belongs to the object, and programmers call that a **method**. You write it like any other function, but without the word `function`. Between the parts of the object there are commas, as always.
 
-**`this` means the object that the method belongs to.** When you call `counter.increase()`, `this` is `counter`, so `this.count` is the count of that counter. Without `this`, JavaScript would look for an ordinary variable named `count`, and there isn't one.
+**`this` means the object that the method belongs to.** When you call `counter.increase()`, `this` is `counter`, so `this.count` is the count of that counter. Without `this`, the computer would look for an ordinary variable named `count`, and there isn't one.
 
 So the dot gives you two kinds of things: `counter.count` is data, and `counter.increase()` does something. You can tell them apart by the parentheses.
 
@@ -234,7 +234,7 @@ console.log(doorbell.rings);
 ```
 
 ::: Why does it print that?
-Without parentheses, `doorbell.ring` only names the method, and nothing runs. JavaScript doesn't complain, which makes this mistake easy to miss.
+Without parentheses, `doorbell.ring` only names the method, and nothing runs. There's no error, which makes this mistake easy to miss.
 :::
 
 Fix the line that should ring the doorbell, so that the program prints `1`.

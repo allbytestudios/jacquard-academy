@@ -12,7 +12,7 @@ released: no
 
 Every programmer makes mistakes, all day long. What you learn over time is how to find them quickly. There are three kinds.
 
-### 1. JavaScript can't read the code {#cant-read}
+### 1. The computer can't read the code {#cant-read}
 
 This is called a **syntax error**. The editor marks it with a red squiggly line before you even run the program.
 
@@ -37,11 +37,11 @@ Quotes and brackets come in pairs. The editor helps you with this: when you type
 
 **What the red line means.** Before your program runs, the editor checks all of it, as a **compiler** does. A compiler translates code into something a computer can run, and it refuses code that breaks the rules. Programmers then say that the code "doesn't compile". So a red squiggly line always means the same thing here: this program won't run until you fix it.
 
-Some languages are compiled, others are **interpreted**, which means they're read and carried out as the program runs, and JavaScript is a bit of both. We'll discuss that in detail later in the course.
+Some languages are compiled, others are **interpreted**, which means they're read and carried out as the program runs, and JavaScript, the language you're using here, is a bit of both. We'll discuss that in detail later in the course.
 
 ### The mistake can be just above it {#just-above}
 
-The red line shows where JavaScript got stuck, but the actual mistake may be **just above it**. Here, the `{` on line 1 is never closed. Add a `}` on line 3, which is empty, and run the program.
+The red line shows where the computer got stuck, but the actual mistake may be **just above it**. Here, the `{` on line 1 is never closed. Add a `}` on line 3, which is empty, and run the program.
 
 ```ts
 if (3 > 2) {
@@ -65,11 +65,11 @@ console.log("done");
 ```
 :::
 
-Line 2 starts with two spaces. JavaScript doesn't need them, but they help people see that the line belongs inside the `{ }`. Press Tab to move a line to the right, and Shift+Tab to move it back. You'll learn what `if` does soon.
+Line 2 starts with two spaces. The program would work without them, but they help people see that the line belongs inside the `{ }`. Press Tab to move a line to the right, and Shift+Tab to move it back. You'll learn what `if` does soon.
 
 ### 2. The program stops while it's running {#stops-running}
 
-This time there's no red line at first, because JavaScript can read the code. Run it and see what happens. The message tells you which line it stopped on, and explains it in plain words. Below that, you can see what JavaScript itself says. Then fix the program.
+This time there's no red line at first, because the computer can read the code. Run it and see what happens. The message tells you which line it stopped on, and explains it in plain words. Below that, you can see the original message. Then fix the program.
 
 ```ts
 const total = 12;
@@ -122,7 +122,7 @@ console.log(cost);
 ```
 :::
 
-There was no red line and no error, but 8 isn't 15. JavaScript does what the code says, not what you meant. That's why it helps to always ask yourself whether you got the answer you expected.
+There was no red line and no error, but 8 isn't 15. The computer does what the code says, not what you meant. That's why it helps to always ask yourself whether you got the answer you expected.
 
 **One more thing.** Some programs never end by themselves. When that happens, press **Stop**, next to the Run button. If you don't, we'll stop the program for you after a few seconds.
 
@@ -199,7 +199,7 @@ console.log(Pet);
 
 ### The red line {#red-line}
 
-`area` should be a **number**: `width` times `height`. The editor shows you where JavaScript got stuck. Fix the program.
+`area` should be a **number**: `width` times `height`. The editor shows you where the computer got stuck. Fix the program.
 
 ```ts
 const width = 6;

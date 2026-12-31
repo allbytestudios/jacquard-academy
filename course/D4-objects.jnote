@@ -27,7 +27,7 @@ console.log(book.pages + 1);
 
 The properties go inside `{ }`. Each one has a name, a `:` and a value, and there are commas between them.
 
-This is also what the dot is for. `book.title` gives you the `title` that belongs to `book`. You've been using properties all along: `word.length` is a property of a string, and `console` is an object that comes with JavaScript.
+This is also what the dot is for. `book.title` gives you the `title` that belongs to `book`. You've been using properties all along: `word.length` is a property of a string, and `console` is an object that comes with the language.
 
 You can give a property a new value, just like a variable. What does this print?
 
