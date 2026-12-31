@@ -1,0 +1,931 @@
+---
+jnote: 1
+id: R4
+title: Unfamiliar code
+goal: Find your way in code that you didn't write, and change it without breaking it.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+So far, you've mostly read your own code. In a job, and in every project with other people, you'll spend more time reading code than writing it. Even your own code looks unfamiliar after a few months.
+
+The good news is that you don't have to understand all of it. A large program can have a million lines, and nobody knows them all. You need to find the part that matters to you, and understand that.
+
+### Don't start at the top
+
+A program isn't a story, so reading it from the first line to the last is rarely the best way. Try this order instead:
+
+1. **Run it.** What does it do, seen from the outside?
+2. **Read the names.** Look at the types, and at the first line of each function, with its comment. Skip what's inside. That's your map.
+3. **Find where it starts.** That's usually the code that isn't in any function, often at the bottom.
+4. **Follow one example.** Take a real value and go with it from there, step by step.
+
+Try it with this program. First run it, then read only the first line of each function.
+
+```ts
+interface Item {
+  name: string;
+  price: number;
+  amount: number;
+}
+
+/** Gives back the price of all the items together. */
+function sumOf(items: readonly Item[]): number {
+  let sum = 0;
+  for (const item of items) {
+    sum = sum + item.price * item.amount;
+  }
+  return sum;
+}
+
+/** Gives back what it costs to bring an order to someone's home. */
+function deliveryFor(sum: number): number {
+  if (sum >= 50) {
+    return 0;
+  }
+  return 4;
+}
+
+/** Gives back everything that someone has to pay. */
+function toPay(items: readonly Item[]): number {
+  const sum = sumOf(items);
+  return sum + deliveryFor(sum);
+}
+
+const order: Item[] = [{ name: "tea", price: 3, amount: 2 }, { name: "pan", price: 20, amount: 1 }];
+
+console.log(toPay(order));
+```
+
+There's one interface and there are three functions, and their names tell you a lot. `sumOf` adds up prices, `deliveryFor` works out a cost, and `toPay` gives back everything that someone has to pay. You haven't read a single body yet, and you already know what the program is about.
+
+It starts on the last line, with `toPay(order)`. So follow that order. The tea costs 2 times 3 and the pan 20, so `sum` is 26. That's below 50, so the delivery costs 4. Together, that's 30, which is what it printed.
+
+Here's the useful part. If you wanted to change what the delivery costs, you'd know exactly where to go, and you wouldn't have to look at how `sumOf` works.
+
+### When you don't know what something does
+
+- **Print it.** Add a `console.log` and see what a value really is. That's quicker than thinking about what it could be.
+- **Call it yourself.** Give a function a simple input, and see what it gives back.
+- **Read its test cases.** They show how it's meant to be used, and what should come out.
+- **Look at who uses it.** Press F12 on a name to jump to where it was created, and Shift+F12 to see everywhere it's used.
+
+### Before you change something
+
+**Say what you expect.** Before you run the changed program, decide what it should print. If something else happens, you haven't understood the code yet, and it's good to find that out now.
+
+**Change as little as you can.** You may feel like rewriting everything, because it isn't how you would have done it. But a small change is easy to check, and easy to take back. Follow the style that's already there, too.
+
+**Don't take out what you don't understand.** A line that looks useless may be there for a reason that you haven't seen yet. First find out why it's there. When you know that, you can decide whether it's still needed.
+
+**Run the test cases** before your change and after it. If there aren't any, write a few first, from the outside, as you learned in the last chapter.
+
+## Test cases
+
+Before you run each program, decide what you think it does. Then run it and compare.
+
+### A function without a good name {#mystery-function}
+
+Whoever wrote this function was in a hurry. What does it do? Follow the array `[8, 3, 5]` through it.
+
+```ts
+function f(a: readonly number[]): number {
+  let b = a[0];
+  for (const c of a) {
+    if (c < b) {
+      b = c;
+    }
+  }
+  return b;
+}
+
+console.log(f([8, 3, 5]));
+```
+
+::: What does it do?
+`b` starts with the first number. Every time the loop finds a smaller one, `b` becomes that one. So the function gives back the lowest number.
+:::
+
+Now help the next reader. Give the function the name `lowest`, everywhere it's used, and give the other names a meaning, too.
+
+```test
+it still gives back the lowest number
+  prints "3"
+the function is now named `lowest`
+  allows const result: number = lowest([4, 2]);
+  refuses const result: number = f([4, 2]);
+```
+
+::: One way to do it
+```ts solution
+function lowest(numbers: readonly number[]): number {
+  let best = numbers[0];
+  for (const number of numbers) {
+    if (number < best) {
+      best = number;
+    }
+  }
+  return best;
+}
+
+console.log(lowest([8, 3, 5]));
+```
+:::
+
+### Follow one example {#follow-the-loan}
+
+Dune was borrowed for 24 days. What does this program print?
+
+```ts
+interface Loan {
+  title: string;
+  days: number;
+}
+
+const DAYS_ALLOWED = 21;
+const FINE_PER_DAY = 2;
+
+function daysLate(loan: Loan): number {
+  if (loan.days <= DAYS_ALLOWED) {
+    return 0;
+  }
+  return loan.days - DAYS_ALLOWED;
+}
+
+function fineFor(loan: Loan): number {
+  return daysLate(loan) * FINE_PER_DAY;
+}
+
+const loan: Loan = { title: "Dune", days: 24 };
+console.log(fineFor(loan));
+```
+
+::: Why does it print that?
+Start at the bottom, with `fineFor(loan)`. It asks `daysLate`, which gives back 24 minus 21, so 3. At 2 per day, that makes 6.
+:::
+
+The library is changing its rules: from now on, you can keep a book for 14 days. Change the program by changing one number. Before you run it, work out what it will print.
+
+```test
+Dune is 10 days late now
+  prints "20"
+after 14 days, there's no fine yet
+  given loan = { title: "Emma", days: 14 }
+  prints "0"
+```
+
+::: One way to do it
+```ts solution
+interface Loan {
+  title: string;
+  days: number;
+}
+
+const DAYS_ALLOWED = 14;
+const FINE_PER_DAY = 2;
+
+function daysLate(loan: Loan): number {
+  if (loan.days <= DAYS_ALLOWED) {
+    return 0;
+  }
+  return loan.days - DAYS_ALLOWED;
+}
+
+function fineFor(loan: Loan): number {
+  return daysLate(loan) * FINE_PER_DAY;
+}
+
+const loan: Loan = { title: "Dune", days: 24 };
+console.log(fineFor(loan));
+```
+:::
+
+## Development
+
+You don't need to understand every line to solve these problems. Find the part that matters first.
+
+### Find the place {#find-the-place}
+
+This is the shop from before, with two new rules. The delivery is free from 30 up, not from 50. If it isn't free, it costs 5, not 4. Change only what you have to. The last line stores what someone has to pay, a **number**, in `result`.
+
+```ts
+interface Item {
+  name: string;
+  price: number;
+  amount: number;
+}
+
+/** Gives back the price of all the items together. */
+function sumOf(items: readonly Item[]): number {
+  let sum = 0;
+  for (const item of items) {
+    sum = sum + item.price * item.amount;
+  }
+  return sum;
+}
+
+/** Gives back what it costs to bring an order to someone's home. */
+function deliveryFor(sum: number): number {
+  if (sum >= 50) {
+    return 0;
+  }
+  return 4;
+}
+
+/** Gives back everything that someone has to pay. */
+function toPay(items: readonly Item[]): number {
+  const sum = sumOf(items);
+  return sum + deliveryFor(sum);
+}
+
+const order: Item[] = [{ name: "tea", price: 3, amount: 2 }, { name: "pan", price: 20, amount: 1 }];
+const result = toPay(order);
+```
+
+```test
+26 and 5 for the delivery make 31
+  expect result is 31
+at exactly 30, the delivery is free
+  given order = [{ name: "pan", price: 15, amount: 2 }]
+  expect result is 30
+just below 30, it isn't
+  given order = [{ name: "cup", price: 29, amount: 1 }]
+  expect result is 34
+```
+
+::: Hint 1
+Which of the three functions is about the delivery? You can leave the other two alone.
+:::
+
+::: Hint 2
+It's in `deliveryFor`. Change the 50 and the 4.
+:::
+
+::: One way to do it
+```ts solution
+interface Item {
+  name: string;
+  price: number;
+  amount: number;
+}
+
+/** Gives back the price of all the items together. */
+function sumOf(items: readonly Item[]): number {
+  let sum = 0;
+  for (const item of items) {
+    sum = sum + item.price * item.amount;
+  }
+  return sum;
+}
+
+/** Gives back what it costs to bring an order to someone's home. */
+function deliveryFor(sum: number): number {
+  if (sum >= 30) {
+    return 0;
+  }
+  return 5;
+}
+
+/** Gives back everything that someone has to pay. */
+function toPay(items: readonly Item[]): number {
+  const sum = sumOf(items);
+  return sum + deliveryFor(sum);
+}
+
+const order: Item[] = [{ name: "tea", price: 3, amount: 2 }, { name: "pan", price: 20, amount: 1 }];
+const result = toPay(order);
+```
+:::
+
+### Work out what's missing {#missing-function}
+
+This program uses a function `isWarm`, but nobody has written it yet. Look at how it's used, to find out what it receives and what it has to give back. Then write it below the program. A day is warm when its high is **at least** the limit. The names of the warm days, an array of **strings**, end up in `result`.
+
+```ts
+interface Day {
+  name: string;
+  high: number;
+}
+
+function warmDays(days: readonly Day[], limit: number): string[] {
+  const names: string[] = [];
+  for (const day of days) {
+    if (isWarm(day, limit)) {
+      names.push(day.name);
+    }
+  }
+  return names;
+}
+
+const limit = 20;
+const days: Day[] = [{ name: "Mon", high: 18 }, { name: "Tue", high: 20 }, { name: "Wed", high: 25 }];
+const result = warmDays(days, limit);
+
+```
+
+```test
+Tuesday and Wednesday are warm
+  expect result is ["Tue", "Wed"]
+it works for another limit
+  given limit = 18
+  expect result is ["Mon", "Tue", "Wed"]
+no day has to be warm
+  given limit = 30
+  expect result is []
+the function has the right types
+  allows const warm: boolean = isWarm({ name: "Thu", high: 21 }, 20);
+  refuses const warm: boolean = isWarm(21, 20);
+  refuses const warm: string = isWarm({ name: "Thu", high: 21 }, 20);
+```
+
+::: Hint 1
+It's called as `isWarm(day, limit)`. What are the types of these two?
+:::
+
+::: Hint 2
+It's used as the question of an `if`, so it gives back a boolean.
+:::
+
+::: One way to do it
+```ts solution
+interface Day {
+  name: string;
+  high: number;
+}
+
+function warmDays(days: readonly Day[], limit: number): string[] {
+  const names: string[] = [];
+  for (const day of days) {
+    if (isWarm(day, limit)) {
+      names.push(day.name);
+    }
+  }
+  return names;
+}
+
+const limit = 20;
+const days: Day[] = [{ name: "Mon", high: 18 }, { name: "Tue", high: 20 }, { name: "Wed", high: 25 }];
+const result = warmDays(days, limit);
+
+/** Says whether the high of this day is at least the limit. */
+function isWarm(day: Day, limit: number): boolean {
+  return day.high >= limit;
+}
+```
+:::
+
+### A traffic light {#traffic-light}
+
+This program describes a traffic light, and works out how many seconds a full round takes: red, green and orange. It stores that **number** in `total`. Green should stay on for 25 seconds, not 20. Before you change it, work out what `total` will be.
+
+```ts
+type Light = "red" | "green" | "orange";
+
+/** Gives back the light that comes after this one. */
+function after(light: Light): Light {
+  switch (light) {
+    case "red":
+      return "green";
+    case "green":
+      return "orange";
+    case "orange":
+      return "red";
+  }
+}
+
+/** Gives back how many seconds this light stays on. */
+function secondsOf(light: Light): number {
+  switch (light) {
+    case "red":
+      return 30;
+    case "green":
+      return 20;
+    case "orange":
+      return 3;
+  }
+}
+
+const start: Light = "red";
+let light: Light = start;
+let total = 0;
+for (let i = 0; i < 3; i++) {
+  total = total + secondsOf(light);
+  light = after(light);
+}
+```
+
+```test
+a round takes 58 seconds now
+  expect total is 58
+it doesn't matter where the round starts
+  given start = "orange"
+  expect total is 58
+green takes 25 seconds, and the others haven't changed
+  expect secondsOf("green") === 25
+  expect secondsOf("red") === 30
+  expect secondsOf("orange") === 3
+the order is still the same
+  expect after("red") === "green"
+  expect after("green") === "orange"
+```
+
+::: Hint
+There are two functions with a `switch`. Read their comments. Which one is about seconds?
+:::
+
+::: One way to do it
+```ts solution
+type Light = "red" | "green" | "orange";
+
+/** Gives back the light that comes after this one. */
+function after(light: Light): Light {
+  switch (light) {
+    case "red":
+      return "green";
+    case "green":
+      return "orange";
+    case "orange":
+      return "red";
+  }
+}
+
+/** Gives back how many seconds this light stays on. */
+function secondsOf(light: Light): number {
+  switch (light) {
+    case "red":
+      return 30;
+    case "green":
+      return 25;
+    case "orange":
+      return 3;
+  }
+}
+
+const start: Light = "red";
+let light: Light = start;
+let total = 0;
+for (let i = 0; i < 3; i++) {
+  total = total + secondsOf(light);
+  light = after(light);
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### A kinder quiz {#kinder-quiz}
+
+This quiz only accepts an answer that has exactly the same capitals. Someone typed `rome` and got no points. Change the class so that capitals no longer matter, neither in what someone types nor in the question's own answer. The points, a **number**, end up in `points`.
+
+```ts
+interface Question {
+  text: string;
+  answer: string;
+  points: number;
+}
+
+class Quiz {
+  private questions: readonly Question[];
+  private position = 0;
+  private points = 0;
+
+  constructor(questions: readonly Question[]) {
+    this.questions = questions;
+  }
+
+  /** Gives back the text of the current question, or null if there are no more. */
+  getText(): string | null {
+    if (this.isOver()) {
+      return null;
+    }
+    return this.questions[this.position].text;
+  }
+
+  /** Checks an answer, and goes on to the next question. After the last one, it does nothing. */
+  answer(text: string): void {
+    if (this.isOver()) {
+      return;
+    }
+    const question = this.questions[this.position];
+    if (text === question.answer) {
+      this.points = this.points + question.points;
+    }
+    this.position = this.position + 1;
+  }
+
+  /** Says whether every question has been answered. */
+  isOver(): boolean {
+    return this.position >= this.questions.length;
+  }
+
+  getPoints(): number {
+    return this.points;
+  }
+}
+
+const questions: Question[] = [
+  { text: "What's 2 + 2?", answer: "4", points: 1 },
+  { text: "What's the capital of Italy?", answer: "Rome", points: 3 },
+];
+const typed = "rome";
+const quiz = new Quiz(questions);
+quiz.answer("4");
+quiz.answer(typed);
+quiz.answer("5");
+const points = quiz.getPoints();
+```
+
+```test
+`rome` counts now, so there are 4 points
+  expect points is 4
+capitals still work, too
+  given typed = "ROME"
+  expect points is 4
+a wrong answer is still wrong
+  given typed = "Paris"
+  expect points is 1
+the questions can have any capitals
+  given questions = [{ text: "a?", answer: "x", points: 1 }, { text: "b?", answer: "OSLO", points: 2 }]
+  given typed = "Oslo"
+  expect points is 2
+```
+
+::: Hint 1
+Look for the line that compares an answer. You don't need the rest of the class.
+:::
+
+::: Hint 2
+If you change both strings to small letters, capitals don't matter anymore: `text.toLowerCase()`.
+:::
+
+::: One way to do it
+```ts solution
+interface Question {
+  text: string;
+  answer: string;
+  points: number;
+}
+
+class Quiz {
+  private questions: readonly Question[];
+  private position = 0;
+  private points = 0;
+
+  constructor(questions: readonly Question[]) {
+    this.questions = questions;
+  }
+
+  /** Gives back the text of the current question, or null if there are no more. */
+  getText(): string | null {
+    if (this.isOver()) {
+      return null;
+    }
+    return this.questions[this.position].text;
+  }
+
+  /** Checks an answer, and goes on to the next question. After the last one, it does nothing. */
+  answer(text: string): void {
+    if (this.isOver()) {
+      return;
+    }
+    const question = this.questions[this.position];
+    if (text.toLowerCase() === question.answer.toLowerCase()) {
+      this.points = this.points + question.points;
+    }
+    this.position = this.position + 1;
+  }
+
+  /** Says whether every question has been answered. */
+  isOver(): boolean {
+    return this.position >= this.questions.length;
+  }
+
+  getPoints(): number {
+    return this.points;
+  }
+}
+
+const questions: Question[] = [
+  { text: "What's 2 + 2?", answer: "4", points: 1 },
+  { text: "What's the capital of Italy?", answer: "Rome", points: 3 },
+];
+const typed = "rome";
+const quiz = new Quiz(questions);
+quiz.answer("4");
+quiz.answer(typed);
+quiz.answer("5");
+const points = quiz.getPoints();
+```
+:::
+
+### Where do you start? {#where-to-start}
+
+You join a team, and get a program with 40 files. Your first task is to change the text on a button from "Send" to "Send order". What do you do first?
+
+Decide first, and then open the answers.
+
+::: Read all the files, so that you know the whole program
+That would take days, and you'd forget most of it. You'll get to know the program bit by bit, with every task.
+:::
+
+::: Search all the files for "Send"
+**This is the best choice.** Text that you can see on the screen is a great place to start, because it usually leads you straight to the right file.
+:::
+
+::: Create a new button with the right text
+Then there are two buttons, or two places in the code that do the same. First find the one that's there.
+:::
+
+### A strange line {#strange-line}
+
+In a program that you don't know, you find a function that starts with `if (names.length === 0) { return null; }`. The rest of the program seems to work without that line. Do you take it out?
+
+Decide first, and then open the answers.
+
+::: Yes, because shorter code is better
+Shorter code is only better if it does the same. You've only tried it with names, so you haven't seen what the line is for.
+:::
+
+::: No, code by others should never be changed
+Code changes all the time, and that's fine. You just need to know what a line does before you decide about it.
+:::
+
+::: First, find out what happens without any names
+**This is the best choice.** The line is there for an empty array. Try one, with the line and without it. Then you know whether it's needed.
+:::
+
+### Too many points {#too-many-points}
+
+This program adds up the points of a team. The Reds won once and had one draw, so they should have 4 points, a **number** in `result`. But they get 5. Find out which match gives them a point that they shouldn't have, and fix the program.
+
+```ts
+interface Match {
+  home: string;
+  away: string;
+  homeGoals: number;
+  awayGoals: number;
+}
+
+/** Gives back the points that this team gets for this match: 3 for winning, 1 for a draw, 0 for losing. */
+function pointsFor(team: string, match: Match): number {
+  if (match.homeGoals === match.awayGoals) {
+    return 1;
+  }
+  if (match.homeGoals > match.awayGoals) {
+    return match.home === team ? 3 : 0;
+  }
+  return match.away === team ? 3 : 0;
+}
+
+/** Says whether this team played in this match. */
+function played(team: string, match: Match): boolean {
+  return match.home === team || match.away === team;
+}
+
+/** Gives back all the points of this team. */
+function pointsOf(team: string, matches: readonly Match[]): number {
+  let points = 0;
+  for (const match of matches) {
+    points = points + pointsFor(team, match);
+  }
+  return points;
+}
+
+const team = "Reds";
+const matches: Match[] = [
+  { home: "Reds", away: "Blues", homeGoals: 2, awayGoals: 1 },
+  { home: "Blues", away: "Greens", homeGoals: 0, awayGoals: 0 },
+  { home: "Greens", away: "Reds", homeGoals: 1, awayGoals: 1 },
+];
+const result = pointsOf(team, matches);
+```
+
+```test
+the Reds have 4 points
+  expect result is 4
+the Blues have 1
+  given team = "Blues"
+  expect result is 1
+the Greens have 2
+  given team = "Greens"
+  expect result is 2
+a team that didn't play has none
+  given team = "Yellows"
+  expect result is 0
+```
+
+::: Hint 1
+Print what `pointsFor` gives back for each match. Which one did the Reds not play in?
+:::
+
+::: Hint 2
+There's already a function that says whether a team played in a match, but nobody uses it.
+:::
+
+::: One way to do it
+```ts solution
+interface Match {
+  home: string;
+  away: string;
+  homeGoals: number;
+  awayGoals: number;
+}
+
+/** Gives back the points that this team gets for this match: 3 for winning, 1 for a draw, 0 for losing. */
+function pointsFor(team: string, match: Match): number {
+  if (match.homeGoals === match.awayGoals) {
+    return 1;
+  }
+  if (match.homeGoals > match.awayGoals) {
+    return match.home === team ? 3 : 0;
+  }
+  return match.away === team ? 3 : 0;
+}
+
+/** Says whether this team played in this match. */
+function played(team: string, match: Match): boolean {
+  return match.home === team || match.away === team;
+}
+
+/** Gives back all the points of this team. */
+function pointsOf(team: string, matches: readonly Match[]): number {
+  let points = 0;
+  for (const match of matches) {
+    if (played(team, match)) {
+      points = points + pointsFor(team, match);
+    }
+  }
+  return points;
+}
+
+const team = "Reds";
+const matches: Match[] = [
+  { home: "Reds", away: "Blues", homeGoals: 2, awayGoals: 1 },
+  { home: "Blues", away: "Greens", homeGoals: 0, awayGoals: 0 },
+  { home: "Greens", away: "Reds", homeGoals: 1, awayGoals: 1 },
+];
+const result = pointsOf(team, matches);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Skip a question {#skip-question}
+
+Add a method `skip` to the quiz. It goes on to the next question without giving any points. After the last question, it does nothing, just like `answer`. The program stores the text of the next question, a **string**, in `text`, and what's there after skipping two more times in `end`.
+
+```ts
+interface Question {
+  text: string;
+  answer: string;
+  points: number;
+}
+
+class Quiz {
+  private questions: readonly Question[];
+  private position = 0;
+  private points = 0;
+
+  constructor(questions: readonly Question[]) {
+    this.questions = questions;
+  }
+
+  /** Gives back the text of the current question, or null if there are no more. */
+  getText(): string | null {
+    if (this.isOver()) {
+      return null;
+    }
+    return this.questions[this.position].text;
+  }
+
+  /** Checks an answer, and goes on to the next question. After the last one, it does nothing. */
+  answer(text: string): void {
+    if (this.isOver()) {
+      return;
+    }
+    const question = this.questions[this.position];
+    if (text === question.answer) {
+      this.points = this.points + question.points;
+    }
+    this.position = this.position + 1;
+  }
+
+  /** Says whether every question has been answered. */
+  isOver(): boolean {
+    return this.position >= this.questions.length;
+  }
+
+  getPoints(): number {
+    return this.points;
+  }
+}
+
+const questions: Question[] = [
+  { text: "What's 2 + 2?", answer: "4", points: 1 },
+  { text: "What's the capital of Italy?", answer: "Rome", points: 3 },
+];
+const quiz = new Quiz(questions);
+quiz.skip();
+const text = quiz.getText();
+quiz.skip();
+quiz.skip();
+const end = quiz.getText();
+const points = quiz.getPoints();
+```
+
+```test
+the next question is about Italy
+  expect text is "What's the capital of Italy?"
+after the last one, there's nothing left
+  expect end is null
+  expect points is 0
+it works for other questions
+  given questions = [{ text: "a?", answer: "x", points: 1 }, { text: "b?", answer: "y", points: 2 }, { text: "c?", answer: "z", points: 3 }]
+  expect text is "b?"
+  expect end is null
+```
+
+::: Hint 1
+`answer` already does this, and a bit more. Which of its lines do you need?
+:::
+
+::: Hint 2
+You need the `if` that asks whether the quiz is over, and the line that changes `position`.
+:::
+
+::: One way to do it
+```ts solution
+interface Question {
+  text: string;
+  answer: string;
+  points: number;
+}
+
+class Quiz {
+  private questions: readonly Question[];
+  private position = 0;
+  private points = 0;
+
+  constructor(questions: readonly Question[]) {
+    this.questions = questions;
+  }
+
+  /** Gives back the text of the current question, or null if there are no more. */
+  getText(): string | null {
+    if (this.isOver()) {
+      return null;
+    }
+    return this.questions[this.position].text;
+  }
+
+  /** Checks an answer, and goes on to the next question. After the last one, it does nothing. */
+  answer(text: string): void {
+    if (this.isOver()) {
+      return;
+    }
+    const question = this.questions[this.position];
+    if (text === question.answer) {
+      this.points = this.points + question.points;
+    }
+    this.position = this.position + 1;
+  }
+
+  /** Goes on to the next question. After the last one, it does nothing. */
+  skip(): void {
+    if (this.isOver()) {
+      return;
+    }
+    this.position = this.position + 1;
+  }
+
+  /** Says whether every question has been answered. */
+  isOver(): boolean {
+    return this.position >= this.questions.length;
+  }
+
+  getPoints(): number {
+    return this.points;
+  }
+}
+
+const questions: Question[] = [
+  { text: "What's 2 + 2?", answer: "4", points: 1 },
+  { text: "What's the capital of Italy?", answer: "Rome", points: 3 },
+];
+const quiz = new Quiz(questions);
+quiz.skip();
+const text = quiz.getText();
+quiz.skip();
+quiz.skip();
+const end = quiz.getText();
+const points = quiz.getPoints();
+```
+:::
