@@ -1,5 +1,5 @@
 ---
-import { course } from "@jacquard-engine/lessons";
+import { course, lessons } from "@jacquard-engine/lessons";
 import Chapters from "../components/Chapters.astro";
 import Page from "../layouts/Page.astro";
 import engine from "../engine.json";
@@ -21,28 +21,29 @@ import { bookPath, lessonPath } from "../lib/books";
   </div>
   <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
 
-  {engine.commit === "preview" && <p class="unlock"><button id="unlock" type="button">Draft only: unlock everything</button></p>}
+  {engine.commit === "preview" && <p class="complete"><button id="complete" type="button">Draft only: complete every milestone</button></p>}
   <div id="curriculum">
   <div class="next"><Chapters /></div>
   <section class="now" aria-label="Curriculum">
-    {course.map((book, i) => (
-      <section class:list={["book", { locked: i > 0 }]} data-book={book.id} aria-labelledby={`book-${book.id}`}>
+    {course.map((book) => (
+      <section class="book" data-book={book.id} aria-labelledby={`book-${book.id}`}>
         <h2 id={`book-${book.id}`}><span class="num">Book {book.number}</span> {book.title}</h2>
         <div class="lessons">
-          {book.chapters.map(({ number, title }) => (
-            <a class="card" href={i > 0 ? undefined : bookPath(book.id)}>
+          {book.chapters.map(({ number, title, topics }) => (
+            <a class="card" href={bookPath(book.id)}>
               <span class="num">Chapter {number}</span>
               <h3>{title}</h3>
-              <span class="meter"><progress max="100" value="0" aria-label="Covered so far"></progress><span class="percent">0%</span></span>
+              {topics.some(({ id }) => lessons[id])
+                ? <span class="meter"><progress max="100" value="0" aria-label="Covered so far"></progress><span class="percent">0%</span></span>
+                : <span class="foot">Coming soon</span>}
             </a>
           ))}
         </div>
-        <a class="card milestone" data-milestone={book.milestone.id} href={i === 0 && book.milestone.ready ? lessonPath(book.milestone.id) : undefined}>
+        <a class="card milestone" data-milestone={book.milestone.id} href={book.milestone.ready ? lessonPath(book.milestone.id) : undefined}>
           <span class="num">Chapter {book.milestone.chapter} · Milestone</span><h3>{book.milestone.title}</h3>
           {!book.milestone.ready && <span class="foot">Coming soon</span>}
           <span class="done" hidden>✓ Completed</span>
         </a>
-        <p class="lock">🔒 Complete <strong>{course[0]!.milestone.title}</strong> to continue</p>
       </section>
     ))}
   </section>
@@ -57,19 +58,15 @@ import { bookPath, lessonPath } from "../lib/books";
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
   .free { margin: .6rem 0 1.3rem; font-weight: 700; } .go { margin: 0; } .go .button { padding: .7rem 1.6rem; font-size: 1.15rem; }
   .count { margin: 0 0 .7rem; font-size: 1.15rem; }
-  .unlock { text-align: center; font-size: .9rem; }
+  .complete { text-align: center; font-size: .9rem; }
   #curriculum { max-width: 46rem; margin: 0 auto 2rem; }
   /* The new cards are one below the other, so they can use the width. */
   :global(:root[data-next] main:has(#curriculum)) { max-width: 76rem; } :global(:root[data-next]) #curriculum { max-width: none; }
   .book { display: grid; gap: .8rem; margin-bottom: 1.75rem; padding: 1.2rem clamp(.9rem, 3vw, 1.5rem) 1.5rem; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--panel) 45%, transparent); }
   .book > h2 { margin: 0; font-size: 1.9rem; } .book > h2 .num { display: block; font: 1rem/1.4 var(--text); }
   .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; }
-  .lock { display: none; margin: 0; font-size: 1.05rem; }
   .card.milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
   .milestone .num { color: var(--game-ink); font-weight: 700; }
-  .locked .lock { display: block; grid-row: 2; } .locked { background: none; border-style: dashed; } .locked > h2 { color: var(--soft); }
-  .locked .card, .locked .card.milestone { min-height: 0; background: none; border-style: dashed; box-shadow: none; } .locked .card :is(h3, .num) { color: var(--soft); }
-  .locked :is(.meter, .foot) { display: none; }
   .card { display: flex; flex-direction: column; min-height: 7.5rem; padding: 1.3rem 1.5rem; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); transition: transform .15s, box-shadow .15s; }
   .card[href]:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--shadow); }
   .card h3 { font-size: 1.55rem; color: var(--crimson); margin: 0; }

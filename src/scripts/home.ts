@@ -2,7 +2,7 @@ import { previewing } from "./preview";
 import { course, lessons } from "@jacquard-engine/lessons";
 import { Device } from "@engine/device";
 import { LessonProgress } from "@engine/progress";
-import { bookPath, lessonPath } from "../lib/books";
+import { bookPath } from "../lib/books";
 import { showChapters } from "./chapters";
 import { hasStarted, nextUp, stepPath } from "./next-up";
 
@@ -11,23 +11,15 @@ const progress = await LessonProgress.open(device.progress());
 
 function show(): void {
   // With the preview on, `course` has the new chapters, which showChapters fills in. These cards are the older books.
-  for (const { id, chapters, milestone: game } of previewing ? [] : course) {
+  for (const { id, chapters } of previewing ? [] : course) {
     const book = document.querySelector<HTMLElement>(`[data-book="${id}"]`)!;
-    const milestone = progress.lockedBy(id);
-    book.classList.toggle("locked", milestone !== undefined);
-    const gameCard = book.querySelector<HTMLAnchorElement>("[data-milestone]")!;
-    if (game.ready && !milestone) gameCard.href = lessonPath(game.id);
-    else gameCard.removeAttribute("href");
-    if (milestone) book.querySelector(".lock strong")!.textContent = milestone.title;
     book.querySelectorAll<HTMLAnchorElement>(".lessons .card").forEach((card, i) => {
       const { topics } = chapters[i]!;
+      const bar = card.querySelector("progress");
+      if (!bar) return; // Nothing in it is released yet: the card leads to the list of its topics.
       const percent = progress.percentOf(topics);
-      card.querySelector("progress")!.value = percent;
+      bar.value = percent;
       card.querySelector(".percent")!.textContent = `${percent}%`;
-      if (milestone) {
-        card.removeAttribute("href");
-        return;
-      }
       // Straight to the learner's next step. The first one is the top of the lesson.
       const open = topics.map(({ id: topic }) => topic).filter((topic) => lessons[topic] && progress.status(topic) !== "completed");
       const next = open.find((topic) => progress.status(topic) === "in progress") ?? open[0];
@@ -52,11 +44,11 @@ function show(): void {
 
 show();
 document.getElementById("unsaved")!.hidden = device.lasting;
-// Only in a local draft, for looking at books whose milestone can't be played yet.
-const unlock = document.getElementById("unlock");
+// Only in a local draft, for looking at the page of someone who has finished everything.
+const complete = document.getElementById("complete");
 const allDone = () => course.every(({ milestone }) => progress.isMilestoneDone(milestone.id));
-const label = () => { if (unlock) unlock.textContent = `Draft only: ${allDone() ? "lock again" : "unlock everything"}`; };
-unlock?.addEventListener("click", () => {
+const label = () => { if (complete) complete.textContent = `Draft only: ${allDone() ? "forget" : "complete"} every milestone`; };
+complete?.addEventListener("click", () => {
   const done = allDone();
   for (const { milestone } of course) done ? progress.forgetMilestone(milestone.id) : progress.completeMilestone(milestone.id);
   show();

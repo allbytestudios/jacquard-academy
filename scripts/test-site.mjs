@@ -84,10 +84,11 @@ const parts = {
     // Each milestone comes below the lessons before it. Types and functions have a card each.
     const cards = await page.locator(".card").evaluateAll((all) => all.map((card) => (card.dataset.milestone ? "game" : "lessons")).join(" "));
     assert.equal(cards, "lessons game lessons game lessons lessons game lessons game");
-    // Everything after the first milestone is locked until that is completed.
-    assert.deepEqual(await page.locator(".locked").evaluateAll((all) => all.map((book) => book.dataset.book)), ["2", "3", "4"]);
-    assert.equal(await page.locator(".locked .lock:visible", { hasText: "Complete Rock, paper, scissors to continue" }).count(), 3);
-    assert.equal(await page.locator(".locked a.card[href]").count(), 0);
+    // Nothing is locked: every card of lessons leads somewhere, also for a new visitor, and no page says otherwise.
+    assert.equal(await page.locator(".lessons a.card:not([href])").count(), 0);
+    const soon = await page.locator(".lessons .foot", { hasText: "Coming soon" }).evaluateAll((all) => all.map((foot) => foot.closest("[data-book]").dataset.book));
+    assert.deepEqual(soon, ["3", "3", "4"], "only chapters without released lessons are coming soon");
+    assert.equal(await page.getByText(/🔒|locked|to continue/i).filter({ visible: true }).count(), 0);
     // The new version stays out of sight, unless it is out.
     if (!released) assert.equal(await page.locator(".next:visible").count(), 0);
     await shot("home");
@@ -111,7 +112,7 @@ const parts = {
       await page.keyboard.insertText(code);
     };
     await go("/");
-    // As if the first milestone was completed, so that the lists lesson is open.
+    // As if the first milestone was completed.
     await page.evaluate(() => new Promise((resolve, reject) => {
       const opening = indexedDB.open("jacquard", 1);
       opening.onerror = reject;
@@ -192,7 +193,7 @@ const parts = {
     await shot("book", false);
     assert.deepEqual(errors, []);
   },
-  async "the first milestone can be built and played, and opens the next book"() {
+  async "the first milestone can be built and played, and leads to the next book"() {
     const { page, errors, go } = await open();
     await go("/");
     await page.locator('[data-milestone="rock-paper-scissors"]').click();
@@ -203,7 +204,7 @@ const parts = {
     await buildAndPlay(page, rockPaperScissors.steps, ["rock"]);
     await go("/");
     await page.locator('[data-book="1"] .done').waitFor();
-    assert.deepEqual(await page.locator(".locked").evaluateAll((all) => all.map((book) => book.dataset.book)), ["3", "4"]);
+    assert.match(await page.locator("#go").getAttribute("href"), /^\/lessons\/d1\//, "the next book is suggested");
     assert.deepEqual(errors, []);
   },
   async "the new milestones can be built and played with the preview on"() {
@@ -319,9 +320,8 @@ const parts = {
     }
     await go("/?preview=on");
     await page.locator(".draft:visible", { hasText: "Preview:" }).waitFor();
-    assert.equal(await page.locator(".locked:visible").count(), 0);
     await shot("preview-home");
-    // A locked chapter can be opened too.
+    // Any chapter can be opened.
     await page.locator('[data-chapter="3"] h3 a').click();
     await page.locator(".jq-page").waitFor();
     for (const id of draftIds) {
@@ -336,7 +336,7 @@ const parts = {
     await page.getByRole("link", { name: "Turn off" }).click();
     await page.getByText("This lesson isn’t released yet.").waitFor();
     await go("/");
-    await page.locator(".locked").first().waitFor();
+    await page.locator(".book").first().waitFor();
     assert.equal(await page.locator(".draft:visible", { hasText: "Preview:" }).count(), 0);
     assert.deepEqual(errors, []);
   },
