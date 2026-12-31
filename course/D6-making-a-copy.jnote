@@ -1,0 +1,636 @@
+---
+jnote: 1
+id: D6
+title: Making a copy
+goal: Copy an array or an object, so that you can change one and keep the other.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+Say you want to change some data, but keep the old version, too. Maybe the player can undo a move, or you want to compare before and after. So you store it in a second variable first. What do you think this prints?
+
+```ts
+const scores: number[] = [12, 30];
+const before = scores;
+scores.push(7);
+
+console.log(before);
+```
+
+The 7 is in `before` as well! The line `const before = scores` doesn't make a copy. It gives the **same array** a second name. There's still only one array, and you can see its changes under both names.
+
+It's the same with objects, but not with numbers, strings and booleans. If you write `let b = a` with a number, you can change one, and the other stays as it is. Why arrays and objects are different is a topic of its own, and we'll discuss it in more detail in a later class. For now, remember this: **an array or an object is only copied when you ask for it.**
+
+### Copy an array
+
+Three dots before an array mean "everything that's in it". Put them inside `[ ]`, and you get a new array with the same values.
+
+```ts
+const scores: number[] = [12, 30];
+const before = [...scores];
+scores.push(7);
+
+console.log(before);
+console.log(scores);
+```
+
+Now there are two arrays, and only one of them has changed. Programmers call the three dots **spread**, because they spread the values out, as if you had written `[12, 30]` yourself.
+
+So you can add more values before or after them:
+
+```ts
+const names: string[] = ["Ana", "Ben"];
+const longer = [...names, "Cleo"];
+
+console.log(longer);
+console.log(names);
+```
+
+To change a value in the middle, make a copy first, and then change the copy:
+
+```ts
+const row: string[] = ["a", "b", "c"];
+const next = [...row];
+next[1] = "X";
+
+console.log(row, next);
+```
+
+### Copy an object
+
+Spread works for objects, too, with `{ }` around it. If you write a property after it, that one replaces the old value.
+
+```ts
+interface Player {
+  name: string;
+  points: number;
+}
+
+const ana: Player = { name: "Ana", points: 3 };
+const later: Player = { ...ana, points: 4 };
+
+console.log(ana);
+console.log(later);
+```
+
+Read it as: everything from `ana`, but with 4 points. That's shorter than writing out all the properties, and it still works when a player gets more of them one day. The order matters: whatever comes last wins.
+
+### It goes one level deep
+
+A copy has the same values as the original. If one of those values is an array itself, both have the **same** inner array. This happens in a grid, which is an array of rows.
+
+```ts
+const grid: number[][] = [[1, 2], [3, 4]];
+const copy = [...grid];
+copy[0][0] = 9;
+
+console.log(grid[0][0]);
+```
+
+The outer array is new, but the rows aren't, so the original has changed, too. When you want to change something inside a row, copy the row as well:
+
+```ts
+const board: number[][] = [[1, 2], [3, 4]];
+const changed = [...board];
+changed[0] = [...board[0]];
+changed[0][0] = 9;
+
+console.log(board[0][0], changed[0][0]);
+```
+
+### When do you need a copy?
+
+- **When you need the old version as well**, for undo, or to compare the two.
+- **When a function should give back a changed version** and leave its input alone. Whoever calls it doesn't expect their data to change.
+
+You don't need one when you only read, or when nobody needs the old version anymore. In a loop that adds a thousand names, `push` is simple and quick. Making a thousand copies would be a waste.
+
+Many languages have something like spread. In Python, for example, it's written with one star: `[*names, "Cleo"]`.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### A backup {#backup}
+
+```ts
+const list: string[] = ["milk", "bread"];
+const backup = list;
+list.splice(0, 1);
+
+console.log(backup.length);
+```
+
+::: Why does it print that?
+`backup` is only another name for the same array. `splice` takes the milk out of it, so it's gone under both names.
+:::
+
+Make a real backup, so that the program prints `2`.
+
+```test
+the backup still has both
+  prints "2"
+```
+
+::: One way to do it
+```ts solution
+const list: string[] = ["milk", "bread"];
+const backup = [...list];
+list.splice(0, 1);
+
+console.log(backup.length);
+```
+:::
+
+### What comes last? {#what-comes-last}
+
+```ts
+interface Settings {
+  volume: number;
+  dark: boolean;
+}
+
+const normal: Settings = { volume: 5, dark: false };
+const mine: Settings = { ...normal, volume: 9 };
+
+console.log(mine.volume);
+console.log(mine.dark);
+console.log(normal.volume);
+```
+
+::: Why does it print that?
+`mine` gets everything from `normal`, and then `volume` is replaced. It's a new object, so `normal` still has its own volume.
+:::
+
+Change the line that creates `mine`, so that it's also dark.
+
+```test
+the volume is 9, and it's dark
+  prints "9"
+  prints "true"
+  prints "5"
+```
+
+::: One way to do it
+```ts solution
+interface Settings {
+  volume: number;
+  dark: boolean;
+}
+
+const normal: Settings = { volume: 5, dark: false };
+const mine: Settings = { ...normal, volume: 9, dark: true };
+
+console.log(mine.volume);
+console.log(mine.dark);
+console.log(normal.volume);
+```
+:::
+
+## Development
+
+### One more {#with-added}
+
+Write the body of `withAdded`. It gives back a new array of **strings**, with the name at the end, and doesn't change the array that it receives. The last line stores the new array in `after`.
+
+```ts
+const before: string[] = ["Ana", "Ben"];
+
+/** Gives back a new array with this name at the end. The old array stays as it is. */
+function withAdded(names: string[], name: string): string[] {
+  
+}
+
+const after = withAdded(before, "Cleo");
+```
+
+```test
+Cleo is in the new array
+  expect after is ["Ana", "Ben", "Cleo"]
+the old one hasn't changed
+  expect before is ["Ana", "Ben"]
+it works for an empty array
+  given before = []
+  expect after is ["Cleo"]
+  expect before is []
+```
+
+::: Hint
+Give back an array that you write between `[ ]`: first everything from `names`, and then `name`.
+:::
+
+::: One way to do it
+```ts solution
+const before: string[] = ["Ana", "Ben"];
+
+/** Gives back a new array with this name at the end. The old array stays as it is. */
+function withAdded(names: string[], name: string): string[] {
+  return [...names, name];
+}
+
+const after = withAdded(before, "Cleo");
+```
+:::
+
+### A birthday {#birthday}
+
+Write the body of `birthday`. It gives back a new person who's one year older. Everything else stays the same, and the old object doesn't change. The last line stores the new **object** in `after`.
+
+```ts
+interface Person {
+  name: string;
+  age: number;
+  city: string;
+}
+
+const before: Person = { name: "Ana", age: 29, city: "Rome" };
+
+/** Gives back this person, one year older. The old object stays as it is. */
+function birthday(person: Person): Person {
+  
+}
+
+const after = birthday(before);
+```
+
+```test
+Ana is 30 now
+  expect after is { name: "Ana", age: 30, city: "Rome" }
+the old object hasn't changed
+  expect before is { name: "Ana", age: 29, city: "Rome" }
+it works for someone else
+  given before = { name: "Ben", age: 0, city: "Oslo" }
+  expect after is { name: "Ben", age: 1, city: "Oslo" }
+```
+
+::: Hint 1
+Start with everything from `person`: `{ ...person }`. Which property has to be replaced?
+:::
+
+::: Hint 2
+Write `age: person.age + 1` after the spread.
+:::
+
+::: One way to do it
+```ts solution
+interface Person {
+  name: string;
+  age: number;
+  city: string;
+}
+
+const before: Person = { name: "Ana", age: 29, city: "Rome" };
+
+/** Gives back this person, one year older. The old object stays as it is. */
+function birthday(person: Person): Person {
+  return { ...person, age: person.age + 1 };
+}
+
+const after = birthday(before);
+```
+:::
+
+### Turn a card {#replace-at}
+
+Write the body of `replaceAt`. It gives back a new array of **strings** in which one position has a new value. The old array doesn't change. The last line stores the new array in `after`.
+
+```ts
+const before: string[] = ["?", "?", "?"];
+const position = 1;
+
+/** Gives back a new array with this value at this position. The old array stays as it is. */
+function replaceAt(cards: string[], position: number, value: string): string[] {
+  
+}
+
+const after = replaceAt(before, position, "7");
+```
+
+```test
+the card in the middle is turned
+  expect after is ["?", "7", "?"]
+the old array hasn't changed
+  expect before is ["?", "?", "?"]
+it works for the first card
+  given position = 0
+  expect after is ["7", "?", "?"]
+it works for other cards
+  given before = ["2", "3"]
+  expect after is ["2", "7"]
+  expect before is ["2", "3"]
+```
+
+::: Hint 1
+This takes three steps: make a copy, change the copy, and give it back.
+:::
+
+::: Hint 2
+Start with `const copy = [...cards];`
+:::
+
+::: One way to do it
+```ts solution
+const before: string[] = ["?", "?", "?"];
+const position = 1;
+
+/** Gives back a new array with this value at this position. The old array stays as it is. */
+function replaceAt(cards: string[], position: number, value: string): string[] {
+  const copy = [...cards];
+  copy[position] = value;
+  return copy;
+}
+
+const after = replaceAt(before, position, "7");
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Undo {#undo}
+
+This class remembers what's in a drawing, and `undo` should bring back how it was before the last change. For that, `add` stores the old version first. But `undo` doesn't work. Find out why, and fix it with a small change. The shapes at the end are an array of **strings**, stored in `result`.
+
+```ts
+class Drawing {
+  private shapes: string[] = [];
+  private old: string[][] = [];
+
+  /** Adds a shape, and remembers how the drawing was before. */
+  add(shape: string): void {
+    this.old.push(this.shapes);
+    this.shapes.push(shape);
+  }
+
+  /** Brings back the drawing from before the last change. If there isn't one, it does nothing. */
+  undo(): void {
+    if (this.old.length === 0) {
+      return;
+    }
+    this.shapes = this.old[this.old.length - 1];
+    this.old.splice(this.old.length - 1, 1);
+  }
+
+  getShapes(): readonly string[] {
+    return this.shapes;
+  }
+}
+
+const third = "star";
+const drawing = new Drawing();
+drawing.add("circle");
+drawing.add("square");
+drawing.add(third);
+drawing.undo();
+const result = drawing.getShapes();
+drawing.undo();
+const earlier = drawing.getShapes();
+```
+
+```test
+the star is gone
+  expect result is ["circle", "square"]
+after another undo, only the circle is left
+  expect earlier is ["circle"]
+it works for another shape
+  given third = "line"
+  expect result is ["circle", "square"]
+```
+
+::: Hint 1
+What does `add` store in `old`? Is it a copy, or the same array under another name?
+:::
+
+::: Hint 2
+Only one line has to change: `this.old.push([...this.shapes]);`
+:::
+
+::: One way to do it
+```ts solution
+class Drawing {
+  private shapes: string[] = [];
+  private old: string[][] = [];
+
+  /** Adds a shape, and remembers how the drawing was before. */
+  add(shape: string): void {
+    this.old.push([...this.shapes]);
+    this.shapes.push(shape);
+  }
+
+  /** Brings back the drawing from before the last change. If there isn't one, it does nothing. */
+  undo(): void {
+    if (this.old.length === 0) {
+      return;
+    }
+    this.shapes = this.old[this.old.length - 1];
+    this.old.splice(this.old.length - 1, 1);
+  }
+
+  getShapes(): readonly string[] {
+    return this.shapes;
+  }
+}
+
+const third = "star";
+const drawing = new Drawing();
+drawing.add("circle");
+drawing.add("square");
+drawing.add(third);
+drawing.undo();
+const result = drawing.getShapes();
+drawing.undo();
+const earlier = drawing.getShapes();
+```
+:::
+
+### Do you need a copy? {#need-a-copy}
+
+A function receives an array with the prices of an order, and gives back the highest one. Should it make a copy of the array first?
+
+Decide first, and then open the answers.
+
+::: Yes, a copy is always safer
+It wouldn't break anything, but it does work for nothing. And someone who reads the code will wonder why it's there.
+:::
+
+::: No, because it only reads the array
+**This is the best choice.** Nothing changes, so there's nothing to protect. If you want to promise that, make the input `readonly`.
+:::
+
+::: No, because functions always get a copy
+They don't. A function gets the same array that you have. If it changes the array, you'll see that outside, too.
+:::
+
+### Without someone {#without-name}
+
+Write the body of `without`. It gives back a new array with all the names except the given one, in the same order, and leaves the old one alone. Use a loop. The last line stores the new array of **strings** in `after`.
+
+```ts
+const before: string[] = ["Ana", "Ben", "Cleo"];
+const leaving = "Ben";
+
+/** Gives back a new array without this name. The old array stays as it is. */
+function without(names: string[], name: string): string[] {
+  
+}
+
+const after = without(before, leaving);
+```
+
+```test
+Ben has left
+  expect after is ["Ana", "Cleo"]
+  expect before is ["Ana", "Ben", "Cleo"]
+it works for the first one
+  given leaving = "Ana"
+  expect after is ["Ben", "Cleo"]
+if the name isn't there, everyone stays
+  given leaving = "Dev"
+  expect after is ["Ana", "Ben", "Cleo"]
+it works when a name is there twice
+  given before = ["Ben", "Ana", "Ben"]
+  expect after is ["Ana"]
+```
+
+::: Hint
+You don't need spread here. Start with an empty array, and add only the names that stay.
+:::
+
+::: One way to do it
+```ts solution
+const before: string[] = ["Ana", "Ben", "Cleo"];
+const leaving = "Ben";
+
+/** Gives back a new array without this name. The old array stays as it is. */
+function without(names: string[], name: string): string[] {
+  const rest: string[] = [];
+  for (const next of names) {
+    if (next !== name) {
+      rest.push(next);
+    }
+  }
+  return rest;
+}
+
+const after = without(before, leaving);
+```
+:::
+
+### What comes next? {#next-step}
+
+An order goes from `"new"` to `"paid"` to `"sent"`. Write the body of `nextStep`, which gives back the next step. After `"sent"`, there isn't one, so it gives back `null`. The last line stores what it gives back, a **string** or `null`, in `result`.
+
+```ts
+type Step = "new" | "paid" | "sent";
+
+const step: Step = "new";
+
+/** Gives back the step after this one, or null if this is the last one. */
+function nextStep(step: Step): Step | null {
+  
+}
+
+const result = nextStep(step);
+```
+
+```test
+after new comes paid
+  expect result is "paid"
+after paid comes sent
+  given step = "paid"
+  expect result is "sent"
+sent is the last one
+  given step = "sent"
+  expect result is null
+```
+
+::: Hint
+Use a `switch` with three cases, or two `if`s and a `return null` at the end.
+:::
+
+::: One way to do it
+```ts solution
+type Step = "new" | "paid" | "sent";
+
+const step: Step = "new";
+
+/** Gives back the step after this one, or null if this is the last one. */
+function nextStep(step: Step): Step | null {
+  switch (step) {
+    case "new":
+      return "paid";
+    case "paid":
+      return "sent";
+    case "sent":
+      return null;
+  }
+}
+
+const result = nextStep(step);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### A mark on the board {#mark-on-board}
+
+Write the body of `withMark`. It gives back a new board with the mark in this row and column, and doesn't change the old board. A board is an array of rows, and each row is an array of **strings**. The last line stores the new board in `after`.
+
+```ts
+const before: string[][] = [["", ""], ["", ""]];
+const row = 1;
+
+/** Gives back a new board with this mark in this place. The old board stays as it is. */
+function withMark(board: string[][], row: number, column: number, mark: string): string[][] {
+  
+}
+
+const after = withMark(before, row, 0, "X");
+```
+
+```test
+the X is in the second row
+  expect after is [["", ""], ["X", ""]]
+the old board is still empty
+  expect before is [["", ""], ["", ""]]
+it works for the first row
+  given row = 0
+  expect after is [["X", ""], ["", ""]]
+  expect before is [["", ""], ["", ""]]
+```
+
+::: Hint 1
+Copy the board first, and then also the row in which something changes.
+:::
+
+::: Hint 2
+The row is copied with `copy[row] = [...board[row]];`. After that, you can change it.
+:::
+
+::: One way to do it
+```ts solution
+const before: string[][] = [["", ""], ["", ""]];
+const row = 1;
+
+/** Gives back a new board with this mark in this place. The old board stays as it is. */
+function withMark(board: string[][], row: number, column: number, mark: string): string[][] {
+  const copy = [...board];
+  copy[row] = [...board[row]];
+  copy[row][column] = mark;
+  return copy;
+}
+
+const after = withMark(before, row, 0, "X");
+```
+:::
+
+## Elsewhere
+
+- [Spread syntax](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Spread_syntax) in MDN's JavaScript reference
