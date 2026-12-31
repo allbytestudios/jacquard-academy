@@ -2,7 +2,7 @@
 jnote: 1
 id: B4
 title: Many objects of one kind
-goal: Write a class once, and create as many objects from it as you need.
+goal: Describe a kind of object once, as a class, and create as many of them as you need.
 license: CC BY-SA 4.0
 types: yes
 bits: no

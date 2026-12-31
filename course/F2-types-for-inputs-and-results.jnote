@@ -2,7 +2,7 @@
 jnote: 1
 id: F2
 title: Types for inputs and results
-goal: Say in the first line of a function what goes in and what comes out, and read that line like a professional.
+goal: Describe exactly what a function takes in and what it gives back.
 license: CC BY-SA 4.0
 types: yes
 bits: no

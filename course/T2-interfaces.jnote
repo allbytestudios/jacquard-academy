@@ -2,7 +2,7 @@
 jnote: 1
 id: T2
 title: Interfaces
-goal: Describe your own type of object once, and use it everywhere.
+goal: Describe once what an object looks like, such as a book with a title and pages, and use that everywhere.
 license: CC BY-SA 4.0
 types: yes
 bits: no

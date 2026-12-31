@@ -1,8 +1,8 @@
 ---
 jnote: 1
 id: T4
-title: Optional values and narrowing
-goal: Say in a type that a value can be missing, and check for it before you use it.
+title: Optional values
+goal: Mark the values that may be missing, such as a phone number, so that TypeScript reminds you to check them first.
 license: CC BY-SA 4.0
 types: yes
 bits: no

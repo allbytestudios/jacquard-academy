@@ -2,7 +2,7 @@
 jnote: 1
 id: T5
 title: Read-only data
-goal: Say in a type that something must not change, and let TypeScript watch over it.
+goal: Protect data that should never change, such as the results of a race.
 license: CC BY-SA 4.0
 types: yes
 bits: no

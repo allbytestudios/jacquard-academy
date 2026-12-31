@@ -2,7 +2,7 @@
 jnote: 1
 id: T3
 title: Enumerations
-goal: Write a type that allows exactly the values you want, and no others.
+goal: List exactly which values a variable may have, such as small, medium and large.
 license: CC BY-SA 4.0
 types: yes
 bits: no
