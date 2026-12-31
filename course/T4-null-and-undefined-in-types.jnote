@@ -233,7 +233,9 @@ for (const guest of guests) {
 
 ### Maybe a nickname {#nickname-type}
 
-Give `nickname` a type. It's a **string**, but it's `null` for someone who doesn't have a nickname.
+Some people have a nickname, like `"Al"`, and others don't have one. The variable `nickname` should be able to store both: a **string** for a nickname, or `null` if there isn't one.
+
+The program already runs, but nothing says yet which values are allowed. **You only need to change the first line:** write a colon after `nickname`, and then its type. Leave the last line as it is.
 
 ```ts
 let nickname;
@@ -252,11 +254,11 @@ there's no nickname yet
 ```
 
 ::: Hint 1
-Join two types with `|`.
+If everyone had a nickname, the first line would be `let nickname: string;`. But then `null` isn't allowed.
 :::
 
 ::: Hint 2
-One of them is `string`, and the other is `null`.
+Put a `|` after `string`, which means "or", and then the other value that's allowed.
 :::
 
 ::: One way to do it
