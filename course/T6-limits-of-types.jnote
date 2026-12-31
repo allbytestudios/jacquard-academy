@@ -123,7 +123,7 @@ console.log(first + second / 2);
 ```
 
 ::: Why does it print that?
-Dividing comes before adding, so this is 4 plus 4. The average should be 6. The types are fine, because the wrong answer is a number too.
+The order of operations is the same as in math, and it's often called **PEMDAS**: **p**arentheses first, then **e**xponents, then **m**ultiplication and **d**ivision from left to right, and then **a**ddition and **s**ubtraction from left to right. There are no parentheses here, so the division comes first: 8 / 2 is 4, and then it's 4 plus 4. The average should be 6. The types are fine, because the wrong answer is a number too.
 :::
 
 Make it print `6`, the real average. Keep both numbers as they are.

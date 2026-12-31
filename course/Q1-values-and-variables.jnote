@@ -25,7 +25,7 @@ console.log("name");
 
 Without quotes, `name` is the variable, so the program prints its value. With quotes, `"name"` is just a string.
 
-You can calculate with numbers. Use `+` to add, `-` to subtract, `*` to multiply and `/` to divide. Just like in math, multiplying and dividing happen first, unless you use parentheses.
+You can calculate with numbers. Use `+` to add, `-` to subtract, `*` to multiply and `/` to divide. What do you think these print?
 
 ```ts
 console.log(2 + 3 * 4);
@@ -33,7 +33,18 @@ console.log((2 + 3) * 4);
 console.log(7 / 2);
 ```
 
-Without parentheses, the computer works out 3 times 4 first, just like in math. With them, it starts with 2 plus 3.
+The first line prints 14, because the computer works out 3 times 4 first. In the second line, the parentheses make it start with 2 plus 3, so you get 20.
+
+**The order of operations** is the same as in math. You may have learned it as **PEMDAS**:
+
+1. **P**arentheses: whatever is inside `( )`.
+2. **E**xponents: powers, such as 2³. In code, you write `2 ** 3`.
+3. **M**ultiplication and **D**ivision, from left to right.
+4. **A**ddition and **S**ubtraction, from left to right.
+
+Multiplication and division are one step together. Neither goes before the other, so whichever comes first from the left is worked out first: `12 / 2 * 3` is 6 times 3, which is 18. The same goes for adding and subtracting: `10 - 4 + 3` is 6 plus 3, which is 9.
+
+If you're not sure, use parentheses. They cost nothing, and they show the reader what you mean.
 
 When you use `+` with strings, it does something else. Look closely at the quotes on the second line.
 
