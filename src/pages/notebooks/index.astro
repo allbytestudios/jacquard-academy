@@ -1,0 +1,13 @@
+---
+import Page from "../../layouts/Page.astro";
+import { notebookPath } from "../../lib/books";
+import { notebooks } from "../../lib/notebooks";
+---
+<Page title="New lessons" description="Lessons in the new notebook, still being reviewed.">
+  <h1>New lessons</h1>
+  <p>These lessons use the new notebook and are still being reviewed. Your progress in them is saved in this browser, but doesn’t show on the front page yet.</p>
+  <ul class="panel">
+    {notebooks.map(({ id, title, goal }) => <li><a href={notebookPath(id)}>{title}</a><br />{goal}</li>)}
+  </ul>
+</Page>
+<style>h1 { margin-bottom: 1rem; } ul { list-style: none; margin: 0; } li + li { margin-top: 1rem; } a { font-weight: 700; }</style>

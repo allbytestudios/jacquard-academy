@@ -2,9 +2,11 @@
 // Usage: npm test (after npm run build). Screenshots go to the folder in SHOTS, if set.
 import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
+import { execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { extname, join } from "node:path";
+import { extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 import { chromium } from "playwright-core";
 
 const policy = /"content-security-policy"\] = \{ value: "([^"]+)"/.exec(await readFile("infra/site.yaml", "utf8"))[1];
@@ -304,6 +306,49 @@ const parts = {
     await shot("lesson-E1", false);
     assert.deepEqual(errors, []);
   },
+  async "every notebook file is right: its solutions pass, and its first programs don't"() {
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const files = (await readdir("course")).filter((file) => file.endsWith(".jnote")).map((file) => resolve("course", file));
+    assert.ok(files.length > 0);
+    await promisify(execFile)(process.execPath, ["scripts/check-notebooks.mjs", ...files], { cwd: dir });
+  },
+  async "the notebooks show, run and remember progress"() {
+    const { page, errors, shot, go, fits } = await open();
+    await go("/course/4/");
+    await page.getByRole("link", { name: "Interfaces" }).click();
+    await page.locator(".nb h1", { hasText: "Interfaces" }).waitFor();
+    await go("/notebooks/");
+    await shot("notebooks");
+    for (const file of (await readdir("course")).filter((name) => name.endsWith(".jnote"))) {
+      const [id] = file.split("-");
+      await go(`/notebooks/${id.toLowerCase()}/`);
+      await page.locator(".nb .nb-cell").first().waitFor();
+      assert.equal(await page.locator(".nb-mistakes").count(), 0);
+      await shot(`notebook-${id}`, false);
+      // The first task: its solution is in a fold after it. Running that completes the task, also after a reload.
+      const count = page.locator(".nb-count");
+      const before = await count.textContent();
+      const source = await readFile(join("course", file), "utf8");
+      const start = source.search(/^```test/m);
+      const name = [...source.slice(0, start).matchAll(/\{#([^ }]+)/g)].at(-1)[1];
+      const solution = /^```ts solution\r?\n([\s\S]*?)^```/m.exec(source.slice(start))[1];
+      await go(`/notebooks/${id.toLowerCase()}/#${name}`);
+      const test = page.locator(".nb-cell", { has: page.locator(".nb-test") }).first();
+      await test.locator(".cm-content").click();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.insertText(solution);
+      await page.keyboard.press("ControlOrMeta+Enter");
+      await test.getByText("It does everything it should").waitFor();
+      const after = await count.textContent();
+      assert.notEqual(after, before);
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator(".nb-count", { hasText: after }).waitFor();
+      await page.setViewportSize({ width: 375, height: 800 });
+      await fits(file);
+      await page.setViewportSize({ width: 1280, height: 850 });
+    }
+    assert.deepEqual(errors, []);
+  },
   async "tic-tac-toe opens in the studio"() {
     const { page, errors, shot, go } = await open();
     await go("/games/tic-tac-toe/");
@@ -338,7 +383,7 @@ const parts = {
     await leadsTo("Start the first lesson", /^\/lessons\/e1\/$/);
     const states = () => page.locator(".chapter").evaluateAll((all) => all.map((box) => `${box.dataset.chapter} ${box.dataset.state}`).join(", "));
     const chapter = (number) => page.locator(`[data-chapter="${number}"]`);
-    assert.equal(await states(), "1 current, 2 open, 3 open, 4 soon, 5 soon, 6 soon");
+    assert.equal(await states(), "1 current, 2 open, 3 open, 4 open, 5 soon, 6 soon");
     await chapter(1).getByText("Start here").waitFor();
     // Anywhere in a card leads to its lesson, and anywhere in the milestone to the game, also further on.
     for (const [part, address] of [[".learn", "/lessons/d1/"], [".milestone", "/lessons/guess-the-word/"]]) {
@@ -347,7 +392,8 @@ const parts = {
       await page.waitForURL(base + address);
       await go("/");
     }
-    assert.equal(await chapter(4).getByRole("link").count(), 0);
+    assert.equal(await chapter(4).getByRole("link").getAttribute("href"), "/notebooks/o1/");
+    assert.equal(await chapter(5).getByRole("link").count(), 0);
     assert.match(await chapter(1).getByRole("link", { name: "First steps" }).getAttribute("href"), /^\/lessons\/e1\//);
     await chapter(2).getByText("Not started").waitFor();
     await chapter(4).getByText("Coming soon").first().waitFor();
@@ -412,7 +458,7 @@ const parts = {
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
     const { programming101, topicsOf } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
     await leadsTo(`Continue: ${programming101.chapters.flatMap(topicsOf).find(({ id }) => id === "D1").title}`, /^\/lessons\/d1\/$/);
-    assert.equal(await states(), "1 completed, 2 current, 3 open, 4 soon, 5 soon, 6 soon");
+    assert.equal(await states(), "1 completed, 2 current, 3 open, 4 open, 5 soon, 6 soon");
     await page.getByText("Software Development Fundamentals: 1 of 6 chapters completed").waitFor();
     await chapter(2).getByText("You are here").waitFor();
     assert.equal(await chapter(2).getByRole("link").first().getAttribute("href"), "/lessons/d1/");
@@ -422,7 +468,7 @@ const parts = {
     assert.deepEqual(await marks(), ["Milestone Rock, paper, scissors"]);
     assert.equal(await chapter(1).getByRole("link", { name: "Rock, paper, scissors" }).getAttribute("href"), "/lessons/rock-paper-scissors/");
     await save({ "milestone:guess-the-word": { done: true } });
-    assert.equal(await states(), "1 completed, 2 completed, 3 current, 4 soon, 5 soon, 6 soon");
+    assert.equal(await states(), "1 completed, 2 completed, 3 current, 4 open, 5 soon, 6 soon");
     await save({ "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
     await page.locator("#up-to-date:visible, #go:visible").first().waitFor();
     assert.deepEqual(errors, []);

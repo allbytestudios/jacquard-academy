@@ -1,5 +1,5 @@
 import type { LessonProgress } from "@engine/progress";
-import { lessonPath } from "../lib/books";
+import { lessonPath, notebookPath } from "../lib/books";
 import { lessons, programming101, projects, topicsOf, type Book } from "../lib/lessons";
 import { hasStarted, stepPath } from "./next-up";
 
@@ -23,7 +23,9 @@ export function showChapters(progress: LessonProgress): void {
     const box = document.querySelector<HTMLElement>(`[data-chapter="${chapter.id}"]`)!;
     const topics = topicsOf(chapter);
     const written = topics.map(({ id }) => id).filter((id) => lessons[id]);
-    const state = isDone(chapter) ? "completed" : written.length === 0 ? "soon" : chapter === here ? "current" : "open";
+    // Lessons that are only in the new notebook. Their progress isn't part of `progress` yet.
+    const fresh = box.dataset.notebooks!.split(" ").filter((id) => id && !lessons[id]);
+    const state = isDone(chapter) ? "completed" : written.length + fresh.length === 0 ? "soon" : chapter === here ? "current" : "open";
     box.dataset.state = state;
     if (state === "current") box.setAttribute("aria-current", "step");
     else box.removeAttribute("aria-current");
@@ -34,6 +36,7 @@ export function showChapters(progress: LessonProgress): void {
     box.querySelector(".where")!.textContent =
       state === "completed" ? "✓ Completed"
       : state === "soon" ? "Coming soon"
+      : written.length === 0 ? `New: ${fresh.length} of ${topics.length} lessons`
       : state === "current" ? (started ? `You are here · ${far}` : "Start here")
       : percent > 0 ? far : "Not started";
     const bar = box.querySelector<HTMLElement>(".bar")!;
@@ -43,6 +46,7 @@ export function showChapters(progress: LessonProgress): void {
     // To the learner's next lesson in the chapter. The others are listed next to it there.
     const next = written.find((id) => progress.status(id) === "in progress") ?? written.find((id) => progress.status(id) !== "completed") ?? written[0];
     if (next) link(box.querySelector("h3")!, stepPath(progress, next));
+    else if (fresh[0]) link(box.querySelector("h3")!, notebookPath(fresh[0]));
     const { id: game } = chapter.milestone;
     const row = box.querySelector<HTMLElement>(".milestone")!;
     row.dataset.status = progress.status(game);

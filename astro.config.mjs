@@ -12,6 +12,7 @@ export default defineConfig({
     resolve: {
       alias: {
         "@jacquard-engine/lessons": resolve(dir, "packages/lessons/src/index.ts"),
+        "@jacquard-engine/notebook": resolve(dir, "packages/notebook"),
         "@engine": resolve(dir, "packages/studio/src/lessons"),
       },
     },

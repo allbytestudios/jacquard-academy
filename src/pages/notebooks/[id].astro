@@ -1,0 +1,51 @@
+---
+import { notebooks } from "../../lib/notebooks";
+export const getStaticPaths = () => notebooks.map((notebook) => ({ params: { id: notebook.id.toLowerCase() }, props: { notebook } }));
+const { notebook: { title, goal, source } } = Astro.props;
+---
+{/* Like the page of a lesson, this one is dark and doesn't use the site's layout. */}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
+  <meta name="description" content={goal} />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <title>{title} · Jacquard Academy</title>
+  <style is:inline>
+    body { margin: 0; min-height: 100vh; background: #1e222a; color: #d7dae0; font-family: system-ui, sans-serif; }
+    nav { max-width: 820px; box-sizing: border-box; margin: 0 auto; padding: 16px 20px 0; font-size: 14px; } nav a { color: #8ab8ff; }
+    .notice { max-width: 820px; box-sizing: border-box; margin: 0 auto; padding: 20px; } pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav aria-label="Breadcrumbs"><a href="/">Jacquard Academy</a> / <a href="/notebooks/">New lessons</a></nav>
+  <main id="notebook"></main>
+  <noscript><div class="notice"><p>Running programs needs JavaScript turned on. This is the lesson as text:</p><pre>{source}</pre></div></noscript>
+  <script is:inline type="application/json" id="source" set:html={JSON.stringify(source).replaceAll("<", "\\u003c")}></script>
+  <script>
+    import { Device } from "@engine/device";
+    import { browserStore } from "@jacquard-engine/notebook/src/store";
+    import { mountNotebook, wordsFrom } from "@jacquard-engine/notebook/src/view";
+    import words from "../../../course/words.json";
+    import { filePath } from "../../lib/books";
+    const files = Object.keys(import.meta.glob("../../../course/*.jnote")).map((path) => path.split("/").at(-1)!);
+    const parent = document.getElementById("notebook")!;
+    try {
+      const device = await Device.open();
+      const view = await mountNotebook(parent, JSON.parse(document.getElementById("source")!.textContent!), {
+        store: await browserStore(device.person?.id),
+        at: location.hash.slice(1) || undefined,
+        words: wordsFrom(words),
+        onOpen: (file, name) => location.assign(filePath(file, files) + (name ? `#${name}` : "")),
+      });
+      addEventListener("hashchange", () => view.goTo(location.hash.slice(1)));
+    } catch (error) {
+      console.error(error);
+      parent.replaceChildren(Object.assign(document.createElement("p"), { className: "notice", textContent: "The lesson could not load. Check your connection, then reload the page." }));
+    }
+  </script>
+</body>
+</html>
