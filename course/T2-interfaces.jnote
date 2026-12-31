@@ -119,7 +119,7 @@ console.log(team.players[0].points);
 
 A `Team` has a city, and an array in which every value is a `Player`. Read `team.players[0].points` from left to right: the team, its players, the first one, and that player's points.
 
-A property can also be optional, or have a union as its type, just as you've seen before.
+A property can also be optional, or have an enumeration as its type, just as you've seen before.
 
 ```ts
 type Size = "small" | "medium" | "large";
@@ -141,7 +141,7 @@ for (const shirt of shirts) {
 **`interface` or `type`?** You used `type` to give an enumeration a name, and it can name an object as well: `type Book = { title: string; pages: number };` does nearly the same as the interface. Both are fine, and you'll see both in other people's code. We'll keep it simple:
 
 - Use `interface` for objects.
-- Use `type` for everything else, such as enumerations and other unions.
+- Use `type` for everything else, such as enumerations.
 
 **Interface or map?** Both store values under a name. If you know the names while you're writing the program, use an interface: every book has a title. If the names are data that can grow, use a map, such as the price of every fruit in a shop.
 

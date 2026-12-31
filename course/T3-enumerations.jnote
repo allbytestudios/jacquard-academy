@@ -1,7 +1,7 @@
 ---
 jnote: 1
 id: T3
-title: Unions and enumerations
+title: Enumerations
 goal: Write a type that allows exactly the values you want, and no others.
 license: CC BY-SA 4.0
 types: yes
@@ -60,8 +60,6 @@ The three values are still written as strings, with quotes around them. But the 
 
 **How other languages write it.** Java, C++ and C# have a special word for it. In Java, for example, you'd write `enum Size { SMALL, MEDIUM, LARGE }`, and the values are names of their own, not strings. TypeScript has the word `enum`, too, but most people use the form with `|`, so we'll do that as well. The idea is the same everywhere: you list the valid values, and the language refuses all the others.
 
-**Why it's called a union.** You can see a type as a set of values. `string` is the set of all strings, and `"small"` is a set with a single value in it. The `|` joins several sets into one. Mathematics calls that a **union**, and so does TypeScript. So this is an enumeration, written as a union.
-
 Be careful not to mix up the two signs. Between types you write a single `|`. Between two conditions you write `||`, as before.
 
 ### Give it a name
@@ -116,9 +114,9 @@ if (shirt.size === "medium") {
 
 With `string` as the type, this mistake would have been hard to find. The condition would just be false every time, without any error.
 
-### Join whole types
+### One type or another
 
-The `|` can do more than list values. You can also join whole types with it. Some houses have a number like 12, and others have one like 12a, which has to be a string.
+The `|` can also stand between whole types. Some houses have a number like 12, and others have one like 12a, which has to be a string.
 
 ```ts
 const houses: (number | string)[] = [12, "12a", 14];
@@ -131,7 +129,7 @@ The parentheses show what belongs together: every value in the array is a number
 
 There's a price for this. TypeScript only lets you do things that work for both types, so you can't calculate with a value like this until you've checked which one it is. That's what the next lesson is about.
 
-This is a union, too, but it isn't an enumeration, because nobody could list all the numbers and strings.
+This isn't an enumeration, because nobody could list all the numbers and strings. TypeScript's documentation has one name for every type with a `|` in it, enumerations included: a **union type**. You may come across that name when you look something up.
 
 ### How precise should a type be?
 
@@ -769,4 +767,4 @@ for (const height of heights) {
 
 ## Elsewhere
 
-- [Union types in the TypeScript handbook](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types)
+- [Types with `|` in the TypeScript handbook, where they're called union types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types)

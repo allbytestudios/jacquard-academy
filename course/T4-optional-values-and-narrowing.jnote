@@ -13,7 +13,7 @@ released: no
 
 Values are often missing. Not everyone has a phone number, and a match that hasn't been played doesn't have a score. You know `null` and `undefined` for that. Now you'll say it in the type, so that nobody forgets.
 
-A value that can be missing is called **optional**. You already have what you need to write it down: a union with `null`.
+A value that can be missing is called **optional**. You already have what you need to write it down: the `|` that means "or", followed by `null`.
 
 ```ts
 const person: { name: string; phone: string | null } = { name: "Ana", phone: null };
@@ -57,7 +57,7 @@ Inside the `if`, TypeScript knows that the value can't be `null` anymore. The ty
 
 ### A number or a string
 
-Narrowing works for every union. When a value can be a number or a string, ask for its type with `typeof`. What does this print?
+Narrowing works for every type with a `|` in it. When a value can be a number or a string, ask for its type with `typeof`. What does this print?
 
 ```ts
 const answers: (number | string)[] = [5, "none", 3];
