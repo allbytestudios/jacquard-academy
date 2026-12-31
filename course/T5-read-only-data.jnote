@@ -1,0 +1,657 @@
+---
+jnote: 1
+id: T5
+title: Read-only data
+goal: Say in a type that something must not change, and let TypeScript watch over it.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+You know that a variable made with `const` always keeps the same value. But with an array or an object, there's a catch. What do you think this program prints?
+
+```ts
+const winners: string[] = ["Ana", "Ben"];
+winners[0] = "Cleo";
+winners.push("Dev");
+
+console.log(winners);
+```
+
+The winners have changed, although the variable was made with `const`. That's because `const` only protects the **variable**: `winners` will always be this same array. It says nothing about what's **inside** the array.
+
+Most of the time that's fine. But some data should never change once it's there, such as the results of a race. If you change it by accident somewhere in a long program, the mistake can be hard to find.
+
+TypeScript has a word for this: `readonly`. Write it in front of the type of an array, and nobody can change what's inside. Now the same mistake gets a red line.
+
+### A list of winners {#winners}
+
+The race is over, so the winners must not change. One line in this program tries to do it anyway. Point at the red line to see what TypeScript says, and then take that line out.
+
+```ts
+const winners: readonly string[] = ["Ana", "Ben"];
+winners.push("Dev");
+
+console.log(winners.length);
+```
+
+```test
+there are still two winners
+  prints "2"
+the winners stay read-only
+  allows const first = winners[0];
+  refuses winners.push("Eli");
+  refuses winners[0] = "Eli";
+```
+
+::: One way to fix it
+```ts solution
+const winners: readonly string[] = ["Ana", "Ben"];
+
+console.log(winners.length);
+```
+:::
+
+With `readonly`, you can still do everything that only **reads** the array: get a value, ask for its length, or go through it with a loop. But `push` is gone, and so is putting a new value at a position.
+
+### Properties that stay the same
+
+In an interface, you can decide this for each property. A player's points go up during a game, but their name doesn't change.
+
+```ts
+interface Player {
+  readonly name: string;
+  points: number;
+}
+
+const player: Player = { name: "Ana", points: 0 };
+player.points = player.points + 3;
+
+console.log(player.name, player.points);
+```
+
+You give `name` its value when you create the object. After that, a line such as `player.name = "Ben";` gets a red line. `points` has no `readonly` in front of it, so it can change.
+
+### A promise from a function
+
+`readonly` is most useful in functions. This one should tell us the highest score. Look at what else it does. What does the last line print?
+
+```ts
+function highest(scores: number[]): number {
+  let best = scores[0];
+  while (scores.length > 0) {
+    if (scores[0] > best) {
+      best = scores[0];
+    }
+    scores.splice(0, 1);
+  }
+  return best;
+}
+
+const scores: number[] = [12, 30, 7];
+
+console.log(highest(scores));
+console.log(scores.length);
+```
+
+The answer is right, but all the scores are gone. `scores.splice(0, 1)` takes the first value out of the array, and the function gets the same array that you have, not a copy of it. Its first line says nothing about that. How that works is an important topic of its own, and we'll discuss it in more detail later.
+
+If the input is `readonly number[]`, the function makes a promise: I'll only look at your data. And TypeScript checks that it keeps the promise.
+
+```ts
+function highestOf(scores: readonly number[]): number {
+  let best = scores[0];
+  for (const score of scores) {
+    if (score > best) {
+      best = score;
+    }
+  }
+  return best;
+}
+
+const points: number[] = [12, 30, 7];
+
+console.log(highestOf(points));
+console.log(points.length);
+```
+
+You can give this function an ordinary array, too. It's fine to give something that can change to someone who promises not to change it. The other way around isn't allowed: a read-only array can't go into a function that might change it.
+
+**What if you need a changed version?** Then create a new array or object, and leave the old one alone. You've done that already: `lend` gave back a new book each time.
+
+### What it can and can't do
+
+| | The variable gets a new value | A value inside changes |
+|---|---|---|
+| `let` | allowed | allowed |
+| `const` | not allowed | allowed |
+| `const` and `readonly` | not allowed | not allowed |
+
+There are two limits to know about:
+
+- **It only goes one level deep.** With `readonly players: Player[]`, nobody can put another array there, but `push` still works on the one that's there. For that, write `readonly players: readonly Player[]`.
+- **It's only checked before the program runs**, like all types. When the program runs, it's an ordinary array.
+
+Use `readonly` wherever something shouldn't change, and especially for the inputs of functions. You'll make fewer mistakes, and whoever reads your code knows what they can rely on. Many languages have a word for this: `final` in Java, `val` in Kotlin, and in Rust, nothing can change unless you say so.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Changing what's inside {#inside-an-object}
+
+```ts
+const settings = { volume: 5, dark: false };
+settings.volume = 8;
+
+console.log(settings.volume);
+```
+
+::: Why does it print that?
+`const` keeps `settings` the same object, but the values inside it can change. So the volume is 8 now.
+:::
+
+Now protect the volume. Write an interface `Settings` with `volume`, a **number** that's read-only, and `dark`, a **boolean** that can change. Use it as the type of `settings`, and replace the line that changes the volume with one that sets `dark` to `true`.
+
+```test
+the volume is still 5, and it's dark
+  expect settings is { volume: 5, dark: true }
+only `dark` can change
+  allows settings.dark = false;
+  refuses settings.volume = 1;
+```
+
+::: One way to do it
+```ts solution
+interface Settings {
+  readonly volume: number;
+  dark: boolean;
+}
+
+const settings: Settings = { volume: 5, dark: false };
+settings.dark = true;
+
+console.log(settings.volume);
+```
+:::
+
+### A new array {#new-array}
+
+```ts
+const prices: readonly number[] = [4, 10];
+const higher: number[] = [];
+
+for (const price of prices) {
+  higher.push(price + 1);
+}
+
+console.log(prices);
+console.log(higher);
+```
+
+::: Why does it print that?
+The loop only reads `prices`. The new values go into `higher`, which is another array and isn't read-only.
+:::
+
+Change the program so that `higher` has every price **doubled**. `prices` stays as it is.
+
+```test
+the prices are doubled
+  expect higher is [8, 20]
+  expect prices is [4, 10]
+it works for other prices
+  given prices = [1, 2, 3]
+  expect higher is [2, 4, 6]
+`prices` is still read-only
+  allows const first = prices[0];
+  refuses prices.push(5);
+```
+
+::: One way to do it
+```ts solution
+const prices: readonly number[] = [4, 10];
+const higher: number[] = [];
+
+for (const price of prices) {
+  higher.push(price * 2);
+}
+
+console.log(prices);
+console.log(higher);
+```
+:::
+
+## Development
+
+### What may change? {#bank-account}
+
+Write the interface `Account` above the program. A bank account has:
+
+- a `code`, which is a **string** and never changes
+- an `owner`, which is a **string** and never changes
+- a `balance`, which is a **number** and does change
+
+```ts
+const account: Account = { code: "NL01", owner: "Ana", balance: 50 };
+account.balance = account.balance + 20;
+```
+
+```test
+Ana has 70 now
+  expect account is { code: "NL01", owner: "Ana", balance: 70 }
+only the balance can change
+  allows account.balance = 0;
+  refuses account.code = "NL02";
+  refuses account.owner = "Ben";
+the types are right
+  allows const other: Account = { code: "NL02", owner: "Ben", balance: 1 };
+  refuses const other: Account = { code: "NL02", owner: "Ben", balance: "1" };
+  refuses const other: Account = { code: 2, owner: "Ben", balance: 1 };
+```
+
+::: Hint 1
+Decide for each property on its own. You can write `readonly` in front of some of them and not of others.
+:::
+
+::: Hint 2
+The first line inside the interface is `readonly code: string;`.
+:::
+
+::: One way to do it
+```ts solution
+interface Account {
+  readonly code: string;
+  readonly owner: string;
+  balance: number;
+}
+
+const account: Account = { code: "NL01", owner: "Ana", balance: 50 };
+account.balance = account.balance + 20;
+```
+:::
+
+### Only look {#total-steps}
+
+`totalOf` adds up the steps that someone took each day. Change the type of its input, so that the function promises not to change the array. Then write its body, with a loop. The last line stores the **number** that it gives back in `total`.
+
+```ts
+const steps: readonly number[] = [5000, 7000, 1000];
+
+/** Gives back all the steps together. */
+function totalOf(steps: number[]): number {
+  
+}
+
+const total = totalOf(steps);
+```
+
+```test
+the steps add up to 13000
+  expect total is 13000
+it works for other steps
+  given steps = [10, 20]
+  expect total is 30
+without any days, it's 0
+  given steps = []
+  expect total is 0
+the function takes a read-only array of numbers
+  allows totalOf(steps);
+  allows totalOf([1, 2]);
+  refuses totalOf(["1"]);
+```
+
+::: Hint 1
+`steps` is read-only, so it can't go into a function that might change it. That's what the red line is about.
+:::
+
+::: Hint 2
+Write `readonly` in the function's first line, in front of `number[]`.
+:::
+
+::: One way to do it
+```ts solution
+const steps: readonly number[] = [5000, 7000, 1000];
+
+/** Gives back all the steps together. */
+function totalOf(steps: readonly number[]): number {
+  let total = 0;
+  for (const day of steps) {
+    total = total + day;
+  }
+  return total;
+}
+
+const total = totalOf(steps);
+```
+:::
+
+### A changed version {#rename-song}
+
+A song is read-only, so you can't change its title. Write the body of `rename`, which gives back a **new** song with the new title and the same length. The last line stores it in `after`. Its title is a **string**, and its length is a **number**.
+
+```ts
+interface Song {
+  readonly title: string;
+  readonly seconds: number;
+}
+
+const before: Song = { title: "Helo", seconds: 215 };
+
+/** Gives back a song with another title, and leaves the old one as it is. */
+function rename(song: Song, title: string): Song {
+  
+}
+
+const after = rename(before, "Hello");
+```
+
+```test
+the new song has the right title
+  expect after is { title: "Hello", seconds: 215 }
+the old song hasn't changed
+  expect before is { title: "Helo", seconds: 215 }
+it works for another song
+  given before = { title: "Bey", seconds: 90 }
+  expect after is { title: "Hello", seconds: 90 }
+a song is still read-only
+  allows const other: Song = { title: "Bye", seconds: 90 };
+  refuses after.title = "Bye";
+  refuses after.seconds = 1;
+```
+
+::: Hint 1
+You don't need to change anything. Give back an object that you write between `{ }`.
+:::
+
+::: Hint 2
+The new title is the input `title`, and the length comes from the old song: `song.seconds`.
+:::
+
+::: One way to do it
+```ts solution
+interface Song {
+  readonly title: string;
+  readonly seconds: number;
+}
+
+const before: Song = { title: "Helo", seconds: 215 };
+
+/** Gives back a song with another title, and leaves the old one as it is. */
+function rename(song: Song, title: string): Song {
+  return { title: title, seconds: song.seconds };
+}
+
+const after = rename(before, "Hello");
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### The longest name {#longest-name}
+
+Write the body of `longest`, which gives back the longest name. If two names are equally long, it gives back the first of them. There's always at least one name. Use a loop. The function has promised not to change the array. The last line stores the **string** that it gives back in `result`.
+
+```ts
+const names: readonly string[] = ["Ana", "Cleo", "Ben"];
+
+/** Gives back the longest name, or the first of them if several are equally long. */
+function longest(names: readonly string[]): string {
+  
+}
+
+const result = longest(names);
+```
+
+```test
+Cleo is the longest
+  expect result is "Cleo"
+if two are equally long, it's the first one
+  given names = ["Dev", "Eli"]
+  expect result is "Dev"
+it can be the last one
+  given names = ["Al", "Bo", "Charlotte"]
+  expect result is "Charlotte"
+the array stays read-only
+  allows longest(names);
+  refuses names.push("Fay");
+```
+
+::: Hint 1
+Remember the longest name so far. You can start with the first one: `let best = names[0];`
+:::
+
+::: Hint 2
+In the loop, compare `name.length` with `best.length`. With `>`, the first one wins when they're equal.
+:::
+
+::: One way to do it
+```ts solution
+const names: readonly string[] = ["Ana", "Cleo", "Ben"];
+
+/** Gives back the longest name, or the first of them if several are equally long. */
+function longest(names: readonly string[]): string {
+  let best = names[0];
+  for (const name of names) {
+    if (name.length > best.length) {
+      best = name;
+    }
+  }
+  return best;
+}
+
+const result = longest(names);
+```
+:::
+
+### What should be read-only? {#which-read-only}
+
+A program for a shop has an interface for an order. It has the date when the order was placed, and a status that goes from `"new"` to `"paid"` to `"sent"`. The program puts a new value in the status each time. Which design is the best one?
+
+Decide first, and then open the answers.
+
+::: Neither of them is read-only
+This works, but nothing protects the date. If a line somewhere changes it by accident, nobody notices.
+:::
+
+::: Only the date is read-only
+**This is the best choice.** The date is a fact about the past and never changes, while the status has to. The types now say exactly that.
+:::
+
+::: Both of them are read-only
+Then the program can't put a new value in the status. You could create a new order for each step, and some programs do that, but this one doesn't.
+:::
+
+### Find the mistake {#repair-first-place}
+
+`firstPlace` should give back the name of the winner. The names are in the order in which people finished, so it's the first one. The function gives back the right **string**, which is stored in `winner`, but it also takes the name out of the array, and TypeScript has noticed. Fix the function. Don't change any types.
+
+```ts
+const finished: readonly string[] = ["Ana", "Ben", "Cleo"];
+
+/** Gives back the name of whoever finished first. */
+function firstPlace(names: readonly string[]): string {
+  const first = names[0];
+  names.splice(0, 1);
+  return first;
+}
+
+const winner = firstPlace(finished);
+```
+
+```test
+Ana is the winner
+  expect winner is "Ana"
+everyone is still in the array
+  expect finished is ["Ana", "Ben", "Cleo"]
+it works for another race
+  given finished = ["Dev", "Eli"]
+  expect winner is "Dev"
+  expect finished is ["Dev", "Eli"]
+the array is still read-only
+  allows firstPlace(finished);
+  refuses finished.push("Fay");
+```
+
+::: Hint 1
+Which line changes the array? Does the function need it to find the winner?
+:::
+
+::: Hint 2
+It's enough to read the first name. Taking it out isn't part of the spec.
+:::
+
+::: One way to do it
+```ts solution
+const finished: readonly string[] = ["Ana", "Ben", "Cleo"];
+
+/** Gives back the name of whoever finished first. */
+function firstPlace(names: readonly string[]): string {
+  return names[0];
+}
+
+const winner = firstPlace(finished);
+```
+:::
+
+### Who still has to pay? {#still-to-pay}
+
+`guests` is an array of objects. Each one has a `name`, which is a string, and `paid`, which is a number, or `null` for someone who hasn't paid yet. Use a loop to add the names of everyone who hasn't paid to `open`, so that it becomes an array of **strings**. Someone who paid 0 because they had a free ticket doesn't have to pay anymore.
+
+```ts
+interface Guest {
+  name: string;
+  paid: number | null;
+}
+
+const guests: Guest[] = [{ name: "Ana", paid: 12 }, { name: "Ben", paid: null }, { name: "Cleo", paid: 0 }];
+const open: string[] = [];
+
+```
+
+```test
+only Ben still has to pay
+  expect open is ["Ben"]
+it works for other guests
+  given guests = [{ name: "Dev", paid: null }, { name: "Eli", paid: null }]
+  expect open is ["Dev", "Eli"]
+it works when everyone has paid
+  given guests = [{ name: "Fay", paid: 0 }]
+  expect open is []
+```
+
+::: Hint
+Ask whether `guest.paid` is `null`. A condition like `!guest.paid` would also be true for 0.
+:::
+
+::: One way to do it
+```ts solution
+interface Guest {
+  name: string;
+  paid: number | null;
+}
+
+const guests: Guest[] = [{ name: "Ana", paid: 12 }, { name: "Ben", paid: null }, { name: "Cleo", paid: 0 }];
+const open: string[] = [];
+
+for (const guest of guests) {
+  if (guest.paid === null) {
+    open.push(guest.name);
+  }
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### One level deeper {#one-level-deeper}
+
+The players of this team shouldn't change anymore, but `push` still works. Change the interface so that nobody can add a player or put another array there. Then take out the line that adds Cleo. A player is a **string** here.
+
+```ts
+interface Team {
+  readonly name: string;
+  readonly players: string[];
+}
+
+const team: Team = { name: "Reds", players: ["Ana", "Ben"] };
+team.players.push("Cleo");
+```
+
+```test
+the team is still Ana and Ben
+  expect team is { name: "Reds", players: ["Ana", "Ben"] }
+nobody can change the players
+  allows const first = team.players[0];
+  refuses team.players.push("Dev");
+  refuses team.players = [];
+```
+
+::: Hint
+You need `readonly` twice in the same line: once for the property, and once for the array.
+:::
+
+::: One way to do it
+```ts solution
+interface Team {
+  readonly name: string;
+  readonly players: readonly string[];
+}
+
+const team: Team = { name: "Reds", players: ["Ana", "Ben"] };
+```
+:::
+
+### Without the first one {#without-first}
+
+Write the body of `rest`, which gives back a new array with all the names except the first one, as **strings**. `slice` can do that without changing the old array. The last line stores the new array in `others`.
+
+```ts
+const line: readonly string[] = ["Ana", "Ben", "Cleo"];
+
+/** Gives back everyone except the first person in line. */
+function rest(line: readonly string[]): string[] {
+  
+}
+
+const others = rest(line);
+```
+
+```test
+Ben and Cleo are left
+  expect others is ["Ben", "Cleo"]
+  expect line is ["Ana", "Ben", "Cleo"]
+with one person, nobody is left
+  given line = ["Dev"]
+  expect others is []
+the line is still read-only
+  allows rest(line);
+  refuses line.push("Eli");
+```
+
+::: Hint
+`slice` takes a first position, and a second one that isn't included anymore. The second one can be the length of the array.
+:::
+
+::: One way to do it
+```ts solution
+const line: readonly string[] = ["Ana", "Ben", "Cleo"];
+
+/** Gives back everyone except the first person in line. */
+function rest(line: readonly string[]): string[] {
+  return line.slice(1, line.length);
+}
+
+const others = rest(line);
+```
+:::
+
+## Elsewhere
+
+- [Object types in the TypeScript handbook](https://www.typescriptlang.org/docs/handbook/2/objects.html), with a part about `readonly`
