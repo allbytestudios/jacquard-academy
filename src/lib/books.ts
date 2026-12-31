@@ -6,7 +6,7 @@ export const about: Record<string, string> = {
   "4": "Learn to understand error messages, track down bugs step by step, and read code that someone else wrote.",
 };
 
-/** What each chapter of Programming 101 covers in general, for the new front page. */
+/** What each chapter of class 101 covers in general, for the new front page. */
 export const chapterAbout: Record<string, string> = {
   "1": "Get familiar with the editor and primitive types, then write programs that make decisions and repeat steps.",
   "2": "Store and work with text, lists and objects, and handle values that are missing.",

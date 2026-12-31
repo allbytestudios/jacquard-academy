@@ -1,8 +1,7 @@
-import { lessons, programming101, projects, topicsOf } from "@jacquard-engine/lessons";
+import { lessons, programming101, projects, topicsOf, type Book } from "@jacquard-engine/lessons";
 import type { LessonProgress } from "@engine/progress";
 import { lessonPath } from "../lib/books";
-import { previewing } from "./preview";
-import { hasStarted, nextUp, stepPath } from "./next-up";
+import { hasStarted, stepPath } from "./next-up";
 
 /** Puts a link where the page has only a name, or only a new address on a link that is there. */
 function link(place: Element, href: string): void {
@@ -12,42 +11,49 @@ function link(place: Element, href: string): void {
 }
 
 /**
- * Shows which chapters are completed, and which one the learner is in. Here the milestones decide that in a preview too:
- * it shows what a visitor would see, although every chapter can be opened.
+ * Shows how far the learner is in each chapter. Nothing is locked, so everything that is written gets its link. The one
+ * to go on with is the first whose milestone isn't completed.
  */
 export function showChapters(progress: LessonProgress): void {
-  const { title, chapters } = programming101;
-  const reached = chapters.findIndex(({ milestone }) => !progress.isMilestoneDone(milestone.id));
-  const completed = reached < 0 ? chapters.length : reached;
-  for (const [i, chapter] of chapters.entries()) {
+  const { chapters } = programming101;
+  const started = hasStarted(progress);
+  const isDone = ({ milestone }: Book) => progress.isMilestoneDone(milestone.id);
+  const here = chapters.find((chapter) => !isDone(chapter));
+  for (const chapter of chapters) {
     const box = document.querySelector<HTMLElement>(`[data-chapter="${chapter.id}"]`)!;
-    const state = i < completed ? "completed" : i === completed ? "current" : "locked";
+    const topics = topicsOf(chapter);
+    const written = topics.map(({ id }) => id).filter((id) => lessons[id]);
+    const state = isDone(chapter) ? "completed" : written.length === 0 ? "soon" : chapter === here ? "current" : "open";
     box.dataset.state = state;
     if (state === "current") box.setAttribute("aria-current", "step");
     else box.removeAttribute("aria-current");
+
+    const percent = progress.percentOf(topics);
+    const lessonsDone = written.filter((id) => progress.status(id) === "completed").length;
+    const far = `${lessonsDone} of ${topics.length} lessons completed`;
     box.querySelector(".where")!.textContent =
       state === "completed" ? "✓ Completed"
-      : state === "current" ? (hasStarted(progress) ? "You are here" : "")
-      : "🔒 Locked";
+      : state === "soon" ? "Coming soon"
+      : state === "current" ? (started ? `You are here · ${far}` : "Start here")
+      : percent > 0 ? far : "Not started";
+    const bar = box.querySelector<HTMLElement>(".bar")!;
+    bar.hidden = state === "completed" || percent === 0;
+    bar.querySelector("i")!.style.width = `${percent}%`;
 
-    const begin = box.querySelector<HTMLAnchorElement>(".begin")!;
-    const start = state === "current" ? nextUp(progress) : undefined;
-    begin.hidden = !start;
-    if (start) begin.href = start.href;
-    begin.textContent = `${hasStarted(progress) ? "Continue" : "Start"} chapter ${chapter.id}`;
-
-    if (state === "locked" && !previewing) continue;
-    // The title leads to the learner's next lesson in the chapter. The others are listed next to it there.
-    const written = topicsOf(chapter).map(({ id }) => id).filter((id) => lessons[id]);
+    // To the learner's next lesson in the chapter. The others are listed next to it there.
     const next = written.find((id) => progress.status(id) === "in progress") ?? written.find((id) => progress.status(id) !== "completed") ?? written[0];
     if (next) link(box.querySelector("h3")!, stepPath(progress, next));
     const { id: game } = chapter.milestone;
     const row = box.querySelector<HTMLElement>(".milestone")!;
-    if (!projects[game]) continue; // It isn't written yet, or not released.
     row.dataset.status = progress.status(game);
-    link(row, lessonPath(game));
+    if (projects[game]) link(row, lessonPath(game));
+    else if (!isDone(chapter)) {
+      row.dataset.status = "soon"; // It isn't written yet, or not released.
+      row.querySelector(".kind")!.textContent = "Milestone · Coming soon";
+    }
   }
+  const completed = chapters.filter(isDone).length;
   const count = document.getElementById("chapters-done")!;
-  count.textContent = `${title}: ${completed} of ${chapters.length} chapters completed`;
-  count.hidden = !hasStarted(progress);
+  count.textContent = `${document.querySelector("[data-class='101'] .title")!.textContent}: ${completed} of ${chapters.length} chapters completed`;
+  count.hidden = !started;
 }

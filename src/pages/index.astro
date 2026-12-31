@@ -11,10 +11,10 @@ import { bookPath, lessonPath } from "../lib/books";
     <p class="tagline now">Learn to code. Build games you can play.</p>
     <p class="tagline next">Learn to code the way professionals do.</p>
     <div class="next">
-      <p class="lede">Write real code from your first lesson. Learn to design, build, test, and organize software, starting with simple games and working toward complex systems built by teams. Every lesson follows <a href="/about/#steps">industry standards</a>: review the spec, confirm the tests and edge cases, develop the code, and verify the delivery. These are the foundations of software development, whether you write the code yourself or work with AI.</p>
+      <p class="lede">Write real code from your first lesson. Learn to design, build, test, and organize software, starting with simple games and working toward complex systems. Every lesson follows <a href="/about/#steps">industry standards</a>: review the spec, confirm the tests and edge cases, develop the code, and verify the delivery. These are the foundations of software development, whether you write the code yourself or work with AI.</p>
       <p class="free">Free and open to everyone. No account or installation required.</p>
       <p id="chapters-done" class="count" hidden></p>
-      <p class="go"><a id="go" class="button primary" href={lessonPath(course[0]!.chapters[0]!.topics[0]!.id)}>Start the first lesson</a></p>
+      <p class="go"><a id="go" class="button primary" href={lessonPath(course[0]!.chapters[0]!.topics[0]!.id)}>Start the first lesson</a> <a class="button" href="/matrix/">View as a grid</a></p>
       <p id="up-to-date" hidden>You’ve reached the end of what’s here so far. The next part is on its way.</p>
     </div>
     <p class="lede now">Each short lesson teaches one idea. At every milestone, you use those ideas to build a small game, then play it.</p>
@@ -53,12 +53,14 @@ import { bookPath, lessonPath } from "../lib/books";
   .hero { text-align: center; padding: clamp(1rem, 4vw, 2.5rem) 0 2.5rem; }
   .hero h1 { font-size: clamp(2.7rem, 10vw, 5.5rem); line-height: 1.02; }
   .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 var(--heading); margin: .8rem 0 .6rem; }
-  :global(:root[data-next]) .tagline { font-size: clamp(1.1rem, 2.6vw, 1.45rem); font-weight: 700; } :global(:root[data-next]) .lede { font-size: 1rem; }
+  :global(:root[data-next]) .tagline { font-size: clamp(1.1rem, 2.6vw, 1.45rem); font-weight: 700; } :global(:root[data-next]) .lede { max-width: none; font-size: 1rem; }
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
   .free { margin: .6rem 0 1.3rem; font-weight: 700; } .go { margin: 0; } .go .button { padding: .7rem 1.6rem; font-size: 1.15rem; }
   .count { margin: 0 0 .7rem; font-size: 1.15rem; }
   .unlock { text-align: center; font-size: .9rem; }
   #curriculum { max-width: 46rem; margin: 0 auto 2rem; }
+  /* The new cards are one below the other, so they can use the width. */
+  :global(:root[data-next] main:has(#curriculum)) { max-width: 76rem; } :global(:root[data-next]) #curriculum { max-width: none; }
   .book { display: grid; gap: .8rem; margin-bottom: 1.75rem; padding: 1.2rem clamp(.9rem, 3vw, 1.5rem) 1.5rem; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--panel) 45%, transparent); }
   .book > h2 { margin: 0; font-size: 1.9rem; } .book > h2 .num { display: block; font: 1rem/1.4 var(--text); }
   .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; }

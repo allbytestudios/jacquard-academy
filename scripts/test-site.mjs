@@ -272,6 +272,35 @@ const parts = {
       assert.deepEqual(errors, []);
     }));
   },
+  async "the grid of all classes comes out with the new version"() {
+    const { page, errors, shot, go, fits } = await open({ viewport: { width: 1500, height: 900 } });
+    const matrix = page.locator(".matrix");
+    await go("/matrix/");
+    assert.equal(await matrix.isVisible(), released);
+    assert.equal(await page.getByText("This page isn’t ready yet.").isVisible(), !released);
+    if (!released) await go("/matrix/?preview=on");
+    await matrix.waitFor();
+    // Every class that another one builds on is there.
+    const { state, subjects } = await import(pathToFileURL("src/lib/matrix.ts"));
+    const classes = Object.assign({}, ...subjects.map(([, , , list]) => list));
+    for (const [number, [, , buildsOn]] of Object.entries(classes)) for (const other of buildsOn) assert.ok(classes[other], `${number} builds on ${other}, which isn't there`);
+    assert.equal(await matrix.getByRole("button").count(), Object.keys(classes).length);
+    const last = matrix.getByRole("button").last();
+    await last.click();
+    await matrix.getByText("Builds on:").waitFor();
+    for (const other of classes[await last.getAttribute("data-class")][2]) await matrix.locator(".about", { hasText: `${other} ${classes[other][0]}` }).waitFor();
+    // Each class shows its state.
+    assert.deepEqual(await matrix.locator("button.built").evaluateAll((all) => all.map((button) => button.dataset.class).sort()), Object.keys(state).sort());
+    for (const width of [1680, 1280, 1000, 375]) {
+      await page.setViewportSize({ width, height: 900 });
+      await fits(`the matrix at ${width}`);
+      await shot(`matrix-${width}`);
+      assert.equal(await matrix.locator(".levels").isVisible(), width > 640);
+    }
+    await go("/matrix/?preview=off");
+    assert.equal(await matrix.isVisible(), released);
+    assert.deepEqual(errors, []);
+  },
   async "unreleased lessons only show with the preview on"() {
     const { page, errors, shot, go, fits } = await open();
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
@@ -365,14 +394,48 @@ const parts = {
     assert.equal(await page.locator(".now:visible").count(), 0);
     const states = () => page.locator(".chapter").evaluateAll((all) => all.map((box) => `${box.dataset.chapter} ${box.dataset.state}`).join(", "));
     const chapter = (number) => page.locator(`[data-chapter="${number}"]`);
-    assert.equal(await states(), "1 current, 2 locked, 3 locked, 4 locked, 5 locked, 6 locked");
-    assert.equal(await chapter(1).getByRole("link", { name: "Start chapter 1" }).getAttribute("href"), "/lessons/e1/");
-    assert.equal(await page.locator(".begin:visible").count(), 1);
+    assert.equal(await states(), "1 current, 2 open, 3 open, 4 soon, 5 soon, 6 soon");
+    await chapter(1).getByText("Start here").waitFor();
+    // Anywhere in a card leads to its lesson, and anywhere in the milestone to the game, also further on.
+    for (const [part, address] of [[".learn", "/lessons/d1/"], [".milestone", "/lessons/guess-the-word/"]]) {
+      const { width, height } = await chapter(2).locator(part).boundingBox();
+      await chapter(2).locator(part).click({ position: { x: width - 8, y: height - 8 } });
+      await page.waitForURL(base + address);
+      await go("/");
+    }
+    assert.equal(await chapter(4).getByRole("link").count(), 0);
     assert.match(await chapter(1).getByRole("link", { name: "First steps" }).getAttribute("href"), /^\/lessons\/e1\//);
-    await chapter(2).getByText("Locked").waitFor();
+    await chapter(2).getByText("Not started").waitFor();
+    await chapter(4).getByText("Coming soon").first().waitFor();
     await chapter(5).getByText("track down bugs").waitFor();
     await chapter(6).getByText("Snake").waitFor();
-    await page.getByRole("heading", { name: "Programming 201 Planned" }).waitFor();
+    // The classes after it are stacked, each after those it builds on, and the grid is a page of its own.
+    const { order, subjects } = await import(pathToFileURL("src/lib/matrix.ts"));
+    const classes = Object.assign({}, ...subjects.map(([, , , list]) => list));
+    assert.deepEqual([...order].sort((a, b) => a - b), Object.keys(classes).map(Number), "each class is in the order once");
+    for (const [i, number] of order.entries()) for (const before of classes[number][2]) assert.ok(order.indexOf(before) < i, `${number} comes before ${before}`);
+    // One stack, each class folded except the first. The colors are the subjects of the grid.
+    const boxes = page.locator("section.class");
+    assert.deepEqual(await boxes.evaluateAll((all) => all.map((box) => Number(box.dataset.class))), order);
+    assert.equal(await page.locator("section.class > details[open]").count(), 1);
+    for (const [hue, , , list] of subjects) for (const number of Object.keys(list)) assert.equal(await page.locator(`section[data-class="${number}"]`).evaluate((box) => box.style.getPropertyValue("--h")), String(hue));
+    // Only a dotted line tells a class that isn't built from one that is. What is being built next is nobody's business.
+    assert.deepEqual(await boxes.evaluateAll((all) => all.filter((box) => getComputedStyle(box).borderTopStyle !== "dotted").map((box) => box.dataset.class)), ["101"]);
+    assert.equal(await page.locator("section.class > details > summary").evaluateAll((all) => all.filter((bar) => getComputedStyle(bar).backgroundColor === "rgba(0, 0, 0, 0)").length), 0);
+    assert.equal(await page.getByText(/built next/i).count(), 0);
+    await page.getByRole("heading", { name: "201 Object-Oriented Design" }).click();
+    await page.getByText(classes[201][1]).waitFor();
+    assert.equal(await page.locator(".matrix, .map").count(), 0);
+    assert.equal(await page.getByRole("link", { name: "View as a grid" }).getAttribute("href"), "/matrix/");
+    // One card below the other, each described in two lines at most. The book folds up, and the way to the matrix is there.
+    const tops = await page.locator(".chapter").evaluateAll((all) => all.map((box) => box.getBoundingClientRect().top));
+    assert.ok(tops.every((top, i) => i === 0 || top > tops[i - 1]), "the chapters are stacked");
+    for (const lines of await page.locator(".what").evaluateAll((all) => all.map((p) => p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)))) assert.ok(lines < 2.1, `${lines} lines`);
+    const book = page.locator("summary", { hasText: "Software Development Fundamentals" });
+    await book.click();
+    assert.equal(await page.locator(".chapter:visible").count(), 0);
+    await book.click();
+    assert.equal(await page.locator(".chapter:visible").count(), 6);
     await page.getByRole("link", { name: "industry standards" }).click();
     await page.getByRole("heading", { name: "How every lesson works" }).waitFor();
     assert.equal(new URL(page.url()).hash, "#steps");
@@ -407,18 +470,17 @@ const parts = {
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
     const { programming101, topicsOf } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
     await leadsTo(`Continue: ${programming101.chapters.flatMap(topicsOf).find(({ id }) => id === "D1").title}`, /^\/lessons\/d1\/$/);
-    assert.equal(await states(), "1 completed, 2 current, 3 locked, 4 locked, 5 locked, 6 locked");
-    await page.getByText("Programming 101: 1 of 6 chapters completed").waitFor();
+    assert.equal(await states(), "1 completed, 2 current, 3 open, 4 soon, 5 soon, 6 soon");
+    await page.getByText("Software Development Fundamentals: 1 of 6 chapters completed").waitFor();
     await chapter(2).getByText("You are here").waitFor();
-    assert.equal(await chapter(2).getByRole("link", { name: "Continue chapter 2" }).getAttribute("href"), "/lessons/d1/");
-    assert.equal(await page.locator(".begin:visible").count(), 1);
+    assert.equal(await chapter(2).getByRole("link").first().getAttribute("href"), "/lessons/d1/");
     await chapter(1).getByText("✓ Completed").waitFor();
     await shot("next-home-progress");
     const marks = () => chapter(1).locator('[data-status="completed"]').evaluateAll((all) => all.map((row) => row.textContent.trim()));
     assert.deepEqual(await marks(), ["Milestone Rock, paper, scissors"]);
     assert.equal(await chapter(1).getByRole("link", { name: "Rock, paper, scissors" }).getAttribute("href"), "/lessons/rock-paper-scissors/");
     await save({ "milestone:guess-the-word": { done: true } });
-    assert.equal(await states(), "1 completed, 2 completed, 3 current, 4 locked, 5 locked, 6 locked");
+    assert.equal(await states(), "1 completed, 2 completed, 3 current, 4 soon, 5 soon, 6 soon");
     await save({ "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
     await page.locator("#up-to-date:visible, #go:visible").first().waitFor();
     if (!released) {
@@ -439,6 +501,7 @@ const parts = {
     if (!released) return;
     const addresses = [...(await map.text()).matchAll(/<loc>https:\/\/jacquardacademy\.com([^<]+)/g)].map(([, path]) => path);
     assert.ok(addresses.length > 10);
+    assert.ok(addresses.includes("/matrix/"));
     for (const path of addresses) assert.equal((await fetch(base + path)).status, 200, path);
     assert.match(home, /<title>Jacquard Academy: Free/);
     assert.equal((await fetch(`${base}/art/share.png`)).status, 200);

@@ -1,54 +1,55 @@
 ---
-/** The books: the chapters of the first one, and what the next one is about, for the new front page. src/scripts/chapters.ts adds how far the learner is. */
+/** The classes, one below the other in the order to take them. The first has its chapters in it; src/scripts/chapters.ts adds how far the learner is. */
 import { programming101 } from "@jacquard-engine/lessons";
-import { chapterAbout, lessonPath } from "../lib/books";
-const { title: book, chapters } = programming101;
+import { chapterAbout } from "../lib/books";
+import { order } from "../lib/matrix";
+import ClassBox from "./ClassBox.astro";
+const { chapters } = programming101;
 ---
-<section class="book-101" aria-labelledby="course-title">
-  <header>
-    <h2 id="course-title">{book}</h2>
-    <p>An introduction to programming: variables, logic, loops, strings, arrays, objects, types, functions, interfaces, testing and debugging.</p>
-  </header>
+<p class="key"><span>Open now</span> <span class="later">Not built yet</span></p>
+<ClassBox number={101} open>
   <ol>
     {chapters.map((chapter, i) => (
-      <li class="chapter" data-chapter={chapter.id} data-state={i === 0 ? "current" : "locked"}>
+      <li class="chapter" data-chapter={chapter.id} data-state={i === 0 ? "current" : "open"}>
         <div class="learn">
-          <p class="top"><span>{chapter.label}</span> <span class="where">{i === 0 ? "" : "🔒 Locked"}</span></p>
-          <h3><span class="name">{chapter.title}</span></h3>
-          <p>{chapterAbout[chapter.id]}</p>
-          <a class="begin button primary" href={i === 0 ? lessonPath(chapter.chapters[0]!.topics[0]!.id) : undefined} hidden={i > 0}>Start chapter {chapter.id}</a>
+          <div class="top"><h3>{chapter.number}. <span class="name">{chapter.title}</span></h3> <span class="where"></span></div>
+          <p class="what">{chapterAbout[chapter.id]}</p>
+          <div class="bar" aria-hidden="true" hidden><i></i></div>
         </div>
         <p class="milestone"><span class="kind">Milestone</span> <span class="name">{chapter.milestone.title}</span></p>
       </li>
     ))}
   </ol>
-</section>
-<section class="planned" aria-labelledby="next-title">
-  <header>
-    <h2 id="next-title">Programming 201 <span class="where">Planned</span></h2>
-    <p>The next level: building larger programs from many parts, with advanced objects, software design and deeper testing.</p>
-  </header>
-</section>
+</ClassBox>
+{order.filter((number) => number !== 101).map((number) => <ClassBox number={number} />)}
 <style>
-  section { padding: 1.4rem clamp(.9rem, 3vw, 1.5rem) 1.5rem; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--panel) 45%, transparent); }
-  .planned { margin-top: 1.5rem; border-style: dashed; background: none; } .planned header { margin-bottom: 0; } .planned p { margin-bottom: 0; }
-  header { max-width: 38rem; margin: 0 auto 1.3rem; text-align: center; } section h2 { font-size: 1.6rem; color: var(--crimson); margin-bottom: .5rem; }
-  .planned h2 { color: var(--soft); } h2 .where { margin-left: .4rem; font: 400 .92rem/1 var(--text); letter-spacing: normal; }
-  ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .8rem; }
-  .chapter { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--rule); border-radius: 4px; }
-  .learn { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: .9rem 1.2rem 1rem; background: var(--panel); } .top { align-self: stretch; }
-  .begin { margin-top: auto; padding: .45rem 1.2rem; } .begin[hidden] { display: none; }
-  .top { display: flex; justify-content: space-between; gap: 1rem; margin: 0; color: var(--soft); font-size: .92rem; }
-  h3 { margin: .1rem 0 .4rem; font-size: 1.2rem; color: var(--crimson); }
-  .chapter p { line-height: 1.55; } h3 + p { margin: 0 0 .8rem; } h3 + p:has(+ [hidden]) { margin-bottom: 0; }
-  .chapter :global(a:not(.button)) { color: inherit; text-decoration-color: var(--gilt); text-underline-offset: .2em; } .chapter :global(a:not(.button):hover) { color: var(--crimson); }
-  .chapter .milestone { margin: 0; padding: .7rem 1.2rem; border-top: 1px solid var(--game-line); background: var(--game); color: var(--game-ink); font-weight: 700; }
+  .key { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1rem; margin: 0 0 1rem; font-size: .85rem; } .key span { padding: .1rem .7rem; border: 2px solid var(--soft); border-radius: 4px; }
+  .key .later { border: 3px dotted var(--soft); }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+  .chapter { display: grid; grid-template-columns: 1fr 17rem; overflow: hidden; border: 1px solid var(--rule); border-radius: 4px; }
+  .learn { position: relative; min-width: 0; padding: .9rem 1.2rem 1rem; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; } .where { color: var(--soft); font-size: .92rem; white-space: nowrap; }
+  h3 { margin: 0 0 .3rem; font-size: 1.2rem; color: var(--crimson); }
+  .chapter p { line-height: 1.55; } .chapter .what { margin: 0; }
+  .bar { height: .45rem; margin-top: .7rem; border-radius: 1rem; background: color-mix(in srgb, var(--ink) 18%, transparent); overflow: hidden; } .bar[hidden] { display: none; }
+  .bar i { display: block; height: 100%; background: var(--ok); }
+  .chapter .milestone { position: relative; display: flex; flex-direction: column; justify-content: center; margin: 0; padding: .7rem 1.2rem; background: #8a2b21; color: #f9efd5; font-weight: 700; }
   .kind { display: block; font-size: .85rem; font-weight: 400; }
-  [data-status="completed"] .kind::before { content: "✓ "; color: var(--ok); font-weight: 700; }
-  [data-state="current"] { border: 2px solid var(--gilt); } [data-state="current"] .where { color: var(--crimson); font-weight: 700; }
-  [data-state="completed"] .where { color: var(--ok); font-weight: 700; }
-  /* All of a locked card is grey, the lock too: that is an emoji, so only a filter changes its color. */
-  [data-state="locked"] { filter: grayscale(1); border-color: color-mix(in srgb, #808080 45%, var(--paper)); }
-  [data-state="locked"] .learn { background: color-mix(in srgb, #808080 16%, var(--paper)); } [data-state="locked"] .milestone { background: color-mix(in srgb, #808080 30%, var(--paper)); border-color: transparent; }
-  [data-state="locked"] :is(h3, p) { color: var(--soft); }
+
+  /* How far the learner is. Nothing is locked: "open" is sepia, and only what isn't written yet is pale. */
+  [data-state="open"] .learn { background: color-mix(in srgb, var(--gilt) 20%, var(--paper)); }
+  [data-state="current"] { border: 3px solid var(--gilt); } [data-state="current"] .learn { background: var(--field); } [data-state="current"] .where { color: var(--crimson); font-weight: 700; }
+  [data-state="completed"] { border-color: var(--ok); } [data-state="completed"] .learn { background: color-mix(in srgb, var(--ok) 14%, var(--paper)); } [data-state="completed"] .where { color: var(--ok); font-weight: 700; }
+  [data-state="soon"] { border-style: dashed; } [data-state="soon"] :is(h3, .what) { color: var(--soft); }
+  .chapter .milestone[data-status="completed"] { background: var(--game); color: var(--game-ink); } [data-status="completed"] .kind::before { content: "✓ "; font-weight: 700; }
+  .chapter .milestone[data-status="soon"] { background: color-mix(in srgb, #8a2b21 14%, transparent); color: var(--soft); }
+
+  /* All of a lesson area or milestone is its link, and lights up as one. The script makes the links. */
+  .chapter :global(a) { color: inherit; text-decoration: none; } .chapter :global(a)::after { content: ""; position: absolute; inset: 0; }
+  .chapter :global(a:focus-visible) { outline: none; } .chapter :global(a:focus-visible)::after { outline: 3px solid currentColor; outline-offset: -5px; }
+  :is(.learn, .milestone):has(:global(a)) { transition: box-shadow .12s, filter .12s; }
+  :is(.learn, .milestone):has(:global(a)):hover { box-shadow: inset 0 0 0 3px var(--crimson); filter: brightness(1.06); }
+  .milestone:has(:global(a)):hover { box-shadow: inset 0 0 0 3px currentColor; filter: brightness(1.18); }
+  :is(.learn, .milestone):hover :global(a) { text-decoration: underline; text-underline-offset: .2em; }
+  @media (max-width: 48rem) { .chapter { grid-template-columns: 1fr; } }
 </style>

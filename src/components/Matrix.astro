@@ -1,0 +1,78 @@
+---
+/** Every class by subject and level, for the page /matrix/: what is built and what isn't yet. The classes and their state are in src/lib/matrix.ts. */
+import { state, subjects } from "../lib/matrix";
+const levels = [100, 200, 300, 400];
+const say = { built: "Open now", planned: "Not built yet" };
+const all = subjects.map(([hue, name, , classes]) => ({
+  hue, name, cells: levels.map((level) => Object.entries(classes).filter(([n]) => +n >= level && +n < level + 100).map(([n, [title]]) => ({ n, title, is: state[+n] ?? "planned" as const }))),
+}));
+---
+<section class="classes" aria-labelledby="classes-title">
+  <h1 id="classes-title">All classes</h1>
+  <ul class="key">{(["built", "planned"] as const).map((is) => <li><i class={is}></i>{say[is]}</li>)}</ul>
+  <div class="map">
+    <div class="col levels"><h3></h3>{levels.map((level) => <div class="lv">{level}</div>)}</div>
+    {all.map(({ hue, name, cells }) => <div class="col" style={`--h:${hue}`}>
+      <h3>{name}</h3>
+      {cells.map((cell) => <div class="cell">{cell.map(({ n, title, is }) => <button type="button" class={is} data-class={n} aria-pressed="false" aria-label={`${n} ${title}. ${say[is]}.`}><b>{n}</b><span>{title}</span></button>)}</div>)}
+    </div>)}
+  </div>
+  <div class="about" aria-live="polite" hidden></div>
+  <p class="side">Side courses, not built yet: Security Engineering, Object-Oriented Programming in Java</p>
+</section>
+<script>
+  import { subjects } from "../lib/matrix";
+  const all = new Map(subjects.flatMap(([, , , classes]) => Object.entries(classes)));
+  const about = document.querySelector<HTMLElement>(".classes .about")!;
+  const buttons = [...document.querySelectorAll<HTMLElement>(".classes [data-class]")];
+  function line(text: string, label?: string): HTMLElement {
+    const p = document.createElement("p");
+    if (label) p.append(Object.assign(document.createElement("strong"), { textContent: label }), " ");
+    p.append(text);
+    return p;
+  }
+  // Selecting a class again closes it.
+  for (const button of buttons) button.addEventListener("click", () => {
+    const number = button.dataset.class!, open = button.getAttribute("aria-pressed") === "false";
+    for (const other of buttons) other.setAttribute("aria-pressed", String(open && other === button));
+    about.hidden = !open;
+    if (!open) return;
+    const [title, covers, buildsOn, test] = all.get(number)!;
+    const heading = Object.assign(document.createElement("h3"), { textContent: `${number} ${title}` });
+    about.replaceChildren(heading, line(covers), line(test, "How do we test this?"));
+    if (buildsOn.length) about.append(line(buildsOn.map((n) => `${n} ${all.get(String(n))![0]}`).join(", "), "Builds on:"));
+    about.scrollIntoView({ block: "nearest" });
+  });
+</script>
+<style is:global>
+  .classes { container-type: inline-size; font-family: var(--mono); --h: 20;
+    * { min-width: 0; }
+    h1 { margin-bottom: .75rem; text-align: center; }
+    h3 { margin: 0; font-size: 12.5px; line-height: 1.25; letter-spacing: 0; }
+    .key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 13.5px; }
+    .key li { display: flex; align-items: center; gap: 8px; } .key i { width: 26px; height: 18px; border-radius: 3px; }
+    /* The color is the subject. A solid border is built, a dotted one isn't yet. */
+    .col, .key { --line: light-dark(oklch(.52 .14 var(--h)), oklch(.7 .12 var(--h))); --text: light-dark(oklch(.4 .13 var(--h)), oklch(.82 .1 var(--h))); }
+    i, button { background: light-dark(oklch(.88 .085 var(--h)), oklch(.36 .075 var(--h))); border: 2px dotted var(--line); }
+    .map { display: grid; grid-template-columns: 30px repeat(9, minmax(min-content, 1fr)); grid-template-rows: auto repeat(4, auto); gap: 6px 5px; }
+    .col { display: grid; grid-row: span 5; grid-template-rows: subgrid; min-width: auto; } .col h3 { color: var(--text); align-self: end; padding: 0 2px 2px; }
+    .lv { align-self: center; font-size: 12.5px; font-weight: 700; color: var(--soft); }
+    .cell { display: flex; flex-direction: column; gap: 5px; min-width: auto; }
+    button { display: flex; flex: 1 0 auto; flex-direction: column; gap: 1px; min-width: min-content; min-height: 62px; padding: 6px; border-radius: 4px; text-align: left; font: 12.5px/1.25 var(--mono); }
+    i.built, button.built { border: 3px solid var(--line); }
+    button b { font-size: 14px; color: var(--text); } button:hover { border-color: var(--ink); }
+    button[aria-pressed="true"] { outline: 3px solid var(--crimson); outline-offset: 1px; } button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .about { margin-top: 14px; padding: 14px 18px; border: 1px solid var(--rule); border-radius: 4px; background: var(--field); } .about[hidden] { display: none; }
+    .about h3 { margin-bottom: 4px; font-size: 17px; } .about p { max-width: 95ch; margin: 0; } .about p + p { margin-top: 4px; }
+    .side { margin: 12px 0 0; font-size: 13.5px; color: var(--soft); }
+    /* Subjects become rows, then a list on a phone. */
+    @container (max-width: 1119px) {
+      .map { display: block; } .col { grid-template: none / 110px repeat(4, 1fr); gap: 5px; margin-bottom: 5px; } .col h3 { align-self: center; } .lv { text-align: center; }
+    }
+    @container (max-width: 600px) {
+      .col { display: block; margin-bottom: 16px; } .col.levels { display: none; } .col h3 { margin-bottom: 5px; font-size: 15px; }
+      .cell { margin-bottom: 4px; } .cell:empty { display: none; }
+      button { flex: none; width: 100%; flex-direction: row !important; align-items: baseline; gap: 12px; min-height: 44px; padding: 10px; font-size: 14px; }
+    }
+  }
+</style>
