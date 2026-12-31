@@ -33,12 +33,14 @@ async function open(options = {}) {
   });
   const shot = (name, fullPage = true) => SHOTS && page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage });
   const go = (path) => page.goto(base + path, { waitUntil: "networkidle" });
-  const fits = async (where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} is wider than the screen`);
+  // The studio takes a moment to follow a new window size.
+  const fits = (where) => page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, undefined, { timeout: 3000 })
+    .catch(() => assert.fail(`${where} is wider than the screen`));
   return { page, errors, shot, go, fits };
 }
 
-/** Solves each step of a milestone with its solution, and plays the game until it is over. */
-async function buildAndPlay(page, steps, choices) {
+/** Solves each step of a milestone with its solution, and starts the game. Gives back the part of the page with the game. */
+async function build(page, steps) {
   const section = (title) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 2 }) }).last();
   for (const [i, { solution }] of steps.entries()) {
     const step = section(`Step ${i + 1}`);
@@ -49,9 +51,15 @@ async function buildAndPlay(page, steps, choices) {
     await step.getByRole("heading", { name: /Cleared/ }).waitFor();
   }
   await page.getByTitle("Play with your own program").click();
-  const over = section("Play").getByText("The game is over.");
+  return section("Play");
+}
+
+/** Builds a milestone, and presses these buttons in turn until the game is over. */
+async function buildAndPlay(page, steps, choices) {
+  const game = await build(page, steps);
+  const over = game.getByText("The game is over.");
   for (let turn = 0; turn < 60 && !(await over.isVisible()); turn++) {
-    const choice = section("Play").getByRole("button", { name: choices[turn % choices.length], exact: true });
+    const choice = game.getByRole("button", { name: choices[turn % choices.length], exact: true });
     if (await choice.isEnabled()) await choice.click();
     await page.waitForTimeout(100);
   }
@@ -213,6 +221,56 @@ const parts = {
     await buildAndPlay(page, guessTheWord.steps, [..."etaoinshrdlucmfwypvbgkjqxz"]);
     await shot("preview-played-guess-the-word", false);
     assert.deepEqual(errors, []);
+  },
+  async "Guess the number can be built and played with the preview on"() {
+    const { page, errors, shot, go } = await open();
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const { guessTheNumber } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/guess-the-number.ts")));
+    await go("/lessons/guess-the-number/?preview=on");
+    const game = await build(page, guessTheNumber.steps);
+    const input = game.getByLabel("Your guess");
+    const says = game.locator(".jq-table-says");
+    // Halving what is left always finds the number within its 7 guesses.
+    for (let [low, high] = [1, 100]; low <= high;) {
+      const guess = Math.floor((low + high) / 2);
+      await input.fill(String(guess));
+      await input.press("Enter");
+      await says.getByText(new RegExp(`^(${guess} is too |The game is over)`)).waitFor();
+      const said = await says.textContent();
+      if (said.startsWith("The game is over")) break;
+      if (said.includes("too low")) low = guess + 1;
+      else high = guess - 1;
+    }
+    assert.match(await says.textContent(), /You won! The number was \d+\./);
+    await shot("preview-played-guess-the-number", false);
+    assert.deepEqual(errors, []);
+  },
+  async "only the lessons about types load the type checker"() {
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const texts = join(dir, "packages/lessons/src/texts");
+    const all = [];
+    for (const file of await readdir(texts)) {
+      const text = await readFile(join(texts, file), "utf8");
+      const id = /^  id: "([^"]+)",$/m.exec(text)?.[1];
+      if (id && !all.some((one) => one.id === id)) all.push({ id, typed: /^  typed: true,$/m.test(text) });
+    }
+    assert.ok(all.some(({ typed }) => typed) && all.some(({ typed }) => !typed));
+    // It is about 1 MB on its way to the browser. A few pages at a time, each with its own part of the lessons.
+    await Promise.all([0, 1, 2].map(async (part) => {
+      const { page, errors, go } = await open();
+      let loaded = 0;
+      page.on("request", (request) => { if (/\/types[.-][^/]*\.js$/.test(request.url())) loaded++; });
+      await go("/?preview=on");
+      for (const { id, typed } of all.filter((_, i) => i % 3 === part)) {
+        loaded = 0;
+        await go(`/lessons/${id.toLowerCase()}/`);
+        await page.locator(".jq-page .cm-content").first().click();
+        await page.keyboard.press("ControlOrMeta+Enter");
+        for (let wait = 0; wait < (typed ? 50 : 10) && !loaded; wait++) await page.waitForTimeout(100);
+        assert.equal(loaded > 0, typed, `${id} ${typed ? "must" : "must not"} load the type checker`);
+      }
+      assert.deepEqual(errors, []);
+    }));
   },
   async "unreleased lessons only show with the preview on"() {
     const { page, errors, shot, go, fits } = await open();
@@ -398,9 +456,15 @@ const parts = {
   },
 };
 
-const results = await Promise.all(Object.entries(parts).map(async ([name, run]) => {
-  try { await run(); console.log(`ok    ${name}`); return true; } catch (error) { console.log(`FAIL  ${name}\n${error.stack}`); return false; }
+// A few at a time: with all of them at once, pages load too slowly on a busy computer.
+const waiting = Object.entries(parts);
+let failed = 0;
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (let part = waiting.shift(); part; part = waiting.shift()) {
+    const [name, run] = part;
+    try { await run(); console.log(`ok    ${name}`); } catch (error) { failed++; console.log(`FAIL  ${name}\n${error.stack}`); }
+  }
 }));
 await browser.close();
 server.close();
-process.exitCode = results.every(Boolean) ? 0 : 1;
+process.exitCode = failed ? 1 : 0;
