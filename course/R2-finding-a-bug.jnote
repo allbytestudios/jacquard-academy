@@ -1,0 +1,697 @@
+---
+jnote: 1
+id: R2
+title: Finding a bug step by step
+goal: Find out where a program goes wrong by looking at its values along the way.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+released: no
+---
+
+## Spec
+
+A mistake in a program is called a **bug**. The hardest ones don't give you a message: the program runs to the end, and the answer is wrong. Where do you even start looking?
+
+You know two things. At the start, the values were still right. At the end, one is wrong. So somewhere in between, there's a step that receives a right value and hands on a wrong one. **Finding a bug means finding that step.**
+
+The simplest way to do it is to print the value here, then there, until you see where it goes wrong. It works in every programming language, and in every program that you can run. Professionals do it every day, and you can always fall back on it when nothing else helps. Brian Kernighan, who wrote some of the best-known books about programming, put it like this:
+
+"The most effective debugging tool is still careful thought, coupled with judiciously placed print statements."
+
+"Judiciously placed" means that you think about where to put them. **Debugging** is the word for finding bugs and repairing them.
+
+### Print between the steps
+
+This order is 6000 cents. It should get 10 percent off, and then 400 cents are added for shipping. That makes 5800 cents, or 58 dollars. Is that what you get?
+
+```ts
+/** Gives back the price in cents, with 10 percent off from 5000 cents up. */
+function withDiscount(cents: number): number {
+  if (cents >= 5000) {
+    return cents * 0.9;
+  }
+  return cents;
+}
+
+/** Gives back the price with 400 cents for shipping. */
+function withShipping(cents: number): number {
+  return cents * 400;
+}
+
+/** Gives back the price in dollars. */
+function inDollars(cents: number): number {
+  return cents / 100;
+}
+
+let price = 6000;
+price = withDiscount(price);
+console.log("after withDiscount", price);
+price = withShipping(price);
+console.log("after withShipping", price);
+price = inDollars(price);
+console.log("after inDollars", price);
+```
+
+After `withDiscount`, the price is 5400, which is right. After `withShipping`, it's far too high. So you don't need to look at the other two functions at all. The bug is in `withShipping`, and there it is: `*` instead of `+`.
+
+Notice what the prints look like. Each one has a **label** that says where it is. Without labels, you'd see three numbers and have to guess which is which.
+
+### One step at a time
+
+1. **Make it happen again.** Find an example where the answer is always wrong, and make it as small as you can.
+2. **Say what you expect.** What should the value be after each step? You can only see that something is wrong if you know what's right.
+3. **Print the value between the steps**, with labels, and find the first one that's wrong.
+4. **Read that step carefully.** Now it's only a few lines.
+5. **Change one thing, and run it again.** If you change three things at once, you won't know which one helped.
+6. **Take your prints out**, and keep the example as a test case. If the bug ever comes back, you'll know right away.
+
+**Start in the middle when there are many steps.** Say there are 16. If the value is still right after step 8, the bug is in the second half, and if it isn't, it's in the first. With one print, you've ruled out half of the program. Do the same with the half that's left, and after four prints, you've found the step.
+
+**Print only what you need.** A large object with twenty properties fills your screen, and the one that matters gets lost. If you want to know who changes the price, print the price.
+
+## Test cases
+
+### Read the prints {#read-the-prints}
+
+A program counts how many people are on a bus. It starts with 12, then 3 get on, 5 get off, and 2 get on. Someone has added prints:
+
+- after the first stop: 15
+- after the second stop: 20
+- after the third stop: 22
+
+Which stop has the bug? Decide first, and then open the answers.
+
+::: The first stop
+12 and 3 make 15, so this one is right.
+:::
+
+::: The second stop
+**That's the one.** 5 people got off, so there should be 10. It looks as if they were added.
+:::
+
+::: The third stop
+The 22 is wrong, but this stop only added 2 to a number that was already wrong. Look for the **first** wrong value, not the last.
+:::
+
+### Which step is it? {#which-step}
+
+This is the program from above, but the prints are in the wrong places. It should end with 58. What does it print? Can you tell from that which function has the bug?
+
+```ts
+/** Gives back the price in cents, with 10 percent off from 5000 cents up. */
+function withDiscount(cents: number): number {
+  if (cents >= 5000) {
+    return cents * 0.9;
+  }
+  return cents;
+}
+
+/** Gives back the price with 400 cents for shipping. */
+function withShipping(cents: number): number {
+  return cents * 400;
+}
+
+/** Gives back the price in dollars. */
+function inDollars(cents: number): number {
+  return cents / 100;
+}
+
+let price = 6000;
+price = withDiscount(price);
+price = withShipping(price);
+price = inDollars(price);
+console.log("after inDollars", price);
+```
+
+::: Can you tell?
+No. You see that the last value is wrong, but any of the three functions could be the reason. You need to see the values in between.
+:::
+
+You already know where the bug is. Repair that function.
+
+```test
+6000 cents become 58 dollars
+  prints "after inDollars 58"
+```
+
+::: One way to do it
+```ts solution
+/** Gives back the price in cents, with 10 percent off from 5000 cents up. */
+function withDiscount(cents: number): number {
+  if (cents >= 5000) {
+    return cents * 0.9;
+  }
+  return cents;
+}
+
+/** Gives back the price with 400 cents for shipping. */
+function withShipping(cents: number): number {
+  return cents + 400;
+}
+
+/** Gives back the price in dollars. */
+function inDollars(cents: number): number {
+  return cents / 100;
+}
+
+let price = 6000;
+price = withDiscount(price);
+price = withShipping(price);
+price = inDollars(price);
+console.log("after inDollars", price);
+```
+:::
+
+## Development
+
+### The closed boxes {#closed-boxes}
+
+Here are four functions. You can call them, but you can't see what's inside them. That happens a lot in real programs, when you use code that someone else wrote.
+
+```ts closed
+/** Adds 5 points. */
+function addBonus(points: number | null): number | null {
+  if (points === null) {
+    return null;
+  }
+  return points + 5;
+}
+
+/** Gives back twice as many points. */
+function doubleIt(points: number | null): number | null {
+  if (points === null) {
+    return null;
+  }
+  return points * 2;
+}
+
+/** Takes off the points for being late. */
+function removePenalty(points: number | null): number | null {
+  const penalties: Map<string, number> = new Map();
+  penalties.set("late", 3);
+  const penalty = penalties.get("Late");
+  if (points === null || penalty === undefined) {
+    return null;
+  }
+  return points - penalty;
+}
+
+/** Adds 1 point for taking part. */
+function addTicket(points: number | null): number | null {
+  if (points === null) {
+    return null;
+  }
+  return points + 1;
+}
+```
+
+This program sends some points through all four of them. At the end, there should be a number, but it prints `null`. One of the functions is broken, and the ones after it just pass the `null` on.
+
+Add prints with labels between the calls, and find out which function it is. Then turn off **only that call**, by making its line a comment with Ctrl+/. All the others have to stay.
+
+```ts
+const start = 10;
+let points: number | null = start;
+
+points = addBonus(points);
+points = doubleIt(points);
+points = removePenalty(points);
+points = addTicket(points);
+
+console.log(points);
+```
+
+```test
+there's a number at the end
+  expect points is 31
+it works for another start
+  given start = 0
+  expect points is 11
+only the broken function is turned off
+  calls addBonus, doubleIt, addTicket
+  leaves out removePenalty
+```
+
+::: Hint 1
+Print `points` after every call, such as `console.log("after addBonus", points);`
+:::
+
+::: Hint 2
+Look for the first print that says `null`. The call right above it is the one.
+:::
+
+::: One way to do it
+```ts solution
+const start = 10;
+let points: number | null = start;
+
+points = addBonus(points);
+points = doubleIt(points);
+// points = removePenalty(points);
+points = addTicket(points);
+
+console.log(points);
+```
+:::
+
+### Open the box {#open-the-box}
+
+Turning off a function shows you where the bug is, but it doesn't repair anything. Now nobody loses points for being late. So here's what was inside the box.
+
+Print `penalty` inside the function, to see what it gets from the map. Then repair the function. The last line stores what it gives back, a **number** or `null`, in `after`.
+
+```ts
+/** Takes off the points for being late. */
+function removePenalty(points: number | null): number | null {
+  const penalties: Map<string, number> = new Map();
+  penalties.set("late", 3);
+  const penalty = penalties.get("Late");
+  if (points === null || penalty === undefined) {
+    return null;
+  }
+  return points - penalty;
+}
+
+const before = 30;
+const after = removePenalty(before);
+```
+
+```test
+3 points are taken off
+  expect after is 27
+it works for other points
+  given before = 10
+  expect after is 7
+if there are no points, it's still null
+  expect removePenalty(null) === null
+```
+
+::: Hint 1
+`penalty` is `undefined`, so the map doesn't have the key that the function asks for.
+:::
+
+::: Hint 2
+Compare the two strings, one letter at a time. Capitals matter.
+:::
+
+::: One way to do it
+```ts solution
+/** Takes off the points for being late. */
+function removePenalty(points: number | null): number | null {
+  const penalties: Map<string, number> = new Map();
+  penalties.set("late", 3);
+  const penalty = penalties.get("late");
+  if (points === null || penalty === undefined) {
+    return null;
+  }
+  return points - penalty;
+}
+
+const before = 30;
+const after = removePenalty(before);
+```
+:::
+
+### Who changes the health? {#watch-a-field}
+
+Often, it isn't one number that goes through a program, but an object with many properties. Every function gets the whole player here, and any of them could change the health.
+
+Ana starts with 80 health. Going up a level should give her 20 more, and resting at the inn 10 more, so she should end with 110. But she ends with 32.
+
+Don't read all the functions. Print `player.health` after each call, with a label, and see where it goes wrong. Then repair that function, and take your prints out again. The health at the end is a **number**, stored in `health`.
+
+```ts
+interface Player {
+  name: string;
+  level: number;
+  health: number;
+  gold: number;
+  items: string[];
+}
+
+function openChest(player: Player): void {
+  player.gold = player.gold + 30;
+  player.items.push("map");
+}
+
+function buySword(player: Player): void {
+  if (player.gold >= 50) {
+    player.gold = player.gold - 50;
+    player.items.push("sword");
+  }
+}
+
+function levelUp(player: Player): void {
+  player.level = player.level + 1;
+  player.health = player.level + 20;
+}
+
+function restAtInn(player: Player): void {
+  if (player.gold >= 5) {
+    player.gold = player.gold - 5;
+    player.health = player.health + 10;
+  }
+}
+
+const startHealth = 80;
+const player: Player = { name: "Ana", level: 1, health: startHealth, gold: 40, items: [] };
+
+openChest(player);
+buySword(player);
+levelUp(player);
+restAtInn(player);
+
+const health = player.health;
+console.log(player);
+```
+
+```test
+Ana ends with 110 health
+  expect health is 110
+it works for another start
+  given startHealth = 10
+  expect health is 40
+nothing else has changed
+  expect player.level === 2
+  expect player.gold === 15
+```
+
+::: Hint 1
+Print only the health, not the whole player. The other properties would only get in the way: `console.log("after openChest", player.health);`
+:::
+
+::: Hint 2
+It's still 80 after `buySword`, and 22 after `levelUp`. Now you only have to read one function.
+:::
+
+::: One way to do it
+```ts solution
+interface Player {
+  name: string;
+  level: number;
+  health: number;
+  gold: number;
+  items: string[];
+}
+
+function openChest(player: Player): void {
+  player.gold = player.gold + 30;
+  player.items.push("map");
+}
+
+function buySword(player: Player): void {
+  if (player.gold >= 50) {
+    player.gold = player.gold - 50;
+    player.items.push("sword");
+  }
+}
+
+function levelUp(player: Player): void {
+  player.level = player.level + 1;
+  player.health = player.health + 20;
+}
+
+function restAtInn(player: Player): void {
+  if (player.gold >= 5) {
+    player.gold = player.gold - 5;
+    player.health = player.health + 10;
+  }
+}
+
+const startHealth = 80;
+const player: Player = { name: "Ana", level: 1, health: startHealth, gold: 40, items: [] };
+
+openChest(player);
+buySword(player);
+levelUp(player);
+restAtInn(player);
+
+const health = player.health;
+console.log(player);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### In which round? {#in-which-round}
+
+Four people typed in how many steps they walked, and this program adds them up. The result is `NaN`. In a loop, you can print in every round: the text, and the total so far. Do that, and find out which text causes it.
+
+People will always make typing mistakes, so the program has to deal with them. Change the loop, so that it skips everything that isn't a number. `total` should be a **number**.
+
+```ts
+const typed: string[] = ["12", "7", "1O", "9"];
+let total = 0;
+
+for (const text of typed) {
+  total = total + Number(text);
+}
+console.log(total);
+```
+
+```test
+the three real numbers add up to 28
+  expect total is 28
+it works without mistakes
+  given typed = ["1", "2"]
+  expect total is 3
+it works when nobody typed a number
+  given typed = ["none", "?"]
+  expect total is 0
+```
+
+::: Hint 1
+Print `text` and `total` at the end of each round. In which one does `NaN` appear for the first time?
+:::
+
+::: Hint 2
+One text has the letter O where there should be a zero. `Number` can't turn that into a number.
+:::
+
+::: Hint 3
+Store `Number(text)` in a variable first, and only add it if `Number.isNaN` says that it isn't `NaN`.
+:::
+
+::: One way to do it
+```ts solution
+const typed: string[] = ["12", "7", "1O", "9"];
+let total = 0;
+
+for (const text of typed) {
+  const value = Number(text);
+  if (!Number.isNaN(value)) {
+    total = total + value;
+  }
+}
+console.log(total);
+```
+:::
+
+### Where do you print first? {#print-first}
+
+A value goes through 32 functions, one after the other, and comes out wrong. You can add one print and run the program. Where do you put it?
+
+Decide first, and then open the answers.
+
+::: After the first function
+If the value is right there, you still have 31 functions left. You could be lucky, but most of the time, you've learned very little.
+:::
+
+::: After function 16
+**This is the best choice.** Whatever it says, half of the functions are ruled out. After five prints, you've found the one with the bug.
+:::
+
+::: After the last function
+You already know that the value is wrong there.
+:::
+
+### It works now, but why? {#why-does-it-work}
+
+You've changed four things in a program, and suddenly the bug is gone. What do you do next?
+
+Decide first, and then open the answers.
+
+::: Nothing, because it works
+One of the four changes helped. The other three may have done nothing, or caused a new bug that you haven't seen yet.
+:::
+
+::: Put the changes back one at a time, and see when the bug returns
+**This is the best choice.** Then you know which change repaired it, and you can leave out the others. You'll also understand what was wrong.
+:::
+
+::: Start over with a new program
+Then you'd lose what you've just found out. You're very close now.
+:::
+
+### Running out {#lowest-stock}
+
+Write the body of `lowestStock`, following the spec above it. If two products have the same stock, it gives back the first of them. Use a loop. The last line stores what it gives back, a **string** or `null`, in `result`.
+
+```ts
+interface Product {
+  name: string;
+  stock: number;
+}
+
+const products: Product[] = [{ name: "tea", stock: 8 }, { name: "rice", stock: 2 }, { name: "salt", stock: 5 }];
+
+/** Gives back the name of the product with the lowest stock, or null if there are no products. */
+function lowestStock(products: readonly Product[]): string | null {
+  
+}
+
+const result = lowestStock(products);
+```
+
+```test
+there's least of the rice
+  expect result is "rice"
+if two are equal, it's the first one
+  given products = [{ name: "oil", stock: 3 }, { name: "nuts", stock: 3 }]
+  expect result is "oil"
+without any products, it's null
+  given products = []
+  expect result is null
+```
+
+::: Hint 1
+What if the array is empty? Answer that first, with an `if`.
+:::
+
+::: Hint 2
+Remember the product with the lowest stock so far. You can start with the first one.
+:::
+
+::: One way to do it
+```ts solution
+interface Product {
+  name: string;
+  stock: number;
+}
+
+const products: Product[] = [{ name: "tea", stock: 8 }, { name: "rice", stock: 2 }, { name: "salt", stock: 5 }];
+
+/** Gives back the name of the product with the lowest stock, or null if there are no products. */
+function lowestStock(products: readonly Product[]): string | null {
+  if (products.length === 0) {
+    return null;
+  }
+  let lowest = products[0];
+  for (const product of products) {
+    if (product.stock < lowest.stock) {
+      lowest = product;
+    }
+  }
+  return lowest.name;
+}
+
+const result = lowestStock(products);
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Where's the mug? {#where-is-the-mug}
+
+Ben ordered a mug and a pen, and gets a sticker as a gift. So there should be three items in the order at the end, but the mug is gone. Any of the four functions could have taken it out. Print the property that matters after each call, find the function, and repair it. The items at the end are an array of **strings**, stored in `items`.
+
+```ts
+interface Order {
+  customer: string;
+  items: string[];
+  price: number;
+}
+
+function addGift(order: Order): void {
+  order.items.push("sticker");
+}
+
+function applyCoupon(order: Order): void {
+  if (order.price > 20) {
+    order.price = order.price - 5;
+  }
+}
+
+function printLabel(order: Order): void {
+  const first = order.items.splice(0, 1);
+  console.log(`${order.customer}: ${first} and more`);
+}
+
+function addShipping(order: Order): void {
+  order.price = order.price + 4;
+}
+
+const customer = "Ben";
+const order: Order = { customer: customer, items: ["mug", "pen"], price: 30 };
+
+addGift(order);
+applyCoupon(order);
+printLabel(order);
+addShipping(order);
+
+const items = order.items;
+```
+
+```test
+the mug is still there
+  expect items is ["mug", "pen", "sticker"]
+the label still has the first item on it
+  given customer = "Cleo"
+  prints "Cleo: mug and more"
+```
+
+::: Hint 1
+Print `order.items` after each call.
+:::
+
+::: Hint 2
+`splice` takes values out of an array. This function only needs to look at the first one.
+:::
+
+::: One way to do it
+```ts solution
+interface Order {
+  customer: string;
+  items: string[];
+  price: number;
+}
+
+function addGift(order: Order): void {
+  order.items.push("sticker");
+}
+
+function applyCoupon(order: Order): void {
+  if (order.price > 20) {
+    order.price = order.price - 5;
+  }
+}
+
+function printLabel(order: Order): void {
+  const first = order.items[0];
+  console.log(`${order.customer}: ${first} and more`);
+}
+
+function addShipping(order: Order): void {
+  order.price = order.price + 4;
+}
+
+const customer = "Ben";
+const order: Order = { customer: customer, items: ["mug", "pen"], price: 30 };
+
+addGift(order);
+applyCoupon(order);
+printLabel(order);
+addShipping(order);
+
+const items = order.items;
+```
+:::
+
+## Elsewhere
+
+- [Reading 13: Debugging](https://web.mit.edu/6.102/www/sp25/classes/13-debugging/), from MIT's course on software construction
