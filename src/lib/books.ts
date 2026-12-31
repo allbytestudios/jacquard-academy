@@ -6,14 +6,14 @@ export const about: Record<string, string> = {
   "4": "Learn to understand error messages, track down bugs step by step, and read code that someone else wrote.",
 };
 
-/** One sentence about the game that ends each chapter, for the new front page. The chapters themselves come from the engine. */
-export const games: Record<string, string> = {
-  "rock-paper-scissors": "Write the rules, then play against the computer.",
-  "guess-the-word": "Find a hidden word, one letter at a time.",
-  "guess-the-number": "Find a secret number, with a hint after each guess: too low or too high.",
-  battleship: "Find the ships hidden on a grid, one shot at a time.",
-  "broken-game": "Work out why a game goes wrong, then fix it.",
-  snake: "Steer a snake that grows with everything it eats.",
+/** What each chapter of Programming 101 covers in general, for the new front page. */
+export const chapterAbout: Record<string, string> = {
+  "1": "Get familiar with the editor and primitive types, then write programs that make decisions and repeat steps.",
+  "2": "Store and work with text, lists and objects, and handle values that are missing.",
+  "3": "Describe your data with types, then split programs into functions and write test cases for them.",
+  "4": "Design the shape of your data, and build objects that keep their inner workings private.",
+  "5": "Make sense of error messages, track down bugs with the debugger, and read code someone else wrote.",
+  "6": "Put everything together, starting with tic-tac-toe.",
 };
 
 /** The page of a lesson, or of a milestone that can be played. */

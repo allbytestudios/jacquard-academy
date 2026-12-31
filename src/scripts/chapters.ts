@@ -1,22 +1,19 @@
 import { lessons, programming101, projects, topicsOf } from "@jacquard-engine/lessons";
 import type { LessonProgress } from "@engine/progress";
 import { lessonPath } from "../lib/books";
-import { hasStarted, stepPath } from "./next-up";
-
-const LABELS = { "not started": "Not started", completed: "Completed" };
+import { previewing } from "./preview";
+import { hasStarted, nextUp, stepPath } from "./next-up";
 
 /** Puts a link where the page has only a name, or only a new address on a link that is there. */
 function link(place: Element, href: string): void {
-  const old = place.querySelector("a, .name, h4")!;
+  const old = place.querySelector("a, .name")!;
   if (old instanceof HTMLAnchorElement) return void (old.href = href);
-  const added = Object.assign(document.createElement("a"), { href, textContent: old.textContent });
-  if (old.matches("h4")) old.replaceChildren(added);
-  else old.replaceWith(added);
+  old.replaceWith(Object.assign(document.createElement("a"), { href, textContent: old.textContent }));
 }
 
 /**
- * Shows which chapters are completed, which one the learner is in, and what opens the rest. Here the milestones decide
- * that in a preview too: it shows what a visitor would see, although the lessons of every chapter can be opened.
+ * Shows which chapters are completed, and which one the learner is in. Here the milestones decide that in a preview too:
+ * it shows what a visitor would see, although every chapter can be opened.
  */
 export function showChapters(progress: LessonProgress): void {
   const { title, chapters } = programming101;
@@ -28,30 +25,27 @@ export function showChapters(progress: LessonProgress): void {
     box.dataset.state = state;
     if (state === "current") box.setAttribute("aria-current", "step");
     else box.removeAttribute("aria-current");
-    box.querySelector("details")!.open = state === "current";
     box.querySelector(".where")!.textContent =
       state === "completed" ? "✓ Completed"
-      : state === "current" ? (hasStarted(progress) ? "You are here" : "Start here")
+      : state === "current" ? (hasStarted(progress) ? "You are here" : "")
       : "🔒 Locked";
 
+    const begin = box.querySelector<HTMLAnchorElement>(".begin")!;
+    const start = state === "current" ? nextUp(progress) : undefined;
+    begin.hidden = !start;
+    if (start) begin.href = start.href;
+    begin.textContent = `${hasStarted(progress) ? "Continue" : "Start"} chapter ${chapter.id}`;
+
+    if (state === "locked" && !previewing) continue;
+    // The title leads to the learner's next lesson in the chapter. The others are listed next to it there.
+    const written = topicsOf(chapter).map(({ id }) => id).filter((id) => lessons[id]);
+    const next = written.find((id) => progress.status(id) === "in progress") ?? written.find((id) => progress.status(id) !== "completed") ?? written[0];
+    if (next) link(box.querySelector("h3")!, stepPath(progress, next));
     const { id: game } = chapter.milestone;
-    const play = box.querySelector<HTMLAnchorElement>(".play")!;
-    if (projects[game]) play.href = lessonPath(game);
-    play.hidden = state !== "completed" || !projects[game];
-
-    const percent = progress.percentOf(topicsOf(chapter));
-    box.querySelector("progress")!.value = percent;
-    box.querySelector(".percent")!.textContent = `${percent}%`;
-
-    for (const row of box.querySelectorAll<HTMLElement>("[data-lesson], [data-game]")) {
-      const id = (row.dataset.lesson ?? row.dataset.game)!;
-      if (!lessons[id] && !projects[id]) continue; // It isn't written yet, or not released.
-      const status = progress.status(id);
-      const label = row.querySelector<HTMLElement>(".how-far")!;
-      label.dataset.status = status;
-      label.textContent = status === "in progress" ? `${progress.percent(id)}%` : LABELS[status];
-      link(row, lessons[id] ? stepPath(progress, id) : lessonPath(id));
-    }
+    const row = box.querySelector<HTMLElement>(".milestone")!;
+    if (!projects[game]) continue; // It isn't written yet, or not released.
+    row.dataset.status = progress.status(game);
+    link(row, lessonPath(game));
   }
   const count = document.getElementById("chapters-done")!;
   count.textContent = `${title}: ${completed} of ${chapters.length} chapters completed`;

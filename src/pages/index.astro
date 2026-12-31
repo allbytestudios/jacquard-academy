@@ -11,8 +11,7 @@ import { bookPath, lessonPath } from "../lib/books";
     <p class="tagline now">Learn to code. Build games you can play.</p>
     <p class="tagline next">Learn to code the way professionals do.</p>
     <div class="next">
-      <p class="lede">Write real code from your first lesson. Learn to design, build, test, and organize software, starting with simple games and working toward complex systems built by teams.</p>
-      <p class="lede">These are the foundations of software development, whether you write the code yourself or work with AI.</p>
+      <p class="lede">Write real code from your first lesson. Learn to design, build, test, and organize software, starting with simple games and working toward complex systems built by teams. Every lesson follows <a href="/about/#steps">industry standards</a>: review the spec, confirm the tests and edge cases, develop the code, and verify the delivery. These are the foundations of software development, whether you write the code yourself or work with AI.</p>
       <p class="free">Free and open to everyone. No account or installation required.</p>
       <p id="chapters-done" class="count" hidden></p>
       <p class="go"><a id="go" class="button primary" href={lessonPath(course[0]!.chapters[0]!.topics[0]!.id)}>Start the first lesson</a></p>
@@ -23,18 +22,6 @@ import { bookPath, lessonPath } from "../lib/books";
   <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
 
   {engine.commit === "preview" && <p class="unlock"><button id="unlock" type="button">Draft only: unlock everything</button></p>}
-  <section class="work next" aria-labelledby="work">
-    <h2 id="work">How every lesson works</h2>
-    <p>Good software starts with a spec: exactly what the program should do. Test cases confirm whether code adheres to a spec.</p>
-    <p>Every lesson and game is being built around the same four steps:</p>
-    <ol>
-      <li><strong>Spec</strong> Read what the program should do.</li>
-      <li><strong>Test cases</strong> See which result each input should give.</li>
-      <li><strong>Development</strong> Write the code.</li>
-      <li><strong>Verify</strong> Check that it does what the spec says.</li>
-    </ol>
-    <p>You write JavaScript and TypeScript, because everything here runs in your browser. The ideas behind them, such as types and missing values, carry over to other languages. <a href="/about/">More about how the course works</a></p>
-  </section>
   <div id="curriculum">
   <div class="next"><Chapters /></div>
   <section class="now" aria-label="Curriculum">
@@ -66,9 +53,8 @@ import { bookPath, lessonPath } from "../lib/books";
   .hero { text-align: center; padding: clamp(1rem, 4vw, 2.5rem) 0 2.5rem; }
   .hero h1 { font-size: clamp(2.7rem, 10vw, 5.5rem); line-height: 1.02; }
   .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 var(--heading); margin: .8rem 0 .6rem; }
-  :global(:root[data-next]) .tagline { font-size: clamp(1.1rem, 2.6vw, 1.45rem); font-weight: 700; } :global(:root[data-next]) .work h2 { font-size: 1.6rem; } :global(:root[data-next]) .work li strong { font-size: 1.05rem; font-weight: 700; } :global(:root[data-next]) .lede { font-size: 1rem; }
+  :global(:root[data-next]) .tagline { font-size: clamp(1.1rem, 2.6vw, 1.45rem); font-weight: 700; } :global(:root[data-next]) .lede { font-size: 1rem; }
   .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
-  .lede + .lede { margin-top: .7rem; }
   .free { margin: .6rem 0 1.3rem; font-weight: 700; } .go { margin: 0; } .go .button { padding: .7rem 1.6rem; font-size: 1.15rem; }
   .count { margin: 0 0 .7rem; font-size: 1.15rem; }
   .unlock { text-align: center; font-size: .9rem; }
@@ -91,10 +77,6 @@ import { bookPath, lessonPath } from "../lib/books";
   .meter { display: flex; align-items: center; gap: .9rem; white-space: nowrap; }
   progress { appearance: none; flex: 1; min-width: 0; height: .7rem; border: 1px solid var(--gilt); background: var(--field); }
   progress::-webkit-progress-bar { background: var(--field); } progress::-webkit-progress-value { background: var(--ok); } progress::-moz-progress-bar { background: var(--ok); }
-  .work { max-width: 46rem; margin: 0 auto 2.75rem; text-align: center; } .work h2 { font-size: 2.2rem; color: var(--crimson); }
-  .work ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .8rem; margin: 0 0 1.2rem; padding: 0; list-style: none; counter-reset: step; }
-  .work li { counter-increment: step; padding: .8rem; border: 1px solid var(--gilt); border-radius: 4px; background: var(--panel); line-height: 1.45; }
-  .work li strong { display: block; margin-bottom: .2rem; font: 1.3rem/1.2 var(--heading); color: var(--crimson); } .work li strong::before { content: counter(step) ". "; }
   .card .done { margin-top: auto; color: var(--ok); font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card[href]:hover { transform: none; } }
 </style>
