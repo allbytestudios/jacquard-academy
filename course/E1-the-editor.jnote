@@ -1,0 +1,403 @@
+---
+jnote: 1
+id: E1
+title: The editor
+goal: Learn your way around: how to run and change programs, and how to get help when you're stuck.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+Below is your first program. Click inside it and press **Shift+Enter**, or press the **Run** button below it.
+
+```ts
+console.log("Hello!");
+```
+
+`console.log` prints whatever is inside its parentheses. The **console** is the place where a program shows its messages. Here, that's right below the program.
+
+You'll see `console.log` in almost every program, because it's how we look at a result. It's made of two things that you'll learn about later: `console` is an **object** (Chapter 2), and `log` is a **function** (Chapter 3). You don't need to know how they work yet. For now, just read it as **"print this"**.
+
+Shift+Enter runs the program and moves you on to the next one. If you'd rather stay where you are, use Ctrl+Enter.
+
+**Now make it yours.** Replace `Hello!` with your own name in the program above, and run it again. You can't break anything here, so feel free to experiment. **Ctrl+Z** undoes your last change, and **Reset** brings back the original program. Your changes are saved automatically in this browser.
+
+### What you need to know already
+
+You don't need any programming experience. We do expect that you:
+
+- can type, including symbols like `"`, `(`, `{` and `;`
+- know what files, folders and tabs are
+- can do simple math, like 3 × 4 + 1
+
+Every lesson is optional, and nothing is ever locked. If you already know variables, `if` and loops, feel free to go straight to the milestone at the end of this chapter. A milestone is a small game that you build yourself. It works like a test: completing it confirms that you've understood the chapter.
+
+### How a lesson works
+
+This page is a **notebook**: text with programs in between that you can change and run. Scientists and data analysts use notebooks a lot, and you may have heard of a well-known one, Jupyter. You run one program at a time, and whatever it prints appears right below it.
+
+Every lesson has the same four steps that professional programmers use:
+
+- **Spec** says what something is and exactly how it behaves.
+- **Test cases** show what goes in, and what should come out. You decide what you think a program will print before you run it. It's fine to guess wrong, because that shows you what to look at more closely.
+- **Development** is where you write code yourself.
+- **Verify** is where you prove that you can use it, together with what you learned before.
+
+Below an exercise, you'll see what your program should do. When you run it, each line shows whether your program does that. The bar at the top of the page counts the exercises that you've finished.
+
+**The numbers.** Software has version numbers, like 2.4.1. The three parts are called **major**, **minor** and **patch**. When a new version comes out, one of them goes up: major for a major change, minor for a minor change, and patch for a very small change, such as a repair. We number this course the same way: book, chapter, lesson. So 1.2.3 is the third lesson of Chapter 2, in Book 1, which is Software Development Fundamentals. These aren't decimal numbers, so 1.10 comes after 1.9.
+
+### Comments
+
+The next program has three lines, numbered on the left. Click on line 2 and press **Ctrl+/**. Then run the program.
+
+```ts
+console.log("one");
+console.log("two");
+console.log("three");
+```
+
+Did you see `//` appear? It turns the line into a **comment**, which is a note for people that JavaScript ignores. That's why `two` wasn't printed. Press Ctrl+/ again to bring the line back. Programmers use comments to explain their code, or to turn off a line for a moment.
+
+### Programs that belong together
+
+This program stores a number in a variable called `visitors`. Run it, then run the one below.
+
+```ts
+const visitors = 3;
+
+console.log(visitors);
+```
+
+```ts
+console.log(visitors + 1);
+```
+
+The second program never says what `visitors` is. It uses the one from the program above. This works for programs under the same heading. The test cases, exercises and problems further down each stand on their own.
+
+Every run starts fresh and brings along the programs above that it needs. So it never matters in which order you run things.
+
+### Reading code
+
+Here are a few things you'll see in every program:
+
+- `const` is a **keyword**, which means it's part of the language itself. `visitors` is a name that the programmer chose. Text inside quotes is called a **string**. The editor shows each kind in its own color.
+- `;` ends an instruction, like the period at the end of a sentence. It tells JavaScript's **parser**, the part that reads your code, where one instruction stops and the next one starts. If you leave it out, the parser usually fills it in, and many editors add it for you. We always write it, but you won't have to worry about it here.
+- A dot gives you something that belongs to whatever comes before it. `console.log` is the `log` that belongs to `console`, and `word.length` is the length of `word`. For now, you only need to recognize these two. We'll explain the dot properly in the lesson about objects, in Chapter 2.
+
+The rules for writing code are called **syntax**. These lessons use proper syntax, but we won't spend much time on it, and you don't have to memorize it. Try to recognize it when you see it, and let the editor's colors and suggestions help you write it.
+
+### When you're stuck
+
+There are three ways to get help:
+
+- **Hint** gives you a push in the right direction. You'll find hints below most exercises. Click on one to open it. The next one tells you more, and using them costs you nothing.
+- **What's this?** explains the word or symbol where your cursor is. You can also press F1, or right-click a word. To right-click on a trackpad, click with two fingers. On a Mac, you can also hold Control and click.
+- **Guide** lists everything used in the program and explains each part.
+
+Try it on this program by right-clicking `length`.
+
+```ts
+const word = "notebook";
+const size = word.length;
+
+console.log(size);
+```
+
+Now hold Ctrl and click `size` in the last line. That takes you to the place where `size` is created. Ctrl+click it there, and you'll see every place that uses it. In a long program, this is a great way to find your way around.
+
+The editor also helps you while you type. Write `word.` on a new line, and it suggests what can come after the dot. You can press **Ctrl+Space** to ask for suggestions anywhere.
+
+**Other editors.** Programmers usually write code in an **IDE**. That's a program that puts an editor, a way to run code, and help all in one place. VS Code is a well-known example. What you learn here works there, too, including most of these keys.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### From top to bottom {#top-to-bottom}
+
+JavaScript runs a program one line at a time, from top to bottom. What do you think this prints?
+
+```ts
+console.log("red");
+console.log("green");
+```
+
+::: Why does it print that?
+The first line runs first. Each `console.log` prints on its own line, and the quotes aren't printed.
+:::
+
+Make it print `red`, `green` and `blue`.
+
+```test
+it prints red, then green, then blue
+  prints "red"
+  prints "green"
+  prints "blue"
+```
+
+::: One way to do it
+```ts solution
+console.log("red");
+console.log("green");
+console.log("blue");
+```
+:::
+
+### Names for numbers {#names}
+
+In code, `*` means multiply. What does this print?
+
+```ts
+const tickets = 3;
+const price = 4;
+const total = tickets * price;
+
+console.log(total);
+```
+
+::: Why does it print that?
+`tickets` is 3 and `price` is 4, so `total` is 3 times 4. The program prints the value of `total`, not the word itself.
+:::
+
+Make it print `20`. There's more than one way to do it.
+
+```test
+it prints 20
+  prints "20"
+```
+
+::: One way to do it
+```ts solution
+const tickets = 5;
+const price = 4;
+const total = tickets * price;
+
+console.log(total);
+```
+:::
+
+## Development
+
+### Change a value {#change-a-value}
+
+The variable `color` contains a **string**, which is text inside quotes. Change the program so that `color` is `"green"`, then run it.
+
+```ts
+const color = "blue";
+
+console.log(color);
+```
+
+```test
+color is green
+  expect color is "green"
+```
+
+::: Hint 1
+You only need to change the text inside the quotes.
+:::
+
+::: Hint 2
+Keep both quotes: `const color = "green";`
+:::
+
+::: One way to do it
+```ts solution
+const color = "green";
+
+console.log(color);
+```
+:::
+
+### Ask for a hint {#ask-for-a-hint}
+
+`word` is a string. Set `size` to the number of letters in `word`. The result should be a **number**, and it should work for any word, so don't count the letters yourself. If you don't know how to do this yet, that's fine! Open the first hint below.
+
+```ts
+const word = "elephant";
+const size = 0;
+
+console.log(size);
+```
+
+```test
+elephant has 8 letters
+  expect size is 8
+it works for another word
+  given word = "cat"
+  expect size is 3
+```
+
+::: Hint 1
+One of the programs in the **Spec** did the same thing with a different word.
+:::
+
+::: Hint 2
+A string knows how long it is. Type its name and a dot, and see what the editor suggests.
+:::
+
+::: Hint 3
+Replace the `0` with `word.length`.
+:::
+
+::: One way to do it
+```ts solution
+const word = "elephant";
+const size = word.length;
+
+console.log(size);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Change the program {#make-ten}
+
+`sum` is a **number**: `first` plus `second`. Change the program so that `sum` is 10. There are many ways to do it.
+
+```ts
+const first = 2;
+const second = 3;
+const sum = first + second;
+
+console.log(sum);
+```
+
+```test
+sum is 10
+  expect sum is 10
+```
+
+::: Hint 1
+Which two numbers add up to 10?
+:::
+
+::: Hint 2
+Change the number on line 1, on line 2, or both.
+:::
+
+::: One way to do it
+```ts solution
+const first = 7;
+const second = 3;
+const sum = first + second;
+
+console.log(sum);
+```
+:::
+
+### What does it print? {#order-of-lines}
+
+Read the program line by line. What will it print?
+
+```ts
+const first = 10;
+const second = first + 5;
+
+console.log(second);
+console.log(first);
+```
+
+::: Why does it print that?
+`second` is 10 + 5. It's printed first because its `console.log` comes first.
+:::
+
+### Where would you look? {#unknown-word}
+
+You're reading a program and don't know what the word `const` means. What's the fastest way to find out?
+
+Decide first, and then open the answers.
+
+::: Right-click the word.
+**This is the best choice.** It explains the word right where you see it. F1 and **What's this?** do the same for the word at your cursor.
+:::
+
+::: Open a hint.
+A hint helps you solve an exercise, but it doesn't explain a word.
+:::
+
+::: Press **Reset**.
+This brings back the original program. You'd lose your changes, and you still wouldn't know what the word means.
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Change the program {#make-hundred}
+
+`score` is a **number**: `rounds` times `points`. Change the program so that `score` is 100. There are many ways to do it.
+
+```ts
+const rounds = 4;
+const points = 5;
+const score = rounds * points;
+
+console.log(score);
+```
+
+```test
+score is 100
+  expect score is 100
+```
+
+::: Hint 1
+Which two numbers give you 100 when you multiply them?
+:::
+
+::: Hint 2
+Change the number on line 1, on line 2, or both.
+:::
+
+::: One way to do it
+```ts solution
+const rounds = 20;
+const points = 5;
+const score = rounds * points;
+
+console.log(score);
+```
+:::
+
+### What does it print? {#order-of-names}
+
+Read the program line by line. What will it print?
+
+```ts
+const small = 2;
+const big = small * 10;
+
+console.log(small);
+console.log(big);
+```
+
+::: Why does it print that?
+`big` is 2 times 10. The program runs from top to bottom, so `small` is printed first.
+:::
+
+### Where would you look? {#where-made}
+
+A long program uses the name `total` in its last line, and you want to see where `total` is created. What's the fastest way to find it?
+
+Decide first, and then open the answers.
+
+::: Read the program from the top.
+This works, but it takes a while, and it's easy to miss the line.
+:::
+
+::: Ctrl+click the name.
+**This is the best choice.** It takes you straight to the line that creates it. Ctrl+click it there to see everything that uses it.
+:::
+
+::: Press **Run**.
+This shows you what the program prints, not where a name comes from.
+:::
+
+## Elsewhere
+
+- [Project Jupyter, the inspiration for these notebooks](https://jupyter.org/)

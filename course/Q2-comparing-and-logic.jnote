@@ -1,0 +1,486 @@
+---
+jnote: 1
+id: Q2
+title: Comparing and logic
+goal: Ask yes-or-no questions about values, and combine the answers.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+Programs often have to make decisions. Is the player old enough? Is the answer right? Each decision starts with a yes-or-no question. In code, the answer is `true` or `false`, and we call that a **boolean**.
+
+`>` means "greater than" and `<` means "less than". If you add an `=`, equal numbers count too: `>=` means "greater than or equal to", and `<=` means "less than or equal to". What do you think these three lines print?
+
+```ts
+const age = 13;
+
+console.log(age > 12);
+console.log(age > 13);
+console.log(age >= 13);
+```
+
+13 isn't greater than 13, but it is greater than or equal to 13. It's a good habit to ask yourself what should happen when the two numbers are exactly the same.
+
+To ask whether two values are the same, use **three** equals signs: `===`. A single `=` already has another job, because it stores a value in a variable. To ask whether two values are different, use `!==`.
+
+```ts
+const answer = "yes";
+
+console.log(answer === "yes");
+console.log(answer === "Yes");
+console.log(answer !== "no");
+```
+
+Two strings are only equal if every letter matches, including capitals.
+
+The answer to a question is a value too, so you can store it in a variable. You can also combine answers:
+
+- `&&` means **and**. It's true when both sides are true.
+- `||` means **or**. It's true when at least one side is true.
+- `!` means **not**. It turns true into false, and false into true.
+
+```ts
+const hungry = true;
+const hasFood = false;
+
+console.log(hungry && hasFood);
+console.log(hungry || hasFood);
+console.log(!hasFood);
+```
+
+Try reading it out loud. "Hungry **and** has food" isn't true, but "hungry **or** has food" is.
+
+`&&` and `||` need a complete question on both sides. In English, you might ask "is the age over 5 and under 10?". In code, you have to write the variable's name in both questions.
+
+```ts
+const years = 7;
+
+console.log(years > 5 && years < 10);
+```
+
+Try changing `years` to 5, 10 and 12. Each time, decide what you think it will print before you run it.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Right at the limit {#at-the-edge}
+
+What does this print?
+
+```ts
+const height = 120;
+
+console.log(height > 120);
+console.log(height <= 120);
+```
+
+::: Why does it print that?
+120 isn't greater than 120. But it is equal to 120, and that's enough for `<=`.
+:::
+
+Make it print `true` and `false` by changing only the number on line 1.
+
+```test
+it prints true, then false
+  prints "true"
+  prints "false"
+```
+
+::: One way to do it
+```ts solution
+const height = 121;
+
+console.log(height > 120);
+console.log(height <= 120);
+```
+:::
+
+### And, or {#and-or}
+
+What does this print?
+
+```ts
+const sunny = true;
+const weekend = false;
+
+console.log(sunny && weekend);
+console.log(sunny || weekend);
+console.log(sunny && !weekend);
+```
+
+::: Why does it print that?
+Only one of the two is true, so "and" gives false and "or" gives true. In the last line, `!weekend` is true, so both sides are true.
+:::
+
+Make it print `true`, `true` and `false`.
+
+```test
+it prints true, then true, then false
+  prints "true"
+  prints "true"
+  prints "false"
+```
+
+::: One way to do it
+```ts solution
+const sunny = true;
+const weekend = true;
+
+console.log(sunny && weekend);
+console.log(sunny || weekend);
+console.log(sunny && !weekend);
+```
+:::
+
+### The same? {#same-text}
+
+What does this print?
+
+```ts
+const first = "rock";
+const second = "paper";
+
+console.log(first === second);
+console.log(first === "rock" && second === "paper");
+```
+
+::: Why does it print that?
+The two strings are different, so the first line is false. But the first one is rock and the second one is paper, so both questions in the last line are true.
+:::
+
+Make it print `true` and `false`.
+
+```test
+it prints true, then false
+  prints "true"
+  prints "false"
+```
+
+::: One way to do it
+```ts solution
+const first = "rock";
+const second = "rock";
+
+console.log(first === second);
+console.log(first === "rock" && second === "paper");
+```
+:::
+
+## Development
+
+### Old enough {#may-enter}
+
+`age` is a number. Create a variable named `allowed` that says whether this person can come in. It should be a **boolean**: true if they are 12 or older, and false if they're younger.
+
+```ts
+const age = 15;
+
+```
+
+```test
+15 is allowed
+  expect allowed is true
+11 is not
+  given age = 11
+  expect allowed is false
+exactly 12 is allowed
+  given age = 12
+  expect allowed is true
+```
+
+::: Hint 1
+The question itself gives you true or false, so you can store it in the variable directly.
+:::
+
+::: Hint 2
+"12 or older" includes 12. Which symbol does that?
+:::
+
+::: One way to do it
+```ts solution
+const age = 15;
+
+const allowed = age >= 12;
+```
+:::
+
+### The same choice {#same-choice}
+
+`mine` and `yours` are strings. Create a variable named `same` that says whether they're equal. It should be a **boolean**.
+
+```ts
+const mine = "red";
+const yours = "blue";
+
+```
+
+```test
+red and blue are different
+  expect same is false
+blue and blue are the same
+  given mine = "blue"
+  expect same is true
+it works for other strings
+  given mine = "green"
+  given yours = "green"
+  expect same is true
+```
+
+::: Hint 1
+You need three equals signs to compare.
+:::
+
+::: Hint 2
+Compare the variables themselves, not the strings inside them: `mine === yours`.
+:::
+
+::: One way to do it
+```ts solution
+const mine = "red";
+const yours = "blue";
+
+const same = mine === yours;
+```
+:::
+
+### In between {#in-between}
+
+`temperature` is a number. Create a variable named `pleasant` that says whether it's nice outside. It should be a **boolean**: true from 18 to 25, including 18 and 25 themselves.
+
+```ts
+const temperature = 20;
+
+```
+
+```test
+20 is pleasant
+  expect pleasant is true
+17 is too cold
+  given temperature = 17
+  expect pleasant is false
+26 is too warm
+  given temperature = 26
+  expect pleasant is false
+18 is pleasant
+  given temperature = 18
+  expect pleasant is true
+25 is pleasant
+  given temperature = 25
+  expect pleasant is true
+```
+
+::: Hint 1
+There are two questions here, and both answers have to be true.
+:::
+
+::: Hint 2
+Write `temperature` on both sides of `&&`.
+:::
+
+::: One way to do it
+```ts solution
+const temperature = 20;
+
+const pleasant = temperature >= 18 && temperature <= 25;
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Free entry {#free-entry}
+
+`age` is a number. Children under 6 get in for free, and so does everyone who is 65 or older. Create a variable named `free` that says whether this person gets in for free. It should be a **boolean**.
+
+```ts
+const age = 4;
+
+```
+
+```test
+4 is free
+  expect free is true
+30 is not
+  given age = 30
+  expect free is false
+70 is free
+  given age = 70
+  expect free is true
+exactly 6 is not
+  given age = 6
+  expect free is false
+exactly 65 is
+  given age = 65
+  expect free is true
+```
+
+::: Hint 1
+Only one of the two answers has to be true.
+:::
+
+::: Hint 2
+"Under 6" doesn't include 6, but "65 or older" does include 65.
+:::
+
+::: One way to do it
+```ts solution
+const age = 4;
+
+const free = age < 6 || age >= 65;
+```
+:::
+
+### What does it print? {#logic-door}
+
+Read the program line by line. What will it print?
+
+```ts
+const hasKey = false;
+const open = true;
+
+console.log(hasKey || open);
+console.log(!open || hasKey);
+```
+
+::: Why does it print that?
+In the first question, `open` is true, and one is enough for "or". In the second, `!open` and `hasKey` are both false.
+:::
+
+### The order {#add-shipping}
+
+`price` and `amount` are numbers. Create a variable named `total` for the cost of the whole order: the price times the amount, plus 3 for shipping. It should be a **number**.
+
+```ts
+const price = 5;
+const amount = 2;
+
+```
+
+```test
+2 times 5, plus 3, is 13
+  expect total is 13
+it works for other numbers
+  given price = 1
+  given amount = 9
+  expect total is 12
+```
+
+::: Hint 1
+You don't need to compare anything here.
+:::
+
+::: Hint 2
+Multiplying happens before adding, so you don't need parentheses.
+:::
+
+::: One way to do it
+```ts solution
+const price = 5;
+const amount = 2;
+
+const total = price * amount + 3;
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Not safe {#wrong-weather}
+
+`wind` is a number that comes from a wind meter. A drone can't fly when the wind is 40 or more. It also can't fly when the number is below 0, because that means the meter is broken. Create a variable named `grounded` that says whether the drone has to stay on the ground. It should be a **boolean**.
+
+```ts
+const wind = 55;
+
+```
+
+```test
+55 is too much
+  expect grounded is true
+20 is fine
+  given wind = 20
+  expect grounded is false
+-1 means the meter is broken
+  given wind = -1
+  expect grounded is true
+exactly 0 is fine
+  given wind = 0
+  expect grounded is false
+exactly 40 is too much
+  given wind = 40
+  expect grounded is true
+```
+
+::: Hint 1
+Only one of the two answers has to be true.
+:::
+
+::: Hint 2
+"Below 0" doesn't include 0, but "40 or more" does include 40.
+:::
+
+::: One way to do it
+```ts solution
+const wind = 55;
+
+const grounded = wind < 0 || wind >= 40;
+```
+:::
+
+### What does it print? {#logic-game}
+
+Read the program line by line. What will it print?
+
+```ts
+const score = 10;
+const lives = 0;
+
+console.log(score >= 10 && lives > 0);
+console.log(score > 10 || lives === 0);
+```
+
+::: Why does it print that?
+In the first question, `lives > 0` is false, and "and" needs both. In the second, `lives === 0` is true, and one is enough for "or".
+:::
+
+### The label {#add-label}
+
+`size` and `color` are strings. Create a variable named `label` that joins them with a space in between, like `large red`. It should be a **string**.
+
+```ts
+const size = "large";
+const color = "red";
+
+```
+
+```test
+it is large red
+  expect label is "large red"
+it works for other strings
+  given size = "small"
+  given color = "blue"
+  expect label is "small blue"
+```
+
+::: Hint 1
+You don't need to compare anything here.
+:::
+
+::: Hint 2
+A space can be a string too: `" "`.
+:::
+
+::: One way to do it
+```ts solution
+const size = "large";
+const color = "red";
+
+const label = size + " " + color;
+```
+:::

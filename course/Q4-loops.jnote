@@ -1,0 +1,625 @@
+---
+jnote: 1
+id: Q4
+title: Loops
+goal: Repeat lines of code, either a fixed number of times or until something happens.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+Computers are good at repeating things. A **loop** runs the lines between `{` and `}` again and again. A `while` loop keeps going as long as its question is true. Keep an eye on `count`. What does this print?
+
+```ts
+let count = 1;
+
+while (count <= 3) {
+  console.log(count);
+  count = count + 1;
+}
+console.log("done");
+```
+
+The loop asks its question again before every round. After the third round, `count` is 4, so the answer is false and the program continues below the loop.
+
+The last line inside the loop is important. Without it, `count` would stay 1 and the loop would never end. If that ever happens to you, press **Stop**.
+
+Counting is so common that it has its own loop, called `for`. Inside its parentheses are three parts: where to start, how long to keep going, and what to do after each round. `i++` is a short way to write `i = i + 1`.
+
+```ts
+for (let i = 0; i < 3; i++) {
+  console.log(i);
+}
+```
+
+The loop ran three times, with `i` as 0, 1 and 2. Programmers usually start counting at 0. You'll see why when we get to strings and arrays.
+
+We often use a loop to work something out bit by bit. To do that, create a variable **before** the loop and change it in every round. Keep an eye on `total` here.
+
+```ts
+let total = 0;
+
+for (let i = 1; i <= 4; i++) {
+  total = total + i;
+}
+console.log(total);
+```
+
+`total` becomes 1, then 3, then 6, and finally 10. We create it before the loop because otherwise it would start at 0 again in every round.
+
+You can put an `if` inside a loop, so that something only happens in some of the rounds. What does this print?
+
+```ts
+for (let i = 1; i <= 5; i++) {
+  if (i > 3) {
+    console.log(i);
+  }
+}
+```
+
+The loop runs five times, but the `if` only lets two of those rounds print something.
+
+**Which loop should you use?** Use `for` when you know how many rounds you need. Use `while` when you want to keep going until something happens, like a player reaching 3 points.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### How many times? {#how-often}
+
+What does this print?
+
+```ts
+for (let i = 0; i < 4; i++) {
+  console.log("hop");
+}
+```
+
+::: Why does it print that?
+`i` is 0, 1, 2 and 3, which makes four rounds. When `i` is 4, `i < 4` is false and the loop stops.
+:::
+
+Make it print `hop` twice. You can change anything you like, as long as you still use a loop.
+
+```test
+it prints hop, then hop
+  prints "hop"
+  prints "hop"
+```
+
+::: One way to do it
+```ts solution
+for (let i = 0; i < 2; i++) {
+  console.log("hop");
+}
+```
+:::
+
+### Until it is small {#halving-loop}
+
+Keep track of `left` in every round. What does this print?
+
+```ts
+let left = 20;
+let rounds = 0;
+
+while (left > 5) {
+  left = left / 2;
+  rounds = rounds + 1;
+}
+console.log(rounds);
+```
+
+::: Why does it print that?
+`left` goes from 20 to 10, and then to 5. Since 5 isn't greater than 5, there's no third round.
+:::
+
+Make it print `3`. You can change anything you like, as long as you still use a loop.
+
+```test
+it prints 3
+  prints "3"
+```
+
+::: One way to do it
+```ts solution
+let left = 40;
+let rounds = 0;
+
+while (left > 5) {
+  left = left / 2;
+  rounds = rounds + 1;
+}
+console.log(rounds);
+```
+:::
+
+### Counting some of them {#count-some}
+
+What does this print?
+
+```ts
+let found = 0;
+
+for (let i = 1; i <= 10; i++) {
+  if (i >= 8) {
+    found = found + 1;
+  }
+}
+console.log(found);
+```
+
+::: Why does it print that?
+There are ten rounds, but only 8, 9 and 10 are 8 or more.
+:::
+
+Make it print `6`. You can change anything you like, as long as you still use a loop.
+
+```test
+it prints 6
+  prints "6"
+```
+
+::: One way to do it
+```ts solution
+let found = 0;
+
+for (let i = 1; i <= 10; i++) {
+  if (i >= 5) {
+    found = found + 1;
+  }
+}
+console.log(found);
+```
+:::
+
+## Development
+
+### Add them up {#add-up-to}
+
+`last` is a number. Add up all the numbers from 1 to `last`, including `last` itself, and store the result, a **number**, in `sum`. We've already created `sum` and written the loop for you, so you only need to write what happens inside it.
+
+```ts
+const last = 5;
+let sum = 0;
+
+for (let i = 1; i <= last; i++) {
+
+}
+```
+
+```test
+1 to 5 adds up to 15
+  expect sum is 15
+1 to 3 adds up to 6
+  given last = 3
+  expect sum is 6
+when `last` is 0, there's nothing to add
+  given last = 0
+  expect sum is 0
+```
+
+::: Hint 1
+In each round, `i` is the next number you need to add.
+:::
+
+::: Hint 2
+Inside the loop: `sum = sum + i;`
+:::
+
+::: One way to do it
+```ts solution
+const last = 5;
+let sum = 0;
+
+for (let i = 1; i <= last; i++) {
+  sum = sum + i;
+}
+```
+:::
+
+### A row of stars {#row-of-stars}
+
+`length` is a number. Use a loop to make a row of that many stars, and store it in `row` as a **string**. For example, if `length` is 4, `row` should be `****`. We've already created `row` for you, as an empty string.
+
+```ts
+const length = 4;
+let row = "";
+
+```
+
+```test
+4 stars
+  expect row is "****"
+7 stars
+  given length = 7
+  expect row is "*******"
+no stars
+  given length = 0
+  expect row is ""
+```
+
+::: Hint 1
+You know how many rounds you need, so use `for`.
+:::
+
+::: Hint 2
+In each round, add one star to the end: `row = row + "*";`
+:::
+
+::: One way to do it
+```ts solution
+const length = 4;
+let row = "";
+
+for (let i = 0; i < length; i++) {
+  row = row + "*";
+}
+```
+:::
+
+### Saving up {#save-up}
+
+You start with nothing and save 15 each week. How many weeks does it take to have at least `goal`? We've already created `weeks` for you. Use a loop, where each round is one week, and store the answer, a **number**, in `weeks`.
+
+```ts
+const goal = 50;
+let saved = 0;
+let weeks = 0;
+
+```
+
+```test
+50 takes 4 weeks
+  expect weeks is 4
+exactly 30 takes 2 weeks
+  given goal = 30
+  expect weeks is 2
+with a goal of 0, you're done right away
+  given goal = 0
+  expect weeks is 0
+```
+
+::: Hint 1
+You keep going until something happens, so use `while`.
+:::
+
+::: Hint 2
+Keep going as long as `saved` is less than `goal`.
+:::
+
+::: Hint 3
+In each round, add 15 to `saved` and 1 to `weeks`.
+:::
+
+::: One way to do it
+```ts solution
+const goal = 50;
+let saved = 0;
+let weeks = 0;
+
+while (saved < goal) {
+  saved = saved + 15;
+  weeks = weeks + 1;
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Skipping some {#cold-days}
+
+`last` is a number. Add up all the numbers from 1 to `last`, including `last` itself, but skip the number 3. Store the result, a **number**, in `total`.
+
+We've already created `total` and written the loop for you, so you only need to write what happens inside it.
+
+```ts
+const last = 5;
+let total = 0;
+
+for (let i = 1; i <= last; i++) {
+  // Should this number be added?
+}
+```
+
+```test
+1 + 2 + 4 + 5 is 12
+  expect total is 12
+up to 2, there's no 3 to skip
+  given last = 2
+  expect total is 3
+up to 3, it's 1 + 2
+  given last = 3
+  expect total is 3
+```
+
+::: Hint 1
+Use `if` to ask a question about `i`.
+:::
+
+::: Hint 2
+`!==` means "is different from".
+:::
+
+::: One way to do it
+```ts solution
+const last = 5;
+let total = 0;
+
+for (let i = 1; i <= last; i++) {
+  if (i !== 3) {
+    total = total + i;
+  }
+}
+```
+:::
+
+### The snail {#climb}
+
+A snail is climbing a wall. `wall` is the height of the wall in meters, as a number, and the snail climbs 3 meters every day. How many days does it take to reach the top? Use a loop, where each round is one day, and store the answer, a **number**, in a new variable named `days`.
+
+```ts
+const wall = 10;
+let height = 0;
+
+```
+
+```test
+10 meters takes 4 days
+  expect days is 4
+exactly 6 meters takes 2 days
+  given wall = 6
+  expect days is 2
+a wall of 0 takes no time
+  given wall = 0
+  expect days is 0
+```
+
+::: Hint 1
+Create `days` before the loop, with `let`.
+:::
+
+::: Hint 2
+Keep going `while` the snail is lower than the top of the wall.
+:::
+
+::: One way to do it
+```ts solution
+const wall = 10;
+let height = 0;
+let days = 0;
+
+while (height < wall) {
+  height = height + 3;
+  days = days + 1;
+}
+```
+:::
+
+### What does it print? {#loop-and-if}
+
+Read the program and go through the loop one round at a time. What will it print?
+
+```ts
+let points = 0;
+
+for (let i = 1; i <= 4; i++) {
+  if (i === 2) {
+    points = points + 10;
+  } else {
+    points = points + 1;
+  }
+}
+console.log(points);
+```
+
+::: Why does it print that?
+Rounds 1, 3 and 4 each add 1. Round 2 adds 10.
+:::
+
+### Who is ahead? {#winner}
+
+`red` and `blue` are the points of two teams, as numbers. Set `ahead` to the **string** `red` or `blue`, depending on which team has more points, or to `nobody` if they have the same number of points. We've already created `ahead` for you, as an empty string.
+
+```ts
+const red = 3;
+const blue = 5;
+let ahead = "";
+
+```
+
+```test
+3 against 5 is blue
+  expect ahead is "blue"
+7 against 5 is red
+  given red = 7
+  expect ahead is "red"
+5 against 5 is nobody
+  given red = 5
+  expect ahead is "nobody"
+```
+
+::: Hint 1
+Nothing repeats here, so you don't need a loop.
+:::
+
+::: Hint 2
+To choose between three answers, use `if`, `else if` and `else`.
+:::
+
+::: One way to do it
+```ts solution
+const red = 3;
+const blue = 5;
+let ahead = "";
+
+if (red > blue) {
+  ahead = "red";
+} else if (blue > red) {
+  ahead = "blue";
+} else {
+  ahead = "nobody";
+}
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Only the big ones {#big-ones}
+
+`last` is a number. Go through all the numbers from 1 to `last`, including `last` itself, but only add up the ones that are greater than 3. Store the result, a **number**, in `total`.
+
+We've already created `total` and written the loop for you, so you only need to write what happens inside it.
+
+```ts
+const last = 6;
+let total = 0;
+
+for (let i = 1; i <= last; i++) {
+  // Should this number be added?
+}
+```
+
+```test
+4 + 5 + 6 is 15
+  expect total is 15
+up to 4, it's only 4
+  given last = 4
+  expect total is 4
+up to 3, there's nothing to add
+  given last = 3
+  expect total is 0
+```
+
+::: Hint 1
+Use `if` to ask a question about `i`.
+:::
+
+::: Hint 2
+"Greater than 3" doesn't include 3 itself.
+:::
+
+::: One way to do it
+```ts solution
+const last = 6;
+let total = 0;
+
+for (let i = 1; i <= last; i++) {
+  if (i > 3) {
+    total = total + i;
+  }
+}
+```
+:::
+
+### The candle {#candle}
+
+A candle is burning. `candle` is its length in centimeters, as a number, and it gets 4 centimeters shorter every hour. How many hours does it take until nothing is left? Use a loop, where each round is one hour, and store the answer, a **number**, in a new variable named `hours`.
+
+```ts
+let candle = 18;
+
+```
+
+```test
+18 centimeters takes 5 hours
+  expect hours is 5
+exactly 8 centimeters takes 2 hours
+  given candle = 8
+  expect hours is 2
+a candle of 0 takes no time
+  given candle = 0
+  expect hours is 0
+```
+
+::: Hint 1
+Create `hours` before the loop, with `let`.
+:::
+
+::: Hint 2
+Keep going `while` the candle is longer than 0.
+:::
+
+::: One way to do it
+```ts solution
+let candle = 18;
+
+let hours = 0;
+while (candle > 0) {
+  candle = candle - 4;
+  hours = hours + 1;
+}
+```
+:::
+
+### What does it print? {#loop-and-reset}
+
+Read the program and go through the loop one round at a time. What will it print?
+
+```ts
+let points = 0;
+
+for (let i = 1; i <= 4; i++) {
+  points = points + 2;
+  if (i === 3) {
+    points = 0;
+  }
+}
+console.log(points);
+```
+
+::: Why does it print that?
+After round 3, `points` goes back to 0. Round 4 adds 2.
+:::
+
+### Too high, too low {#guess-check}
+
+Someone is guessing a secret number. `secret` and `guess` are both numbers. Set `answer` to the right **string**: `too low` if the guess is below the secret number, `too high` if it's above, and `right` if they're the same. We've already created `answer` for you, as an empty string.
+
+```ts
+const secret = 12;
+const guess = 20;
+let answer = "";
+
+```
+
+```test
+20 is too high for 12
+  expect answer is "too high"
+3 is too low
+  given guess = 3
+  expect answer is "too low"
+12 is right
+  given guess = 12
+  expect answer is "right"
+```
+
+::: Hint 1
+Nothing repeats here, so you don't need a loop.
+:::
+
+::: Hint 2
+To choose between three answers, use `if`, `else if` and `else`.
+:::
+
+::: One way to do it
+```ts solution
+const secret = 12;
+const guess = 20;
+let answer = "";
+
+if (guess < secret) {
+  answer = "too low";
+} else if (guess > secret) {
+  answer = "too high";
+} else {
+  answer = "right";
+}
+```
+:::

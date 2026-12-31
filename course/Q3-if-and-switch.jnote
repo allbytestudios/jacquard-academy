@@ -1,0 +1,639 @@
+---
+jnote: 1
+id: Q3
+title: if, switch and ? :
+goal: Make a program choose what to do, depending on the answer to a question.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+So far, every line in our programs has run. With `if`, we can run some lines only when the answer to a question is true. The question goes inside parentheses, and the lines go between `{` and `}`. What does this print?
+
+```ts
+const age = 10;
+
+if (age < 12) {
+  console.log("child ticket");
+}
+console.log("welcome");
+```
+
+Change `age` to 30 and run it again. This time, the line inside the `{ }` is skipped. The last line is outside of them, so it always runs.
+
+Use `else` for what should happen when the answer is false. If you have more questions, you can put `else if` in between. JavaScript goes from top to bottom and only runs the **first** part whose question is true. Which part is that here?
+
+```ts
+const score = 80;
+
+if (score >= 90) {
+  console.log("excellent");
+} else if (score >= 50) {
+  console.log("passed");
+} else if (score >= 20) {
+  console.log("nearly");
+} else {
+  console.log("try again");
+}
+```
+
+80 is also more than 20, but JavaScript never gets to that question, because "passed" came first. That's why the order matters: put the strictest question at the top.
+
+We often use `if` to decide what goes into a variable. Create the variable with `let` **before** the `if`, then give it a value inside. A variable created inside `{ }` only exists there.
+
+```ts
+const hour = 9;
+let greeting = "Good evening";
+
+if (hour < 12) {
+  greeting = "Good morning";
+}
+console.log(greeting);
+```
+
+`greeting` starts with one value, and the `if` replaces it when it needs to.
+
+There are two shorter ways to write certain choices. The first is `? :`, which picks one of two values. Write the question, then `?`, the value for true, `:`, and the value for false.
+
+```ts
+const points = 1;
+const word = points === 1 ? "point" : "points";
+
+console.log(word);
+```
+
+This is handy for a simple choice between two values. For anything longer, `if` is easier to read.
+
+The second is `switch`, which compares one value with several others. Each `case` ends with `break`, and `default` handles everything else.
+
+```ts
+const light = "orange";
+
+switch (light) {
+  case "green":
+    console.log("go");
+    break;
+  case "orange":
+    console.log("slow down");
+    break;
+  default:
+    console.log("stop");
+}
+```
+
+Delete the `break;` under "slow down" and run it again. Without the `break`, JavaScript just keeps going into the next part. Lots of programmers have made this mistake.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### The first one that's true {#first-true}
+
+What does this print?
+
+```ts
+const amount = 15;
+
+if (amount > 5) {
+  console.log("some");
+} else if (amount > 10) {
+  console.log("many");
+} else {
+  console.log("few");
+}
+```
+
+::: Why does it print that?
+15 is more than 5, so the first part runs and the rest is skipped. This program can never print "many", because every number over 10 is also over 5.
+:::
+
+Make it print `many` without changing the 15.
+
+```test
+it prints many
+  prints "many"
+```
+
+::: One way to do it
+```ts solution
+const amount = 15;
+
+if (amount > 10) {
+  console.log("many");
+} else if (amount > 5) {
+  console.log("some");
+} else {
+  console.log("few");
+}
+```
+:::
+
+### Two separate questions {#two-ifs}
+
+There's no `else` here. What does this print?
+
+```ts
+const speed = 60;
+
+if (speed > 30) {
+  console.log("fast");
+}
+if (speed > 50) {
+  console.log("too fast");
+}
+```
+
+::: Why does it print that?
+Without `else`, these are two separate questions. JavaScript asks both of them, and both are true.
+:::
+
+Make it print only `fast`.
+
+```test
+it prints fast
+  prints "fast"
+```
+
+::: One way to do it
+```ts solution
+const speed = 40;
+
+if (speed > 30) {
+  console.log("fast");
+}
+if (speed > 50) {
+  console.log("too fast");
+}
+```
+:::
+
+### An if inside an if {#if-inside-if}
+
+What does this print?
+
+```ts
+const player = "rock";
+const computer = "scissors";
+
+if (player === computer) {
+  console.log("draw");
+} else {
+  if (computer === "scissors") {
+    console.log("rock wins");
+  }
+}
+```
+
+::: Why does it print that?
+The strings are different, so the `else` part runs. Inside it is another question, and that one is true.
+:::
+
+Make it print `draw`.
+
+```test
+it prints draw
+  prints "draw"
+```
+
+::: One way to do it
+```ts solution
+const player = "rock";
+const computer = "rock";
+
+if (player === computer) {
+  console.log("draw");
+} else {
+  if (computer === "scissors") {
+    console.log("rock wins");
+  }
+}
+```
+:::
+
+## Development
+
+### The ticket price {#ticket-price}
+
+`age` is a number. We've already created `price` for you, and it starts at 10. Children under 12 only pay 6. Use `if` to make sure `price` is the right **number**.
+
+```ts
+const age = 9;
+let price = 10;
+
+```
+
+```test
+a child of 9 pays 6
+  expect price is 6
+someone of 40 pays 10
+  given age = 40
+  expect price is 10
+exactly 12 pays 10
+  given age = 12
+  expect price is 10
+```
+
+::: Hint 1
+The price is already right for everyone except children.
+:::
+
+::: Hint 2
+Give `price` a new value inside the `{ }`. You don't need `let` for that.
+:::
+
+::: One way to do it
+```ts solution
+const age = 9;
+let price = 10;
+
+if (age < 12) {
+  price = 6;
+}
+```
+:::
+
+### Three answers {#sign-of-number}
+
+`change` is a number that says how much the temperature changed. We've already created `trend` for you, as an empty string. Set it to the right **string**: `up` if the change is above 0, `down` if it's below 0, and `same` if it's exactly 0.
+
+```ts
+const change = 3;
+let trend = "";
+
+```
+
+```test
+3 is up
+  expect trend is "up"
+-2 is down
+  given change = -2
+  expect trend is "down"
+0 is the same
+  given change = 0
+  expect trend is "same"
+```
+
+::: Hint 1
+To choose between three answers, use `if`, `else if` and `else`.
+:::
+
+::: Hint 2
+You don't need a question for the last one. If the number isn't above or below 0, it has to be 0.
+:::
+
+::: One way to do it
+```ts solution
+const change = 3;
+let trend = "";
+
+if (change > 0) {
+  trend = "up";
+} else if (change < 0) {
+  trend = "down";
+} else {
+  trend = "same";
+}
+```
+:::
+
+### Two things at once {#two-conditions}
+
+`day` is a string, and `raining` is a boolean. We've already created `plan` for you, and it starts as `work`. If it's `Sunday` and it isn't raining, change `plan` to the **string** `picnic`.
+
+```ts
+const day = "Sunday";
+const raining = false;
+let plan = "work";
+
+```
+
+```test
+a dry Sunday is perfect for a picnic
+  expect plan is "picnic"
+a wet Sunday is not
+  given raining = true
+  expect plan is "work"
+a dry Monday is not
+  given day = "Monday"
+  expect plan is "work"
+```
+
+::: Hint 1
+Both have to be true. Which symbol means "and"?
+:::
+
+::: Hint 2
+`!raining` means "not raining".
+:::
+
+::: One way to do it
+```ts solution
+const day = "Sunday";
+const raining = false;
+let plan = "work";
+
+if (day === "Sunday" && !raining) {
+  plan = "picnic";
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Sending a parcel {#parcel}
+
+`weight` is the weight of a parcel in kilos, as a number. Sending it costs 4 if it weighs up to 2 kilos, 7 if it weighs up to 10 kilos, and 15 if it's any heavier. A parcel of exactly 2 or 10 kilos still gets the lower price.
+
+We've already created `cost` and written the first question for you. Write the rest, so that `cost` is the right **number**.
+
+```ts
+const weight = 5;
+let cost = 0;
+
+if (weight <= 2) {
+  cost = 4;
+}
+```
+
+```test
+5 kilos cost 7
+  expect cost is 7
+1 kilo costs 4
+  given weight = 1
+  expect cost is 4
+exactly 2 kilos cost 4
+  given weight = 2
+  expect cost is 4
+exactly 10 kilos cost 7
+  given weight = 10
+  expect cost is 7
+20 kilos cost 15
+  given weight = 20
+  expect cost is 15
+```
+
+::: Hint 1
+Continue after the `}` with `else if`.
+:::
+
+::: Hint 2
+You don't need a question for the heaviest parcels, just `else`.
+:::
+
+::: One way to do it
+```ts solution
+const weight = 5;
+let cost = 0;
+
+if (weight <= 2) {
+  cost = 4;
+} else if (weight <= 10) {
+  cost = 7;
+} else {
+  cost = 15;
+}
+```
+:::
+
+### Find the mistake {#repair-order-of-questions}
+
+`medal` should be a **string**: `gold` for 90 points or more, `silver` for 70 or more, and `none` for anything less. The program runs, but someone with 95 points gets the wrong medal. Fix it.
+
+```ts
+const points = 95;
+let medal = "none";
+
+if (points >= 70) {
+  medal = "silver";
+} else if (points >= 90) {
+  medal = "gold";
+}
+
+console.log(medal);
+```
+
+```test
+95 points is gold
+  expect medal is "gold"
+75 points is silver
+  given points = 75
+  expect medal is "silver"
+10 points is none
+  given points = 10
+  expect medal is "none"
+```
+
+::: Hint 1
+Which question does JavaScript ask first? Is it true for 95?
+:::
+
+::: Hint 2
+Put the strictest question at the top.
+:::
+
+::: One way to do it
+```ts solution
+const points = 95;
+let medal = "none";
+
+if (points >= 90) {
+  medal = "gold";
+} else if (points >= 70) {
+  medal = "silver";
+}
+
+console.log(medal);
+```
+:::
+
+### The ride {#can-ride}
+
+`height` is a number, and `withAdult` is a boolean. Anyone who is 140 or taller can go on the ride. Smaller people can too, as long as they're with an adult. Create a variable named `mayRide` that says whether this person can go on the ride. It should be a **boolean**.
+
+```ts
+const height = 130;
+const withAdult = true;
+
+```
+
+```test
+130 with an adult can ride
+  expect mayRide is true
+130 alone can't
+  given withAdult = false
+  expect mayRide is false
+140 alone can ride
+  given height = 140
+  given withAdult = false
+  expect mayRide is true
+```
+
+::: Hint 1
+You don't need `if` here, because the question itself gives you true or false.
+:::
+
+::: Hint 2
+Only one of the two has to be true.
+:::
+
+::: One way to do it
+```ts solution
+const height = 130;
+const withAdult = true;
+
+const mayRide = height >= 140 || withAdult;
+```
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### The right pool {#swimming}
+
+`height` is someone's height in centimeters, as a number. A swimming pool has three parts. People under 100 go where the water is 30 centimeters deep, people under 140 go where it's 90 centimeters deep, and everyone else goes where it's 200 centimeters deep.
+
+We've already created `depth` and written the first question for you. Write the rest, so that `depth` is the right **number**.
+
+```ts
+const height = 120;
+let depth = 0;
+
+if (height < 100) {
+  depth = 30;
+}
+```
+
+```test
+120 goes to 90
+  expect depth is 90
+80 goes to 30
+  given height = 80
+  expect depth is 30
+exactly 100 goes to 90
+  given height = 100
+  expect depth is 90
+exactly 140 goes to 200
+  given height = 140
+  expect depth is 200
+```
+
+::: Hint 1
+Continue after the `}` with `else if`.
+:::
+
+::: Hint 2
+You don't need a question for everyone else, just `else`.
+:::
+
+::: One way to do it
+```ts solution
+const height = 120;
+let depth = 0;
+
+if (height < 100) {
+  depth = 30;
+} else if (height < 140) {
+  depth = 90;
+} else {
+  depth = 200;
+}
+```
+:::
+
+### Find the mistake {#repair-missing-else}
+
+`size` should be a **string**: `large` for more than 20, `medium` for more than 10, and `small` for everything else. The program runs, but 25 gets the wrong size. Fix it.
+
+```ts
+const amount = 25;
+let size = "small";
+
+if (amount > 20) {
+  size = "large";
+}
+if (amount > 10) {
+  size = "medium";
+}
+
+console.log(size);
+```
+
+```test
+25 is large
+  expect size is "large"
+15 is medium
+  given amount = 15
+  expect size is "medium"
+5 is small
+  given amount = 5
+  expect size is "small"
+```
+
+::: Hint 1
+For 25, JavaScript asks both questions. What does the second one do to `size`?
+:::
+
+::: Hint 2
+JavaScript should only ask the second question when the answer to the first is false.
+:::
+
+::: One way to do it
+```ts solution
+const amount = 25;
+let size = "small";
+
+if (amount > 20) {
+  size = "large";
+} else if (amount > 10) {
+  size = "medium";
+}
+
+console.log(size);
+```
+:::
+
+### The shop {#shop-open}
+
+`hour` is a number, and `holiday` is a boolean. The shop opens at 9, but it stays closed on holidays. Create a variable named `open` that says whether the shop is open. It should be a **boolean**. You can ignore closing time.
+
+```ts
+const hour = 10;
+const holiday = false;
+
+```
+
+```test
+10 on a normal day is open
+  expect open is true
+10 on a holiday is closed
+  given holiday = true
+  expect open is false
+8 is too early
+  given hour = 8
+  expect open is false
+exactly 9 is open
+  given hour = 9
+  expect open is true
+```
+
+::: Hint 1
+You don't need `if` here, because the question itself gives you true or false.
+:::
+
+::: Hint 2
+Both have to be true: it's late enough, and it isn't a holiday.
+:::
+
+::: One way to do it
+```ts solution
+const hour = 10;
+const holiday = false;
+
+const open = hour >= 9 && !holiday;
+```
+:::

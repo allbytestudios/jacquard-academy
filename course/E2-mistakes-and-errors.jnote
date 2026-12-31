@@ -1,0 +1,489 @@
+---
+jnote: 1
+id: E2
+title: Mistakes and errors
+goal: Recognize the three kinds of mistakes, and know where to look for each one.
+license: CC BY-SA 4.0
+bits: no
+released: no
+---
+
+## Spec
+
+Every programmer makes mistakes, all day long. What you learn over time is how to find them quickly. There are three kinds.
+
+### 1. JavaScript can't read the code {#cant-read}
+
+This is called a **syntax error**. The editor marks it with a red squiggly line before you even run the program.
+
+Hover over the red line to see what's wrong. Fix the program, watch the red line disappear, and then run it.
+
+```ts
+console.log("Hello);
+```
+
+```test
+it prints Hello
+  prints "Hello"
+```
+
+::: One way to fix it
+```ts solution
+console.log("Hello");
+```
+:::
+
+Quotes and brackets come in pairs. The editor helps you with this: when you type a `(` or a `"`, it adds the second one for you.
+
+**What the red line means.** Before your program runs, the editor checks all of it, as a **compiler** does. A compiler translates code into something a computer can run, and it refuses code that breaks the rules. Programmers then say that the code "doesn't compile". So a red squiggly line always means the same thing here: this program won't run until you fix it.
+
+Some languages are compiled, others are **interpreted**, which means they're read and carried out as the program runs, and JavaScript is a bit of both. We'll discuss that in detail later in the course.
+
+### The mistake can be just above it {#just-above}
+
+The red line shows where JavaScript got stuck, but the actual mistake may be **just above it**. Here, the `{` on line 1 is never closed. Add a `}` on line 3, which is empty, and run the program.
+
+```ts
+if (3 > 2) {
+  console.log("yes");
+
+console.log("done");
+```
+
+```test
+it prints yes, then done
+  prints "yes"
+  prints "done"
+```
+
+::: One way to fix it
+```ts solution
+if (3 > 2) {
+  console.log("yes");
+}
+console.log("done");
+```
+:::
+
+Line 2 starts with two spaces. JavaScript doesn't need them, but they help people see that the line belongs inside the `{ }`. Press Tab to move a line to the right, and Shift+Tab to move it back. You'll learn what `if` does soon.
+
+### 2. The program stops while it's running {#stops-running}
+
+This time there's no red line at first, because JavaScript can read the code. Run it and see what happens. The message tells you which line it stopped on, and explains it in plain words. Below that, you can see what JavaScript itself says. Then fix the program.
+
+```ts
+const total = 12;
+
+console.log(Total);
+```
+
+```test
+it prints 12
+  prints "12"
+```
+
+::: One way to fix it
+```ts solution
+const total = 12;
+
+console.log(total);
+```
+:::
+
+**Capitals matter:** `total` and `Total` are two different names. When you see this kind of error, check whether you spelled the name the same way everywhere.
+
+### 3. The program runs, but the answer is wrong {#three-tickets}
+
+Three tickets at 5 each should cost 15. Run this and see what you get. In code, `*` means multiply. Use it to fix the program.
+
+```ts
+const tickets = 3;
+const price = 5;
+const cost = tickets + price;
+
+console.log(cost);
+```
+
+```test
+three tickets cost 15
+  expect cost is 15
+it works for another number of tickets
+  given tickets = 4
+  expect cost is 20
+```
+
+::: One way to fix it
+```ts solution
+const tickets = 3;
+const price = 5;
+const cost = tickets * price;
+
+console.log(cost);
+```
+:::
+
+There was no red line and no error, but 8 isn't 15. JavaScript does what the code says, not what you meant. That's why it helps to always ask yourself whether you got the answer you expected.
+
+**One more thing.** Some programs never end by themselves. When that happens, press **Stop**, next to the Run button. If you don't, we'll stop the program for you after a few seconds.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Halfway {#stops-halfway}
+
+This program has a mistake on line 2. What does it print before it stops?
+
+```ts
+console.log("start");
+console.log(middle);
+console.log("end");
+```
+
+::: Why does it print that?
+Line 1 works, so it prints. Line 2 asks for a variable named `middle`, which doesn't exist, so the program stops there and never gets to line 3.
+:::
+
+Make it print `start`, `middle` and `end`.
+
+```test
+it prints start, then middle, then end
+  prints "start"
+  prints "middle"
+  prints "end"
+```
+
+::: One way to do it
+```ts solution
+console.log("start");
+console.log("middle");
+console.log("end");
+```
+:::
+
+### Two names {#capitals}
+
+Look closely at the capital letters. What does this print?
+
+```ts
+const pet = "cat";
+const Pet = "dog";
+
+console.log(Pet);
+console.log(pet);
+```
+
+::: Why does it print that?
+`Pet` and `pet` are two different variables. This works, but they're easy to mix up, so it's better to pick names that look more different.
+:::
+
+Make it print `cat` and then `dog`.
+
+```test
+it prints cat, then dog
+  prints "cat"
+  prints "dog"
+```
+
+::: One way to do it
+```ts solution
+const pet = "cat";
+const Pet = "dog";
+
+console.log(pet);
+console.log(Pet);
+```
+:::
+
+## Development
+
+### The red line {#red-line}
+
+`area` should be a **number**: `width` times `height`. The editor shows you where JavaScript got stuck. Fix the program.
+
+```ts
+const width = 6;
+const height = 4;
+const area = (width * height;
+
+console.log(area);
+```
+
+```test
+6 times 4 is 24
+  expect area is 24
+it works for another width
+  given width = 10
+  expect area is 40
+```
+
+::: Hint 1
+Hover over the red line.
+:::
+
+::: Hint 2
+There's an opening parenthesis on line 3. Is it ever closed?
+:::
+
+::: One way to do it
+```ts solution
+const width = 6;
+const height = 4;
+const area = (width * height);
+
+console.log(area);
+```
+:::
+
+### Read the error {#read-the-error}
+
+`total` should be a **number**: twice the `price`. But this program stops with an error. Run it, read the message, and fix the program.
+
+```ts
+const price = 5;
+const total = prise * 2;
+
+console.log(total);
+```
+
+```test
+twice 5 is 10
+  expect total is 10
+it works for another price
+  given price = 7
+  expect total is 14
+```
+
+::: Hint 1
+Compare the name in the error with the names in the program, one letter at a time.
+:::
+
+::: Hint 2
+Line 1 creates `price`, but line 2 asks for `prise`.
+:::
+
+::: One way to do it
+```ts solution
+const price = 5;
+const total = price * 2;
+
+console.log(total);
+```
+:::
+
+### The wrong answer {#wrong-answer}
+
+`people` should be a **number**: all the adults and children together. The program runs, but the answer is wrong. Fix it.
+
+```ts
+const adults = 2;
+const children = 3;
+const people = adults * children;
+
+console.log(people);
+```
+
+```test
+2 adults and 3 children make 5 people
+  expect people is 5
+it works for other numbers
+  given adults = 1
+  given children = 6
+  expect people is 7
+```
+
+::: Hint 1
+What did it print, and what did you expect?
+:::
+
+::: Hint 2
+`*` means multiply. Which symbol adds two numbers?
+:::
+
+::: One way to do it
+```ts solution
+const adults = 2;
+const children = 3;
+const people = adults + children;
+
+console.log(people);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#repair-quote}
+
+`city` should be a **string**, which is text inside quotes. Fix the program so that `city` is `Rome`.
+
+```ts
+const city = "Rome;
+
+console.log(city);
+```
+
+```test
+city is Rome
+  expect city is "Rome"
+```
+
+::: Hint 1
+Hover over the red line to see what's wrong.
+:::
+
+::: Hint 2
+A string needs a quote before it and another one after it.
+:::
+
+::: One way to do it
+```ts solution
+const city = "Rome";
+
+console.log(city);
+```
+:::
+
+### Find two mistakes {#repair-two-hours}
+
+`minutes` should be a **number**: how many minutes there are in `hours`. This program has two mistakes, and you'll only see the second one after you fix the first. Fix them both.
+
+```ts
+const hours = 3;
+const minutes = Hours + 60;
+
+console.log(minutes);
+```
+
+```test
+3 hours is 180 minutes
+  expect minutes is 180
+it works for another number of hours
+  given hours = 2
+  expect minutes is 120
+```
+
+::: Hint 1
+Start with the error that stops the program. Look at the capital letters.
+:::
+
+::: Hint 2
+Now it runs. Is 63 the right answer for 3 hours?
+:::
+
+::: One way to do it
+```ts solution
+const hours = 3;
+const minutes = hours * 60;
+
+console.log(minutes);
+```
+:::
+
+### What would you press? {#original-back}
+
+You've changed a program in lots of places, and now you want the original back. What's the quickest way to get it?
+
+Decide first, and then open the answers.
+
+::: The **Reset** button, below the program.
+**This is the best choice.** It brings back the whole original program with one click.
+:::
+
+::: Ctrl+Z.
+This undoes your last change. It's great for one mistake, but here you'd have to press it many times.
+:::
+
+::: Reload the page.
+Your changes are saved automatically, so they'll still be there after you reload.
+:::
+
+## More practice {optional}
+
+You don't need these to finish the lesson.
+
+### Find the mistake {#repair-bracket}
+
+`sum` should be a **number**: add 2 and 3 first, then multiply by 4. Fix the program.
+
+```ts
+const sum = (2 + 3 * 4;
+
+console.log(sum);
+```
+
+```test
+2 plus 3, times 4, is 20
+  expect sum is 20
+```
+
+::: Hint 1
+Hover over the red line to see what's wrong.
+:::
+
+::: Hint 2
+Every opening parenthesis needs a closing one. Where should it go, so that 2 + 3 is worked out first?
+:::
+
+::: One way to do it
+```ts solution
+const sum = (2 + 3) * 4;
+
+console.log(sum);
+```
+:::
+
+### Find two mistakes {#repair-two-days}
+
+`days` should be a **number**: how many days there are in `weeks`. This program has two mistakes, and you'll only see the second one after you fix the first. Fix them both.
+
+```ts
+const weeks = 4;
+const days = week + 7;
+
+console.log(days);
+```
+
+```test
+4 weeks is 28 days
+  expect days is 28
+it works for another number of weeks
+  given weeks = 2
+  expect days is 14
+```
+
+::: Hint 1
+Start with the error that stops the program. Compare the names.
+:::
+
+::: Hint 2
+Now it runs. Is 11 the right answer for 4 weeks?
+:::
+
+::: One way to do it
+```ts solution
+const weeks = 4;
+const days = weeks * 7;
+
+console.log(days);
+```
+:::
+
+### What would you press? {#run-and-go-on}
+
+You want to run a program and move on to the next one without using the mouse. What do you press?
+
+Decide first, and then open the answers.
+
+::: Ctrl+Enter.
+This runs the program, but you stay where you are.
+:::
+
+::: Shift+Enter.
+**This is the best choice.** It runs the program and moves on to the next one.
+:::
+
+::: Ctrl+S.
+This saves your programs, which also happens automatically. It doesn't run anything.
+:::
