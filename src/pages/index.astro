@@ -1,5 +1,6 @@
 ---
 import Chapters from "../components/Chapters.astro";
+import NotebookFacts from "../components/NotebookFacts.astro";
 import Page from "../layouts/Page.astro";
 import engine from "../engine.json";
 import { lessonPath } from "../lib/books";
@@ -21,6 +22,7 @@ import { course } from "../lib/lessons";
   <div id="curriculum">
   <Chapters />
   </div>
+  <NotebookFacts />
 </Page>
 <script src="../scripts/home.ts"></script>
 <style>

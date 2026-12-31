@@ -1,19 +1,16 @@
 ---
 /** The classes, one below the other in the order to take them. The first has its chapters in it; src/scripts/chapters.ts adds how far the learner is. */
 import { chapterAbout } from "../lib/books";
-import { programming101, topicsOf } from "../lib/lessons";
-import { notebooks } from "../lib/notebooks";
+import { programming101 } from "../lib/lessons";
 import { order } from "../lib/matrix";
 import ClassBox from "./ClassBox.astro";
 const { chapters } = programming101;
-/** The lessons of a chapter that are in the new notebook, for the script. */
-const inNotebook = (chapter: (typeof chapters)[number]) => topicsOf(chapter).map(({ id }) => id).filter((id) => notebooks.some((notebook) => notebook.id === id));
 ---
 <p class="key"><span>Open now</span> <span class="later">Not built yet</span></p>
 <ClassBox number={101} open>
   <ol>
     {chapters.map((chapter, i) => (
-      <li class="chapter" data-chapter={chapter.id} data-notebooks={inNotebook(chapter).join(" ")} data-state={i === 0 ? "current" : "open"}>
+      <li class="chapter" data-chapter={chapter.id} data-state={i === 0 ? "current" : "open"}>
         <div class="learn">
           <div class="top"><h3>{chapter.number}. <span class="name">{chapter.title}</span></h3> <span class="where"></span></div>
           <p class="what">{chapterAbout[chapter.id]}</p>

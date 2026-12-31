@@ -2,17 +2,15 @@
 /** What a chapter of the class teaches, and its lessons, with the status of each. The engine calls it a book. */
 import { chapterAbout, lessonPath, notebookPath } from "../lib/books";
 import { lessons, type Book } from "../lib/lessons";
-import { notebooks } from "../lib/notebooks";
+import { facts } from "../lib/notebooks";
 interface Props { book: Book }
 const { book } = Astro.props;
 const game = book.milestone;
-const isNotebook = (id: string) => notebooks.some((notebook) => notebook.id === id);
 ---
 <p class="about">{chapterAbout[book.id]}</p>
 {book.chapters.map((chapter) => <h2>{chapter.title}</h2><ul class="topics">
-  {chapter.topics.map(({ id, title, number }) => lessons[id]
-    ? <li data-topic={id}><a href={lessonPath(id)}>{number} {title}</a><span class="status">Not started</span></li>
-    : isNotebook(id) ? <li><a href={notebookPath(id)}>{number} {title}</a><span class="status">New</span></li>
+  {chapter.topics.map(({ id, title, number }) => lessons[id] || facts[id]
+    ? <li data-topic={id}><a href={(facts[id]?.shown ? notebookPath : lessonPath)(id)}>{number} {title}</a><span class="status">Not started</span></li>
     : <li class="later"><span class="name">{number} {title}</span><span class="status">Coming soon</span></li>)}
 </ul>)}
 <h2 class="game"><span>Milestone</span> {game.ready ? <a href={lessonPath(game.id)}>{game.title}</a> : <b class="name">{game.title}</b>}</h2>

@@ -1,4 +1,5 @@
 ---
+import NotebookFacts from "../../components/NotebookFacts.astro";
 import { notebooks } from "../../lib/notebooks";
 export const getStaticPaths = () => notebooks.map((notebook) => ({ params: { id: notebook.id.toLowerCase() }, props: { notebook } }));
 const { notebook: { title, goal, source } } = Astro.props;
@@ -25,9 +26,10 @@ const { notebook: { title, goal, source } } = Astro.props;
   <main id="notebook"></main>
   <noscript><div class="notice"><p>Running programs needs JavaScript turned on. This is the lesson as text:</p><pre>{source}</pre></div></noscript>
   <script is:inline type="application/json" id="source" set:html={JSON.stringify(source).replaceAll("<", "\\u003c")}></script>
+  <NotebookFacts />
   <script>
+    import { notebookStore } from "../../scripts/learner";
     import { Device } from "@engine/device";
-    import { browserStore } from "@jacquard-engine/notebook/src/store";
     import { mountNotebook, wordsFrom } from "@jacquard-engine/notebook/src/view";
     import words from "../../../course/words.json";
     import { filePath } from "../../lib/books";
@@ -36,7 +38,7 @@ const { notebook: { title, goal, source } } = Astro.props;
     try {
       const device = await Device.open();
       const view = await mountNotebook(parent, JSON.parse(document.getElementById("source")!.textContent!), {
-        store: await browserStore(device.person?.id),
+        store: await notebookStore(device),
         at: location.hash.slice(1) || undefined,
         words: wordsFrom(words),
         onOpen: (file, name) => location.assign(filePath(file, files) + (name ? `#${name}` : "")),

@@ -1,5 +1,6 @@
 ---
 import Contents from "../../components/Book.astro";
+import NotebookFacts from "../../components/NotebookFacts.astro";
 import Page from "../../layouts/Page.astro";
 import { chapterAbout } from "../../lib/books";
 import { course, type Book } from "../../lib/lessons";
@@ -12,12 +13,12 @@ const { book } = Astro.props as { book: Book };
   <p class="soft"><a href="/#curriculum">Curriculum</a> / Chapter {book.number}</p>
   <h1>{book.title}</h1>
   <div class="panel"><Contents book={book} /></div>
+  <NotebookFacts />
 </Page>
 <script>
-  import "../../lib/lessons";
-  import { Device } from "@engine/device";
-  import { LessonProgress } from "@engine/progress";
+  import { Learner } from "../../scripts/learner";
   import { showTopics } from "../../scripts/topics";
-  showTopics(await LessonProgress.open((await Device.open()).progress()));
+  const learner = await Learner.open();
+  showTopics((id) => ({ status: learner.status(id), percent: learner.percent(id) }));
 </script>
 <style>h1 { margin-bottom: 1.25rem; } .soft { margin: 0 0 .4rem; }</style>

@@ -1,18 +1,17 @@
-import { Device } from "@engine/device";
-import { LessonProgress } from "@engine/progress";
 import { course } from "../lib/lessons";
 import { showChapters } from "./chapters";
+import { Learner } from "./learner";
 import { hasStarted, nextUp } from "./next-up";
 
-const device = await Device.open();
-const progress = await LessonProgress.open(device.progress());
+const learner = await Learner.open();
+const { device, progress } = learner;
 
 function show(): void {
-  showChapters(progress);
-  const next = nextUp(progress);
+  showChapters(learner);
+  const next = nextUp(learner);
   const go = document.querySelector<HTMLAnchorElement>("#go")!;
   if (next) go.href = next.href;
-  if (next && hasStarted(progress)) go.textContent = `Continue: ${next.title}`;
+  if (next && hasStarted(learner)) go.textContent = `Continue: ${next.title}`;
   go.hidden = !next;
   document.getElementById("up-to-date")!.hidden = next !== undefined;
 }

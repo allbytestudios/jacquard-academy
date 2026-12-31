@@ -1,0 +1,5 @@
+---
+/** For src/scripts/learner.ts, on every page that shows how far someone is. */
+import { facts } from "../lib/notebooks";
+---
+<script is:inline type="application/json" id="notebook-facts" set:html={JSON.stringify(facts).replaceAll("<", "\\u003c")}></script>

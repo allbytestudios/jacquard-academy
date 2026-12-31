@@ -347,6 +347,38 @@ const parts = {
       await fits(file);
       await page.setViewportSize({ width: 1280, height: 850 });
     }
+    // The list, the chapter and the front page know about it.
+    await go("/notebooks/");
+    assert.equal(await page.locator("[data-topic] .status", { hasText: "Not started" }).count(), 0);
+    await go("/course/4/");
+    await page.locator('[data-topic="O1"] .status', { hasText: "%" }).waitFor();
+    await go("/");
+    await page.locator('[data-chapter="4"] .where', { hasText: "0 of 8 lessons completed" }).waitFor();
+    assert.deepEqual(errors, []);
+  },
+  async "what was done in an older lesson counts in its notebook"() {
+    const { page, errors, go } = await open();
+    await go("/lessons/q1/");
+    await page.locator(".jq-page").waitFor();
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const { variables } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/q1-variables.ts")));
+    // As if all of the older lesson was done, with one of the versions of each last problem.
+    const tasks = Object.fromEntries([...variables.examples, ...variables.use, ...variables.test.map(([first]) => first)].map(({ id }) => [id, true]));
+    await page.evaluate((tasks) => new Promise((resolve, reject) => {
+      const opening = indexedDB.open("jacquard", 1);
+      opening.onerror = reject;
+      opening.onsuccess = () => {
+        const change = opening.result.transaction("records", "readwrite");
+        change.objectStore("records").put({ tasks, versions: [] }, "topic//Q1");
+        change.oncomplete = () => { opening.result.close(); resolve(); };
+      };
+    }), tasks);
+    await go("/notebooks/q1/");
+    const [, passed, total] = /(\d+) of (\d+)/.exec(await page.locator(".nb-count").textContent());
+    assert.ok(Number(passed) >= Number(total) - 1, `${passed} of ${total}: only what is new may be left`);
+    await go("/notebooks/");
+    const label = passed === total ? "Completed" : `${Math.floor((100 * passed) / total)}%`;
+    await page.locator('[data-topic="Q1"] .status', { hasText: label }).waitFor();
     assert.deepEqual(errors, []);
   },
   async "tic-tac-toe opens in the studio"() {
