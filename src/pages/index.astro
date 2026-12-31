@@ -1,81 +1,37 @@
 ---
-import { course, lessons } from "@jacquard-engine/lessons";
 import Chapters from "../components/Chapters.astro";
 import Page from "../layouts/Page.astro";
 import engine from "../engine.json";
-import { bookPath, lessonPath } from "../lib/books";
+import { lessonPath } from "../lib/books";
+import { course } from "../lib/lessons";
 ---
 <Page title="Jacquard Academy">
   <div class="hero">
     <h1>Jacquard Academy</h1>
-    <p class="tagline now">Learn to code. Build games you can play.</p>
-    <p class="tagline next">Learn to code the way professionals do.</p>
-    <div class="next">
-      <p class="lede">Write real code from your first lesson. Learn to design, build, test, and organize software, starting with simple games and working toward complex systems. Every lesson follows <a href="/about/#steps">industry standards</a>: review the spec, confirm the tests and edge cases, develop the code, and verify the delivery. These are the foundations of software development, whether you write the code yourself or work with AI.</p>
-      <p class="free">Free and open to everyone. No account or installation required.</p>
-      <p id="chapters-done" class="count" hidden></p>
-      <p class="go"><a id="go" class="button primary" href={lessonPath(course[0]!.chapters[0]!.topics[0]!.id)}>Start the first lesson</a> <a class="button" href="/matrix/">View as a grid</a></p>
-      <p id="up-to-date" hidden>You’ve reached the end of what’s here so far. The next part is on its way.</p>
-    </div>
-    <p class="lede now">Each short lesson teaches one idea. At every milestone, you use those ideas to build a small game, then play it.</p>
+    <p class="tagline">Learn to code the way professionals do.</p>
+    <p class="lede">Write real code from your first lesson. Learn to design, build, test, and organize software, starting with simple games and working toward complex systems. Every lesson follows <a href="/about/#steps">industry standards</a>: review the spec, confirm the tests and edge cases, develop the code, and verify the delivery. These are the foundations of software development, whether you write the code yourself or work with AI.</p>
+    <p class="free">Free and open to everyone. No account or installation required.</p>
+    <p id="chapters-done" class="count" hidden></p>
+    <p class="go"><a id="go" class="button primary" href={lessonPath(course[0]!.chapters[0]!.topics[0]!.id)}>Start the first lesson</a> <a class="button" href="/matrix/">View as a grid</a></p>
+    <p id="up-to-date" hidden>You’ve reached the end of what’s here so far. The next part is on its way.</p>
   </div>
   <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
 
   {engine.commit === "preview" && <p class="complete"><button id="complete" type="button">Draft only: complete every milestone</button></p>}
   <div id="curriculum">
-  <div class="next"><Chapters /></div>
-  <section class="now" aria-label="Curriculum">
-    {course.map((book) => (
-      <section class="book" data-book={book.id} aria-labelledby={`book-${book.id}`}>
-        <h2 id={`book-${book.id}`}><span class="num">Book {book.number}</span> {book.title}</h2>
-        <div class="lessons">
-          {book.chapters.map(({ number, title, topics }) => (
-            <a class="card" href={bookPath(book.id)}>
-              <span class="num">Chapter {number}</span>
-              <h3>{title}</h3>
-              {topics.some(({ id }) => lessons[id])
-                ? <span class="meter"><progress max="100" value="0" aria-label="Covered so far"></progress><span class="percent">0%</span></span>
-                : <span class="foot">Coming soon</span>}
-            </a>
-          ))}
-        </div>
-        <a class="card milestone" data-milestone={book.milestone.id} href={book.milestone.ready ? lessonPath(book.milestone.id) : undefined}>
-          <span class="num">Chapter {book.milestone.chapter} · Milestone</span><h3>{book.milestone.title}</h3>
-          {!book.milestone.ready && <span class="foot">Coming soon</span>}
-          <span class="done" hidden>✓ Completed</span>
-        </a>
-      </section>
-    ))}
-  </section>
+  <Chapters />
   </div>
 </Page>
 <script src="../scripts/home.ts"></script>
 <style>
   .hero { text-align: center; padding: clamp(1rem, 4vw, 2.5rem) 0 2.5rem; }
-  .hero h1 { font-size: clamp(2.7rem, 10vw, 5.5rem); line-height: 1.02; }
-  .tagline { font: clamp(1.35rem, 3.6vw, 2rem)/1.25 var(--heading); margin: .8rem 0 .6rem; }
-  :global(:root[data-next]) .tagline { font-size: clamp(1.1rem, 2.6vw, 1.45rem); font-weight: 700; } :global(:root[data-next]) .lede { max-width: none; font-size: 1rem; }
-  .lede { max-width: 38rem; margin: 0 auto; font-size: 1.15rem; }
+  .hero h1 { font: 400 clamp(2.7rem, 10vw, 5.5rem)/1.02 var(--title); letter-spacing: normal; }
+  .tagline { font: 700 clamp(1.1rem, 2.6vw, 1.45rem)/1.25 var(--heading); margin: .8rem 0 .6rem; }
+  .lede { margin: 0 auto; font-size: 1rem; }
   .free { margin: .6rem 0 1.3rem; font-weight: 700; } .go { margin: 0; } .go .button { padding: .7rem 1.6rem; font-size: 1.15rem; }
   .count { margin: 0 0 .7rem; font-size: 1.15rem; }
   .complete { text-align: center; font-size: .9rem; }
-  #curriculum { max-width: 46rem; margin: 0 auto 2rem; }
-  /* The new cards are one below the other, so they can use the width. */
-  :global(:root[data-next] main:has(#curriculum)) { max-width: 76rem; } :global(:root[data-next]) #curriculum { max-width: none; }
-  .book { display: grid; gap: .8rem; margin-bottom: 1.75rem; padding: 1.2rem clamp(.9rem, 3vw, 1.5rem) 1.5rem; border: 1px solid var(--rule); border-radius: 4px; background: color-mix(in srgb, var(--panel) 45%, transparent); }
-  .book > h2 { margin: 0; font-size: 1.9rem; } .book > h2 .num { display: block; font: 1rem/1.4 var(--text); }
-  .lessons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; }
-  .card.milestone { --crimson: var(--game-ink); background: var(--game); border: 2px solid var(--game-line); }
-  .milestone .num { color: var(--game-ink); font-weight: 700; }
-  .card { display: flex; flex-direction: column; min-height: 7.5rem; padding: 1.3rem 1.5rem; color: var(--ink); text-decoration: none; background: var(--panel); border: 1px solid var(--gilt); border-radius: 2px; box-shadow: 0 2px 10px var(--shadow); transition: transform .15s, box-shadow .15s; }
-  .card[href]:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--shadow); }
-  .card h3 { font-size: 1.55rem; color: var(--crimson); margin: 0; }
-  .card [hidden] { display: none; }
-  .num, .foot { color: var(--soft); }
-  .meter, .foot { margin-top: auto; }
-  .meter { display: flex; align-items: center; gap: .9rem; white-space: nowrap; }
-  progress { appearance: none; flex: 1; min-width: 0; height: .7rem; border: 1px solid var(--gilt); background: var(--field); }
-  progress::-webkit-progress-bar { background: var(--field); } progress::-webkit-progress-value { background: var(--ok); } progress::-moz-progress-bar { background: var(--ok); }
-  .card .done { margin-top: auto; color: var(--ok); font-weight: 700; }
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card[href]:hover { transform: none; } }
+  #curriculum { margin-bottom: 2rem; }
+  /* The cards are one below the other, so they can use the width. */
+  :global(main:has(#curriculum)) { max-width: 76rem; }
 </style>

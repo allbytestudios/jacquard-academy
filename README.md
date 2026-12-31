@@ -16,12 +16,6 @@ npm run draft:serve   # show it at http://localhost:4330/ (leave it running; aft
 npm test              # try the built site in Microsoft Edge
 ```
 
-### Trying new pages on the live site
-
-New page designs can go live without everyone seeing them. Open [/?preview=on](https://jacquardacademy.com/?preview=on) to see them in
-that browser, and `/?preview=off` to go back. `src/lib/release.ts` has the switch that shows them to everyone.
-
 The public site is built only from the engine commit in `ENGINE_COMMIT`, which must be on the engine's `main` branch.
 
-Lessons that aren't released yet go along. The same `?preview=on` shows them, and opens every book.
-The engine's `packages/lessons/src/drafts.ts` lists them. See its `docs/LESSONS.md`.
+Everyone sees everything that is written in it, including what the engine still lists as a draft: `src/lib/lessons.ts` shows it all.

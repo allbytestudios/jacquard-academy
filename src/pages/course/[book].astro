@@ -1,20 +1,20 @@
 ---
-import { course, type Book } from "@jacquard-engine/lessons";
 import Contents from "../../components/Book.astro";
 import Page from "../../layouts/Page.astro";
-import { about } from "../../lib/books";
+import { chapterAbout } from "../../lib/books";
+import { course, type Book } from "../../lib/lessons";
 export function getStaticPaths() {
   return course.map((book) => ({ params: { book: book.id }, props: { book } }));
 }
 const { book } = Astro.props as { book: Book };
 ---
-<Page title={book.title} description={about[book.id]}>
-  <p class="soft"><a href="/#curriculum">Curriculum</a> / Book {book.number}</p>
+<Page title={book.title} description={chapterAbout[book.id]}>
+  <p class="soft"><a href="/#curriculum">Curriculum</a> / Chapter {book.number}</p>
   <h1>{book.title}</h1>
   <div class="panel"><Contents book={book} /></div>
 </Page>
 <script>
-  import "../../scripts/preview";
+  import "../../lib/lessons";
   import { Device } from "@engine/device";
   import { LessonProgress } from "@engine/progress";
   import { showTopics } from "../../scripts/topics";

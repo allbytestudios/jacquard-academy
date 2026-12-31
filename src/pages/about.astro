@@ -2,7 +2,7 @@
 import Page from "../layouts/Page.astro";
 ---
 <Page title="About" description="How Jacquard Academy teaches, what completed means, and whether the course suits you or your child.">
-  <div class="next">
+  <div>
     <h1>Learn to code the way professionals do.</h1>
     <p class="intro">Write real code from your first lesson. Learn to design, build, test, and organize software, starting with simple games and working toward complex systems.</p>
     <p class="intro">These are the foundations of software development, whether you write the code yourself or work with AI.</p>
@@ -26,38 +26,26 @@ import Page from "../layouts/Page.astro";
       <p>Most of engineering is breaking a big problem into smaller ones, until each is small enough to understand, build and test on its own. You’ll start with small pieces here. Later classes teach you how to choose them well, which matters even more when AI writes some of the code.</p>
     </section>
   </div>
-  <h1 class="now">Is this course for you?</h1>
-  <p class="intro now">Jacquard Academy is for anyone who wants to learn how to program properly, and for parents looking for a course that goes beyond copying code. You learn JavaScript and TypeScript, two languages used every day by professionals.</p>
   <div class="cols">
-    <div class="now">
-      <h2>How a lesson works</h2>
-      <ol class="how">
-        <li><strong>Explain.</strong> Read a short explanation and run the example.</li>
-        <li><strong>Examples.</strong> Guess what a small program will print, then run it to see if you were right.</li>
-        <li><strong>Use it.</strong> Write code of your own and have it checked straight away.</li>
-        <li><strong>Final test.</strong> Solve a few problems that combine this idea with earlier ones.</li>
-      </ol>
-    </div>
     <div>
       <h2>Games are the milestones</h2>
-      <p class="next">A book here is the same as a class. The first one, 101 Software Development Fundamentals, is broken into chapters. Each chapter ends with a milestone, usually a game you build yourself. A milestone is like a test that confirms you’ve understood the chapter. Nothing is locked, so you can start anywhere, and the front page shows how far you are in each chapter. If something doesn’t work yet, the checks show you what to look at again.</p>
-      <p class="now">The course is a series of books, and each book ends with a milestone: a small game you build yourself, with rules you already know. It uses everything from the lessons before it. If your game works, you’ve understood those lessons. Nothing is locked, so you can start anywhere. If something doesn’t work yet, the checks show you what to look at again.</p>
+      <p>A book here is the same as a class. The first one, 101 Software Development Fundamentals, is broken into chapters. Each chapter ends with a milestone, usually a game you build yourself. A milestone is like a test that confirms you’ve understood the chapter. Nothing is locked, so you can start anywhere, and the front page shows how far you are in each chapter. If something doesn’t work yet, the checks show you what to look at again.</p>
     </div>
     <div>
       <h2>What “completed” means</h2>
-      <p>A lesson is completed when you’ve solved every problem in <span class="now">its final test</span><span class="next">its last step, Verify</span>. Lessons are optional, so if you already know something, you can skip it and go straight to the milestone. The percentages only show how much you’ve covered. There are no points, streaks or grades.</p>
+      <p>A lesson is completed when you’ve solved every problem in its last step, Verify. Lessons are optional, so if you already know something, you can skip it and go straight to the milestone. The percentages only show how much you’ve covered. There are no points, streaks or grades.</p>
     </div>
     <div>
       <h2>How topics are chosen</h2>
       <p>Each topic is checked against college material, mainly MIT’s <a href="https://web.mit.edu/6.102/www/sp25/">Software Construction</a> course and the AP Computer Science exam. Then a professional programmer reviews it, so that it matches how software is really written.</p>
     </div>
-    <div class="next">
+    <div>
       <h2>Ideas first, then TypeScript</h2>
       <p>You write JavaScript and TypeScript because everything here runs in your browser, and professionals use both every day. But the aim is to explain each idea on its own first, then practice it in TypeScript. Most languages have types, functions and some way to deal with missing values, so what you learn here helps you with the next language too.</p>
     </div>
     <div>
       <h2>For parents</h2>
-      <p>The course is free, with no ads or tracking. You need a computer with a keyboard. To see how your child is doing, look at the <span class="now">progress bars</span><span class="next">progress bars and check marks</span> on the front page, or ask them to show you their latest game and explain how part of it works.</p>
+      <p>The course is free, with no ads or tracking. You need a computer with a keyboard. To see how your child is doing, look at the progress bars and check marks on the front page, or ask them to show you their latest game and explain how part of it works.</p>
     </div>
     <div>
       <h2>Why “Jacquard”</h2>
@@ -72,16 +60,14 @@ import Page from "../layouts/Page.astro";
 </Page>
 <style>
   h1 { text-align: center; margin: 1rem 0 1.25rem; }
-  h2 { font-size: 1.3rem; margin: 0 0 .5rem; }
-  .intro { max-width: 42rem; margin: 0 auto 2rem; text-align: center; font-size: 1.12rem; }
-  .next .intro:has(+ .intro) { margin-bottom: 1rem; }
+  h2 { margin: 0 0 .5rem; }
+  .intro { max-width: 42rem; margin: 0 auto 2rem; text-align: center; font-size: 1rem; }
+  .intro:has(+ .intro) { margin-bottom: 1rem; }
   .steps { margin: 0 0 2rem; } .steps h2 { text-align: center; font-size: 1.8rem; } .scroll { overflow-x: auto; margin-bottom: 1rem; }
   .pieces { max-width: 42rem; margin: 0 auto 2rem; } .pieces h2 { text-align: center; font-size: 1.8rem; }
   table { width: 100%; border-collapse: collapse; background: var(--panel); } th, td { padding: .6rem .8rem; border: 1px solid var(--rule); text-align: left; vertical-align: top; }
   tbody th { white-space: nowrap; color: var(--crimson); } pre { margin: 0; padding: .7rem 1rem; overflow-x: auto; background: var(--field); border: 1px solid var(--rule); }
-  :global(:root[data-next]) .intro { font-size: 1rem; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.75rem; }
-  .how { margin: 0 0 1rem; padding-left: 1.3rem; } .how li { margin-bottom: .3rem; }
   .reuse { border-top: 1px solid var(--rule); margin-top: 1rem; padding-top: 1.5rem; } .small { font-size: .95rem; }
   @media (max-width: 44rem) { thead { display: none; } table, tbody, tr, tbody th, td { display: block; } tr { border-bottom: 1px solid var(--rule); } th, td { border: 0; padding: .3rem .8rem; } }
 </style>

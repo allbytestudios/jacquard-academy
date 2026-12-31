@@ -1,9 +1,8 @@
 /** The sitemap: the pages worth finding with a search engine. */
-import { course, lessons, projects } from "@jacquard-engine/lessons";
 import { bookPath, lessonPath } from "../lib/books";
-import { RELEASED } from "../lib/release";
+import { course, lessons, projects } from "../lib/lessons";
 
-export const getStaticPaths = () => (RELEASED ? [{ params: { map: "sitemap" } }] : []);
+export const getStaticPaths = () => [{ params: { map: "sitemap" } }];
 
 export function GET({ site }: { site: URL }) {
   const paths = ["/", "/matrix/", "/about/", "/privacy/", ...course.map(({ id }) => bookPath(id)), ...[...Object.keys(lessons), ...Object.keys(projects)].map(lessonPath)];

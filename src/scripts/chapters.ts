@@ -1,6 +1,6 @@
-import { lessons, programming101, projects, topicsOf, type Book } from "@jacquard-engine/lessons";
 import type { LessonProgress } from "@engine/progress";
 import { lessonPath } from "../lib/books";
+import { lessons, programming101, projects, topicsOf, type Book } from "../lib/lessons";
 import { hasStarted, stepPath } from "./next-up";
 
 /** Puts a link where the page has only a name, or only a new address on a link that is there. */
@@ -48,7 +48,7 @@ export function showChapters(progress: LessonProgress): void {
     row.dataset.status = progress.status(game);
     if (projects[game]) link(row, lessonPath(game));
     else if (!isDone(chapter)) {
-      row.dataset.status = "soon"; // It isn't written yet, or not released.
+      row.dataset.status = "soon"; // It isn't written yet.
       row.querySelector(".kind")!.textContent = "Milestone · Coming soon";
     }
   }

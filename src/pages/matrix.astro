@@ -2,10 +2,7 @@
 import Matrix from "../components/Matrix.astro";
 import Page from "../layouts/Page.astro";
 ---
-{/* It comes out with the new front page, which links to it: see src/lib/release.ts. */}
 <Page title="All classes" description="Every class by subject and level: what is open now, and what is planned.">
-  <p class="now">This page isn’t ready yet. <a href="/">See what you can learn now</a></p>
-  <div class="matrix next"><Matrix /></div>
+  <div class="matrix"><Matrix /></div>
 </Page>
-<script>import "../scripts/preview";</script>
 <style is:global>main:has(> .matrix) { max-width: 76rem; }</style>

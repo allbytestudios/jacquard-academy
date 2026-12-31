@@ -49,13 +49,10 @@ footer p { margin: .6rem 0 0; } footer p a { color: inherit; }
 .fnav { display: flex; gap: .5rem 1.4rem; justify-content: center; flex-wrap: wrap; }
 .build { font: .75rem ui-monospace, Consolas, monospace; user-select: all; }
 
-/* What is new, and what it replaces: see src/lib/release.ts. */
-:root:not([data-next]) .next, :root[data-next] .now { display: none !important; }
 /* Only the name of the site keeps the decorated letters. A monospaced font is wider, so the sizes are smaller. */
-:root[data-next] { --heading: var(--mono); --text: var(--mono); }
-:root[data-next] body { font-size: .95rem; } :root[data-next] :is(h1, h2, h3, h4) { font-weight: 700; letter-spacing: -.02em; }
-:root[data-next] h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); } :root[data-next] main h2 { font-size: 1.25rem; } :root[data-next] :is(.nav nav a, .fnav a) { font-size: .9rem; }
-:root[data-next] .hero h1 { font: 400 clamp(2.7rem, 10vw, 5.5rem)/1.02 var(--title); letter-spacing: normal; }
+:root { --heading: var(--mono); --text: var(--mono); }
+body { font-size: .95rem; } :is(h1, h2, h3, h4) { font-weight: 700; letter-spacing: -.02em; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); } main h2 { font-size: 1.25rem; } :is(.nav nav a, .fnav a) { font-size: .9rem; }
 
 .draft { margin: 0; padding: .3rem 1rem; text-align: center; background: #7a5c22; color: #fff8e4; font-size: .92rem; }
 .draft a { color: inherit; }

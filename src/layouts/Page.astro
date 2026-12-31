@@ -1,17 +1,16 @@
 ---
 import "../styles/site.css";
 import engine from "../engine.json";
-import { RELEASED } from "../lib/release";
 interface Props { title: string; description?: string }
 const { title, description = "Learn to code with short, free lessons, and build small games you can play. JavaScript and TypeScript, right in your browser." } = Astro.props;
 const HOME = "Jacquard Academy";
-const fullTitle = title !== HOME ? `${title} · ${HOME}` : RELEASED ? `${HOME}: Free JavaScript and TypeScript course` : HOME;
+const fullTitle = title !== HOME ? `${title} · ${HOME}` : `${HOME}: Free JavaScript and TypeScript course`;
 const address = new URL(Astro.url.pathname, Astro.site).href;
 const found = title !== "Page not found";
 const commit = process.env.SITE_COMMIT ?? "local";
 ---
 <!doctype html>
-<html lang="en" data-next={RELEASED ? "" : undefined}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -21,7 +20,7 @@ const commit = process.env.SITE_COMMIT ?? "local";
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/ModernGoth.otf" as="font" type="font/otf" crossorigin />
     <title>{fullTitle}</title>
-    {RELEASED && found && <>
+    {found && <>
       <link rel="canonical" href={address} />
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content={HOME} />
@@ -34,16 +33,6 @@ const commit = process.env.SITE_COMMIT ?? "local";
       <meta property="og:image:alt" content="Jacquard Academy. Learn to code. Build games you can play." />
       <meta name="twitter:card" content="summary_large_image" />
     </>}
-    {!RELEASED && <script is:inline>
-      // The new version, only in a browser that asked for it: see src/lib/release.ts. The engine uses the same key for unreleased lessons.
-      try {
-        const wanted = new URLSearchParams(location.search).get("preview");
-        if (wanted === "on") localStorage.setItem("jacquard:preview", "on");
-        if (wanted === "off") localStorage.removeItem("jacquard:preview");
-        if (wanted) history.replaceState(null, "", location.pathname + location.hash);
-        if (localStorage.getItem("jacquard:preview") === "on") document.documentElement.dataset.next = "";
-      } catch {}
-    </script>}
     <script is:inline>
       // Before the first paint, so that a chosen theme doesn't flash.
       try { const saved = localStorage.getItem("academy:theme"); if (saved) document.documentElement.dataset.theme = saved; } catch {}
@@ -51,7 +40,6 @@ const commit = process.env.SITE_COMMIT ?? "local";
   </head>
   <body>
         {engine.commit === "preview" && <p class="draft">Draft: unpublished lessons, on this computer only</p>}
-    {!RELEASED && <p class="draft next">Preview: new pages and unreleased lessons. Only this browser shows this. <a href="/?preview=off">Back to the public version</a></p>}
     <a class="skip" href="#main">Skip to the content</a>
         <header class="nav"><div class="nav-in">
           <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />Jacquard Academy</a>

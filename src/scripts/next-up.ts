@@ -1,6 +1,6 @@
-import { course, lessons } from "@jacquard-engine/lessons";
 import type { LessonProgress } from "@engine/progress";
 import { lessonPath } from "../lib/books";
+import { course, lessons } from "../lib/lessons";
 
 /** A lesson, at the first step that isn't done. The very first step is the top of the page. */
 export function stepPath(progress: LessonProgress, id: string): string {

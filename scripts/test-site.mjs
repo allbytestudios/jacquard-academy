@@ -20,7 +20,6 @@ await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ channel: "msedge" });
 const { SHOTS } = process.env;
-const released = /RELEASED = true/.test(await readFile("src/lib/release.ts", "utf8"));
 
 async function open(options = {}) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 850 }, colorScheme: "light", ...options })).newPage();
@@ -77,24 +76,33 @@ const parts = {
     }
     assert.equal((await fetch(`${base}/nope/`)).status, 404);
   },
-  async "home shows the curriculum and progress"() {
+  async "a new visitor sees everything that is written, and nothing is locked"() {
     const { page, errors, shot, go, fits } = await open();
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const { draftIds } = await import(pathToFileURL(join(dir, "packages/lessons/src/drafts.ts")));
+    const { programming101 } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
+    const nothingHidden = async () => assert.equal(await page.getByText(/🔒|locked until|to continue|preview:|isn’t released/i).filter({ visible: true }).count(), 0, page.url());
+    const pathOf = (id) => `/lessons/${id.toLowerCase()}/`;
+    const chapterOf = (id) => programming101.chapters.find((chapter) => [...chapter.chapters.flatMap(({ topics }) => topics), chapter.milestone].some((topic) => topic.id === id)).id;
     await go("/");
-    await page.locator('[data-book="1"] .percent', { hasText: "0%" }).waitFor();
-    // Each milestone comes below the lessons before it. Types and functions have a card each.
-    const cards = await page.locator(".card").evaluateAll((all) => all.map((card) => (card.dataset.milestone ? "game" : "lessons")).join(" "));
-    assert.equal(cards, "lessons game lessons game lessons lessons game lessons game");
-    // Nothing is locked: every card of lessons leads somewhere, also for a new visitor, and no page says otherwise.
-    assert.equal(await page.locator(".lessons a.card:not([href])").count(), 0);
-    const soon = await page.locator(".lessons .foot", { hasText: "Coming soon" }).evaluateAll((all) => all.map((foot) => foot.closest("[data-book]").dataset.book));
-    assert.deepEqual(soon, ["3", "3", "4"], "only chapters without released lessons are coming soon");
-    assert.equal(await page.getByText(/🔒|locked|to continue/i).filter({ visible: true }).count(), 0);
-    // The new version stays out of sight, unless it is out.
-    if (!released) assert.equal(await page.locator(".next:visible").count(), 0);
-    await shot("home");
+    await page.locator('[data-chapter="3"] h3 a').waitFor();
+    await nothingHidden();
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("home");
     await shot("home-phone");
+    await page.setViewportSize({ width: 1280, height: 850 });
+    // Also what the engine still lists as a draft.
+    for (const id of draftIds) {
+      await go(`/course/${chapterOf(id)}/`);
+      await nothingHidden();
+      await shot(`chapter-${chapterOf(id)}`);
+      await page.locator(`a[href="${pathOf(id)}"]`).click();
+      await page.locator(".jq-page").waitFor();
+      assert.equal(await page.locator('meta[name="robots"]').count(), 0);
+      await shot(`lesson-${id}`, false);
+    }
+    await page.setViewportSize({ width: 375, height: 800 });
+    await fits("a lesson");
     assert.deepEqual(errors, []);
   },
   async "a lesson runs code and remembers progress"() {
@@ -123,13 +131,13 @@ const parts = {
       };
     }));
     await page.reload();
-    await page.locator('[data-book="1"] .done').waitFor();
-    await page.locator('[data-book="2"] .lessons a').click();
+    await page.locator('[data-chapter="1"][data-state="completed"]').waitFor();
+    await page.locator('[data-chapter="2"] h3 a').click();
     await page.locator(".jq-page").waitFor();
-    assert.equal(await page.title(), "Text · Jacquard Academy");
+    assert.equal(await page.title(), "Strings · Jacquard Academy");
     await go("/lessons/d2/");
     await page.locator(".jq-page").waitFor();
-    assert.equal(await page.title(), "Lists · Jacquard Academy");
+    assert.equal(await page.title(), "Arrays · Jacquard Academy");
     await shot("lesson", false);
 
     // The program runs under the site's security policy, and can't reach the page.
@@ -139,7 +147,7 @@ const parts = {
     await says(total, "undefined undefined null");
 
     // Predictions may be written loosely. Then the program is changed, and checked.
-    const queue = task("Changing a list");
+    const queue = task("Changing an array");
     await queue.locator("textarea").fill("Dev, Ben, Cleo");
     await idle();
     await page.keyboard.press("ControlOrMeta+Enter");
@@ -158,16 +166,16 @@ const parts = {
     // Back to the front page by the breadcrumb. The card leads to a step, and that step must be in view.
     await page.getByRole("button", { name: "Jacquard Academy", exact: true }).click();
     await page.waitForURL(`${base}/`);
-    const href = await page.locator('[data-book="2"] .lessons a').getAttribute("href");
+    const href = await page.locator('[data-chapter="2"] h3 a').getAttribute("href");
     assert.match(href, /^\/lessons\/d2\//);
     await go("/lessons/d2/#use");
     await page.waitForFunction(() => {
-      const heading = [...document.querySelectorAll(".jq-page h2")].find((h2) => h2.textContent.trim().startsWith("Use it"));
+      const heading = [...document.querySelectorAll(".jq-page h2")].find((h2) => h2.textContent.trim().startsWith("Development"));
       const { top } = heading?.getBoundingClientRect() ?? { top: -1 };
       return top >= 0 && top < 300;
     });
 
-    // Passing the final test completes the lesson, which must show on its card.
+    // Passing the last step completes the lesson, which must show on its card.
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
     const { lists } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/d2-lists.ts")));
     for (const [i, [item]] of lists.test.entries()) {
@@ -177,57 +185,48 @@ const parts = {
       else { await box.locator("textarea").fill(item.output.join(" ")); await run(); }
       await says(box, "Right.");
     }
-    await page.getByText("Lists is complete!").waitFor();
-    const [folder] = /\d+%/.exec(await page.locator(".jq-folder", { hasText: "Intro to data" }).textContent());
+    await page.getByText("Arrays is complete!").waitFor();
+    const [folder] = /\d+%/.exec(await page.locator(".jq-folder", { hasText: "Lessons" }).textContent());
     assert.notEqual(folder, "0%");
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("lesson");
     await shot("lesson-phone", false);
     await go("/");
     // The card and the notebook's folder must show the same number.
-    await page.locator('[data-book="2"] .percent', { hasText: folder }).waitFor();
-    assert.equal(await page.locator('[data-book="2"] progress').evaluate((bar) => `${bar.value}%`), folder);
+    await page.locator('[data-chapter="2"] .where', { hasText: "You are here · 1 of 5 lessons completed" }).waitFor();
+    assert.equal(await page.locator('[data-chapter="2"] .bar i').evaluate((bar) => bar.style.width), folder);
     await shot("home-progress", false);
     await go("/course/2/");
     await page.locator('.status[data-status="completed"]').waitFor();
     await shot("book", false);
     assert.deepEqual(errors, []);
   },
-  async "the first milestone can be built and played, and leads to the next book"() {
-    const { page, errors, go } = await open();
-    await go("/");
-    await page.locator('[data-milestone="rock-paper-scissors"]').click();
-    await page.locator(".jq-page").waitFor();
-    assert.equal(await page.title(), "Rock, paper, scissors · Jacquard Academy");
-    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const { rockPaperScissors } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/rock-paper-scissors.ts")));
-    await buildAndPlay(page, rockPaperScissors.steps, ["rock"]);
-    await go("/");
-    await page.locator('[data-book="1"] .done').waitFor();
-    assert.match(await page.locator("#go").getAttribute("href"), /^\/lessons\/d1\//, "the next book is suggested");
-    assert.deepEqual(errors, []);
-  },
-  async "the new milestones can be built and played with the preview on"() {
+  async "the first two milestones can be built and played, and lead to the next chapter"() {
     const { page, errors, shot, go } = await open();
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
     const text = (name) => pathToFileURL(join(dir, `packages/lessons/src/texts/${name}.ts`));
-    if (!(await stat(text("rock-paper-scissors-new")).catch(() => false))) return; // it is out
     const { rockPaperScissorsNew } = await import(text("rock-paper-scissors-new"));
     const { guessTheWord } = await import(text("guess-the-word"));
-    await go("/lessons/rock-paper-scissors/?preview=on");
+    await go("/");
+    await page.locator('[data-chapter="1"] .milestone a').click();
+    await page.locator(".jq-page").waitFor();
+    assert.equal(await page.title(), "Rock, paper, scissors · Jacquard Academy");
     await buildAndPlay(page, rockPaperScissorsNew.steps, ["rock"]);
     assert.match(await page.locator(".jq-table-stars").allTextContents().then((all) => all.join(" ")), /\*\*\*/, "the winner has a star for each point");
-    await shot("preview-played-rock-paper-scissors", false);
+    await shot("played-rock-paper-scissors", false);
+    await go("/");
+    await page.locator('[data-chapter="1"][data-state="completed"]').waitFor();
+    assert.match(await page.locator("#go").getAttribute("href"), /^\/lessons\/d1\//, "the next chapter is suggested");
     await go("/lessons/guess-the-word/");
     await buildAndPlay(page, guessTheWord.steps, [..."etaoinshrdlucmfwypvbgkjqxz"]);
-    await shot("preview-played-guess-the-word", false);
+    await shot("played-guess-the-word", false);
     assert.deepEqual(errors, []);
   },
-  async "Guess the number can be built and played with the preview on"() {
+  async "Guess the number can be built and played"() {
     const { page, errors, shot, go } = await open();
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
     const { guessTheNumber } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/guess-the-number.ts")));
-    await go("/lessons/guess-the-number/?preview=on");
+    await go("/lessons/guess-the-number/");
     const game = await build(page, guessTheNumber.steps);
     const input = game.getByLabel("Your guess");
     const says = game.locator(".jq-table-says");
@@ -243,7 +242,7 @@ const parts = {
       else high = guess - 1;
     }
     assert.match(await says.textContent(), /You won! The number was \d+\./);
-    await shot("preview-played-guess-the-number", false);
+    await shot("played-guess-the-number", false);
     assert.deepEqual(errors, []);
   },
   async "only the lessons about types load the type checker"() {
@@ -261,7 +260,6 @@ const parts = {
       const { page, errors, go } = await open();
       let loaded = 0;
       page.on("request", (request) => { if (/\/types[.-][^/]*\.js$/.test(request.url())) loaded++; });
-      await go("/?preview=on");
       for (const { id, typed } of all.filter((_, i) => i % 3 === part)) {
         loaded = 0;
         await go(`/lessons/${id.toLowerCase()}/`);
@@ -273,13 +271,10 @@ const parts = {
       assert.deepEqual(errors, []);
     }));
   },
-  async "the grid of all classes comes out with the new version"() {
+  async "the grid of all classes"() {
     const { page, errors, shot, go, fits } = await open({ viewport: { width: 1500, height: 900 } });
     const matrix = page.locator(".matrix");
     await go("/matrix/");
-    assert.equal(await matrix.isVisible(), released);
-    assert.equal(await page.getByText("This page isn’t ready yet.").isVisible(), !released);
-    if (!released) await go("/matrix/?preview=on");
     await matrix.waitFor();
     // Every class that another one builds on is there.
     const { state, subjects } = await import(pathToFileURL("src/lib/matrix.ts"));
@@ -298,64 +293,15 @@ const parts = {
       await shot(`matrix-${width}`);
       assert.equal(await matrix.locator(".levels").isVisible(), width > 640);
     }
-    await go("/matrix/?preview=off");
-    assert.equal(await matrix.isVisible(), released);
     assert.deepEqual(errors, []);
   },
-  async "unreleased lessons only show with the preview on"() {
-    const { page, errors, shot, go, fits } = await open();
-    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const { draftIds } = await import(pathToFileURL(join(dir, "packages/lessons/src/drafts.ts")));
-    const { course } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
-    if (draftIds.length === 0) return;
-    const pathOf = (id) => `/lessons/${id.toLowerCase()}/`;
-    const bookOf = (id) => course.find((book) => [...book.chapters.flatMap(({ topics }) => topics), book.milestone].some((topic) => topic.id === id)).id;
-    for (const id of draftIds) {
-      await go(pathOf(id));
-      await page.getByText("This lesson isn’t released yet.").waitFor();
-      assert.equal(await page.locator(".jq-page").count(), 0);
-      assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex");
-      await go(`/course/${bookOf(id)}/`);
-      assert.equal(await page.locator(`a[href="${pathOf(id)}"]`).count(), 0, `${id} has no link`);
-    }
-    await go("/?preview=on");
-    await page.locator(".draft:visible", { hasText: "Preview:" }).waitFor();
-    await shot("preview-home");
-    // Any chapter can be opened.
-    await page.locator('[data-chapter="3"] h3 a').click();
-    await page.locator(".jq-page").waitFor();
-    for (const id of draftIds) {
-      await go(`/course/${bookOf(id)}/`);
-      await shot(`preview-book-${bookOf(id)}`);
-      await page.locator(`a[href="${pathOf(id)}"]`).click();
-      await page.locator(".jq-page").waitFor();
-      await shot(`preview-${id}`, false);
-    }
-    await page.setViewportSize({ width: 375, height: 800 });
-    await fits("a previewed lesson");
-    await page.getByRole("link", { name: "Turn off" }).click();
-    await page.getByText("This lesson isn’t released yet.").waitFor();
-    await go("/");
-    await page.locator(".book").first().waitFor();
-    assert.equal(await page.locator(".draft:visible", { hasText: "Preview:" }).count(), 0);
-    assert.deepEqual(errors, []);
-  },
-  async "a new version of a lesson only shows with the preview on"() {
+  async "the first lesson is the newest version"() {
     const { page, errors, shot, go } = await open();
-    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    if (!(await stat(join(dir, "packages/lessons/src/texts/e1-the-editor-new.ts")).catch(() => false))) return; // it is out
-    const added = page.locator(".jq-page").getByText("Now make it yours.");
     await go("/lessons/e1/");
-    await page.locator(".jq-page .cm-editor").first().waitFor();
-    assert.equal(await added.count(), 0);
-    await go("/lessons/e1/?preview=on");
-    await added.waitFor();
+    await page.locator(".jq-page").getByText("Now make it yours.").waitFor();
     const { y, height } = await page.locator(".jq-page .cm-editor").first().boundingBox();
     assert.ok(y > 0 && y + height < 850, "the first program is in view");
-    await shot("preview-E1", false);
-    await go("/lessons/e1/?preview=off");
-    await page.locator(".jq-page .cm-editor").first().waitFor();
-    assert.equal(await added.count(), 0);
+    await shot("lesson-E1", false);
     assert.deepEqual(errors, []);
   },
   async "tic-tac-toe opens in the studio"() {
@@ -367,7 +313,7 @@ const parts = {
     await shot("studio", false);
     assert.deepEqual(errors, []);
   },
-  async "the new version shows only where it was asked for, and leads to the next step"() {
+  async "home shows every class and the progress, and leads to the next step"() {
     const { page, errors, shot, go, fits } = await open();
     const button = page.locator("#go");
     // Saves progress directly, as if lessons and games had been done.
@@ -388,10 +334,8 @@ const parts = {
       assert.equal((await button.textContent()).trim(), text);
       assert.match(await button.getAttribute("href"), href);
     };
-    await go("/?preview=on");
-    assert.equal(new URL(page.url()).search, released ? "?preview=on" : "");
+    await go("/");
     await leadsTo("Start the first lesson", /^\/lessons\/e1\/$/);
-    assert.equal(await page.locator(".now:visible").count(), 0);
     const states = () => page.locator(".chapter").evaluateAll((all) => all.map((box) => `${box.dataset.chapter} ${box.dataset.state}`).join(", "));
     const chapter = (number) => page.locator(`[data-chapter="${number}"]`);
     assert.equal(await states(), "1 current, 2 open, 3 open, 4 soon, 5 soon, 6 soon");
@@ -441,24 +385,22 @@ const parts = {
     assert.equal(new URL(page.url()).hash, "#steps");
     await go("/");
     assert.equal(await page.locator(".tagline:visible").textContent(), "Learn to code the way professionals do.");
-    await shot("next-home");
+    await shot("stack");
     await page.setViewportSize({ width: 375, height: 800 });
-    await fits("the new home");
+    await fits("home");
     await go("/about/");
-    await fits("the new About page");
+    await fits("the About page");
     assert.ok(await page.locator(".scroll").evaluate((box) => box.scrollWidth <= box.clientWidth), "the table fits");
-    await shot("next-about-narrow");
+    await shot("about-narrow-page");
     await go("/");
     await page.setViewportSize({ width: 1280, height: 850 });
     await page.getByRole("button", { name: "Switch between light and dark" }).click();
-    await shot("next-home-dark");
-    // It stays on for the other pages.
+    await shot("home-dark-page");
     await go("/about/");
-    if (!released) await page.locator(".draft.next").waitFor();
     await page.getByRole("heading", { name: "Learn to code the way professionals do." }).waitFor();
     await page.getByRole("heading", { name: "Big problems, small pieces" }).waitFor();
     assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
-    await shot("next-about");
+    await shot("about-page");
     await go("/");
     await save({ E1: { "explain-1": true } });
     await leadsTo("Continue: The editor", /^\/lessons\/e1\//);
@@ -475,7 +417,7 @@ const parts = {
     await chapter(2).getByText("You are here").waitFor();
     assert.equal(await chapter(2).getByRole("link").first().getAttribute("href"), "/lessons/d1/");
     await chapter(1).getByText("✓ Completed").waitFor();
-    await shot("next-home-progress");
+    await shot("home-progress-page");
     const marks = () => chapter(1).locator('[data-status="completed"]').evaluateAll((all) => all.map((row) => row.textContent.trim()));
     assert.deepEqual(await marks(), ["Milestone Rock, paper, scissors"]);
     assert.equal(await chapter(1).getByRole("link", { name: "Rock, paper, scissors" }).getAttribute("href"), "/lessons/rock-paper-scissors/");
@@ -483,22 +425,14 @@ const parts = {
     assert.equal(await states(), "1 completed, 2 completed, 3 current, 4 soon, 5 soon, 6 soon");
     await save({ "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
     await page.locator("#up-to-date:visible, #go:visible").first().waitFor();
-    if (!released) {
-      await page.getByRole("link", { name: "Back to the public version" }).click();
-      await page.locator(".now").first().waitFor();
-      assert.equal(await page.locator(".next:visible").count(), 0);
-      await page.reload();
-      assert.equal(await page.locator(".next:visible").count(), 0);
-    }
     assert.deepEqual(errors, []);
   },
-  async "search engines get the pages once the new version is out"() {
+  async "search engines get the pages"() {
     const home = await readFile("dist/index.html", "utf8");
-    assert.match(await readFile("dist/robots.txt", "utf8"), /^User-agent: \*\nAllow: \/\n/);
-    assert.equal(home.includes('rel="canonical"'), released);
+    assert.match(await readFile("dist/robots.txt", "utf8"), /^User-agent: \*\nAllow: \/\n\nSitemap: https:/);
+    assert.ok(home.includes('rel="canonical"'));
     const map = await fetch(`${base}/sitemap.xml`);
-    assert.equal(map.status, released ? 200 : 404);
-    if (!released) return;
+    assert.equal(map.status, 200);
     const addresses = [...(await map.text()).matchAll(/<loc>https:\/\/jacquardacademy\.com([^<]+)/g)].map(([, path]) => path);
     assert.ok(addresses.length > 10);
     assert.ok(addresses.includes("/matrix/"));
@@ -511,8 +445,7 @@ const parts = {
     await go("/");
     await shot("home-dark", false);
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
-    await page.getByRole("heading", { name: released ? "Learn to code the way professionals do." : "Is this course for you?" }).waitFor();
-    assert.equal(await page.getByRole("heading", { name: "Big problems, small pieces" }).count(), released ? 1 : 0);
+    await page.getByRole("heading", { name: "Learn to code the way professionals do." }).waitFor();
     await shot("about");
     await go("/privacy/");
     await page.getByRole("heading", { name: "Privacy" }).waitFor();
