@@ -2,7 +2,7 @@
 jnote: 1
 id: F1
 title: Inputs and results
-goal: Write your own function that takes values in and gives a result back.
+goal: Write a piece of code once, give it a name, and use it as often as you need.
 license: CC BY-SA 4.0
 bits: no
 released: no
@@ -10,7 +10,35 @@ released: no
 
 ## Spec
 
-You've been using functions for a while, like `console.log(...)` and `word.includes(...)`. A **function** is a piece of code with a name, and it does its job whenever you use that name. Now you'll write your own. What does this print?
+A shop charges 5 for delivery if an order is under 50. This program works out what three orders cost. What does it print?
+
+```ts
+let shirt = 40;
+if (shirt < 50) {
+  shirt = shirt + 5;
+}
+console.log(`Shirt: ${shirt}`);
+
+let shoes = 90;
+if (shoes < 50) {
+  shoes = shoes + 5;
+}
+console.log(`Shoes: ${shoes}`);
+
+let hat = 20;
+if (hat < 50) {
+  hat = hat + 5;
+}
+console.log(`Hat: ${hat}`);
+```
+
+It works, but the same rule is in there three times. If delivery goes up to 6, you have to find and change every copy. If you miss one, the program still runs, but one customer pays the wrong price. Now imagine a real shop, with the rule in fifty places.
+
+It would be better to write the rule **once**, give it a name, and use that name wherever you need it. That's what a function is for.
+
+### Your first function
+
+A **function** is a piece of code with a name, and it does its job whenever you use that name. You've been using functions for a while, like `console.log(...)` and `word.includes(...)`. Somebody else wrote those once, and now everyone can use them. This time, you'll write your own. What does this print?
 
 ```ts
 function double(value) {
@@ -68,6 +96,89 @@ console.log(ticket(30));
 ```
 
 For someone who is 8, the function gives back 5 and stops there. It only reaches `return 9` when the condition is false, and that's why we don't need an `else`.
+
+### Write it once, use it often {#change-once}
+
+Now you know enough to repair the shop's program. Compare it with the one at the top. The rule is there only once, and each order is a single line.
+
+Delivery now costs 6. Change the program so that the prices are right again.
+
+```ts
+function withDelivery(price) {
+  if (price < 50) {
+    return price + 5;
+  }
+  return price;
+}
+
+console.log(`Shirt: ${withDelivery(40)}`);
+console.log(`Shoes: ${withDelivery(90)}`);
+console.log(`Hat: ${withDelivery(20)}`);
+```
+
+```test
+delivery costs 6 for the shirt and the hat, and the shoes are still free
+  prints "Shirt: 46"
+  prints "Shoes: 90"
+  prints "Hat: 26"
+```
+
+::: One way to do it
+```ts solution
+function withDelivery(price) {
+  if (price < 50) {
+    return price + 6;
+  }
+  return price;
+}
+
+console.log(`Shirt: ${withDelivery(40)}`);
+console.log(`Shoes: ${withDelivery(90)}`);
+console.log(`Hat: ${withDelivery(20)}`);
+```
+:::
+
+You changed one number, and every price is right. The name helps, too. `withDelivery(40)` tells the reader what happens, without having to read how it works.
+
+### Why not one huge function?
+
+You could put a whole program in a single function. It would run just as well, but people would have a hard time with it. Compare it to a book without chapters: everything is in there, but it's hard to find anything. So programmers split a large job into small ones, and give each its own function.
+
+This program works out what a whole order costs. Start reading at the last two lines.
+
+```ts
+function sum(prices) {
+  let total = 0;
+  for (const price of prices) {
+    total = total + price;
+  }
+  return total;
+}
+
+function withDelivery(price) {
+  if (price < 50) {
+    return price + 5;
+  }
+  return price;
+}
+
+const total = sum([20, 15]);
+console.log(withDelivery(total));
+```
+
+The last two lines read almost like a sentence: take the sum of the prices, then add the delivery. If you want to know **how** one of them works, you look inside that function. If you don't, you can skip it.
+
+Small functions have more advantages:
+
+- **You can reuse each part.** `sum` works for any array of numbers, such as the points in a game.
+- **You can test each part.** If the result is wrong, you try `sum` and `withDelivery` separately, and you soon know where the mistake is.
+- **You can change one part** without touching the others.
+
+**How small should a function be?** It should do one job that you can describe with a short name. If you need the word "and" to describe it, it's probably two functions. But you don't need a function for every line. If the name says no more than the code itself, leave the code where it is.
+
+You've seen this idea before. An **object** groups values that belong together and gives them a name. A function does the same with lines of code. In chapter 4, you'll put the two together.
+
+### Printing or returning?
 
 Printing a value isn't the same as giving it back, although the two are easy to mix up. This function prints its answer, but it doesn't have a `return`. What do you think is in `sum`?
 
