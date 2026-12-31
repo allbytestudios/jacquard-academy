@@ -97,7 +97,11 @@ console.log(highest(scores));
 console.log(scores.length);
 ```
 
-The answer is right, but all the scores are gone. `scores.splice(0, 1)` takes the first value out of the array, and the function gets the same array that you have, not a copy of it. Its first line says nothing about that. How that works is an important topic of its own, and we'll discuss it in more detail later.
+The answer is right, but all the scores are gone. `scores.splice(0, 1)` takes the first value out of the array, and the function gets the same array that you have, not a copy of it. Its first line says nothing about that.
+
+::: Sharing data {later 201}
+When several parts of a program use the same array or object, each of them can change it for all the others. That's sometimes useful, and it also causes many mistakes.
+:::
 
 If the input is `readonly number[]`, the function makes a promise: I'll only look at your data. And the type checker makes sure that it keeps the promise.
 

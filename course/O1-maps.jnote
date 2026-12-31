@@ -87,7 +87,9 @@ The pairs come out in the order in which their keys were first added. To take a 
 
 Nearly every language has maps, but the name differs. Python calls it a dictionary, Java has `HashMap`, and in general, you'll hear **hash table** or **key-value pairs**.
 
-A map also finds a key without going through all the others, so it stays fast even with a million pairs. How it does that is a clever idea, and we'll discuss it in more detail in a later class.
+::: How a map finds a key so quickly {later 202}
+A map finds a key without going through all the others, so it stays fast even with a million pairs. There's a clever idea behind that, called **hashing**.
+:::
 
 ## Test cases
 

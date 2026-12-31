@@ -23,7 +23,11 @@ console.log(before);
 
 The 7 is in `before` as well! The line `const before = scores` doesn't make a copy. It gives the **same array** a second name. There's still only one array, and you can see its changes under both names.
 
-It's the same with objects, but not with numbers, strings and booleans. If you write `let b = a` with a number, you can change one, and the other stays as it is. Why arrays and objects are different is a topic of its own, and we'll discuss it in more detail in a later class. For now, remember this: **an array or an object is only copied when you ask for it.**
+It's the same with objects, but not with numbers, strings and booleans. If you write `let b = a` with a number, you can change one, and the other stays as it is. Remember this: **an array or an object is only copied when you ask for it.**
+
+::: Why arrays and objects are different {later 201}
+A variable doesn't hold the array itself, but something that says where to find it. That's known as a **reference**. Two variables can refer to the same array, and that's what happened here.
+:::
 
 ### Copy an array
 

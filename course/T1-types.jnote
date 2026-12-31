@@ -95,7 +95,11 @@ Every language has types. The big difference is **when** they're checked:
 - **Before the program runs.** Java, C#, Go and Rust work this way. A mistake shows up while you're still writing the program. This is known as **static typing**, and languages like these are often called **typed languages**. The part that looks for the mistakes is the **type checker**.
 - **While the program runs.** Python, Ruby and JavaScript work this way. You don't have to write any types, so it's quick to get started. But a mistake only shows up when the program gets to that line, and by then, someone may already be using it. This is known as **dynamic typing**.
 
-Checking before the program runs is possible thanks to the **compiler**. As you saw in Mistakes and errors, a compiler goes through all of the code before any of it runs. So it can check the types along the way, and the type checker is usually a part of it. Not every language has a compiler like that, and not every compiler checks types. Python, for example, leaves the types you write unchecked, unless you use a separate program for it. We'll discuss all of this in detail in book 311, Compilers and Interpreters.
+Checking before the program runs is possible thanks to the **compiler**. As you saw in Mistakes and errors, a compiler goes through all of the code before any of it runs. So it can check the types along the way, and the type checker is usually a part of it.
+
+::: Languages without this check {later 311}
+Not every language has a compiler like that, and not every compiler checks types. Python, for example, leaves the types you write unchecked, unless you use a separate program for it.
+:::
 
 In a small program, you can remember what belongs in each variable. In a large one that many people work on, nobody can. Then types help you in three ways:
 

@@ -108,7 +108,11 @@ Everyone gets 10. If the bank adds another account tomorrow, the loop doesn't ha
 - Use an **interface** when an object only holds data, like a book with a title and pages. You write the object between `{ }`.
 - Use a **class** when the objects also have methods, and you need several of them.
 
-An object that was created from a class is often called an **instance** of that class. Java, C#, Python and many other languages have classes, and they look a lot like this one. A class can also be built on top of another class. That's called **inheritance**, and we'll discuss it in more detail in a later class.
+An object that was created from a class is often called an **instance** of that class. Java, C#, Python and many other languages have classes, and they look a lot like this one.
+
+::: Inheritance {later 201}
+A class can also be built on top of another class. It then has everything the other class has, and can add more. That's called **inheritance**.
+:::
 
 ## Test cases
 

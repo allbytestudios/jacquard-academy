@@ -89,6 +89,16 @@ Here are a few things you'll see in every program:
 
 The rules for writing code are called **syntax**. These lessons use proper syntax, but we won't spend much time on it, and you don't have to memorize it. Try to recognize it when you see it, and let the editor's colors and suggestions help you write it.
 
+### What comes later
+
+Sometimes we mention something that a later book explains. You can recognize it by the telescope. After a word, it looks like this: [compiler]{later 311}. Click on it to see which book it's in. If there's more to say, it's in a box:
+
+::: How a computer reads your code {later 311}
+Programs are translated before a computer can run them. There are several ways to do that, and each language makes its own choice.
+:::
+
+These are things that you'll hear other programmers talk about. **You don't need to understand them yet**, and no exercise asks about them. For now, it's enough to recognize the name.
+
 ### When you're stuck
 
 There are three ways to get help:

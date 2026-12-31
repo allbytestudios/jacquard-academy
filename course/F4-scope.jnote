@@ -137,11 +137,17 @@ console.log(history);
 
 `total` only exists while the function runs. When the call is finished, nothing can use that variable anymore, so its memory can be used for something else. `history` was created outside, so the program can use it until the very end. It has to stay, and it grows with every call. In a program that runs for months, an array like that can fill up the memory. That's called a **memory leak**.
 
+You don't have to clean up yourself in these lessons. If you keep your variables in a small scope, most of it takes care of itself.
+
+::: Garbage collectors {later 205}
 Many languages clean up by themselves, such as Java, C#, Python, Go and the one you're using. The part that does this is the **garbage collector**. It looks for values that nothing in the program can reach anymore, and frees their memory. The end of a scope is what often makes a value unreachable. But if you `return` it, or store it somewhere outside, it's still in use, so it stays.
 
-Not every language has a garbage collector. In C, programmers free much of the memory themselves, and forgetting it is a well-known mistake. Rust uses scope directly: when the variable that owns a value goes out of scope, the value is cleaned up right there.
+Not every language has one. In C, programmers free much of the memory themselves, and forgetting it is a well-known mistake. Rust uses scope directly: when the variable that owns a value goes out of scope, the value is cleaned up right there.
+:::
 
-You don't have to think about memory in these lessons. If you keep your variables in a small scope, most of it takes care of itself. In later books, you'll learn about different kinds of scope, and how languages use them to help you write programs faster and to make those programs run faster. Book 205, C, Memory and Assembly, looks at memory itself.
+::: Kinds of scope {later 311}
+Languages have different rules for scope. They use them to help you write programs faster, and to make those programs run faster.
+:::
 
 ## Test cases
 
