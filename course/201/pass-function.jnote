@@ -1,0 +1,583 @@
+---
+jnote: 1
+id: pass-function
+title: Passing a function to a function
+goal: Give a function to another function, so that the same code can do different things.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Before each round, the program counts how many creatures are weak and how many are strong. These two functions do it. What's different between them?
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+  strength: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", health: 3, strength: 5 },
+  { name: "Owl", health: 6, strength: 2 },
+  { name: "Bear", health: 20, strength: 8 },
+];
+
+function countWeak(creatures: Creature[]): number {
+  let count = 0;
+  for (const creature of creatures) {
+    if (creature.health < 5) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+function countStrong(creatures: Creature[]): number {
+  let count = 0;
+  for (const creature of creatures) {
+    if (creature.strength >= 5) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+console.log(countWeak(team));
+console.log(countStrong(team));
+```
+
+Only the condition. The loop, the counting and the result are the same. If the difference were a number, you'd make it an input. But here, the difference is **a piece of code**. Can that be an input, too?
+
+### A function is a value
+
+Yes, it can. A function is a value, just like a number or a string. You can store it in a variable, and you can give it to another function:
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const team: Creature[] = [{ name: "Fox", health: 3 }, { name: "Bear", health: 20 }];
+
+function isWeak(creature: Creature): boolean {
+  return creature.health < 5;
+}
+
+function countWhere(creatures: Creature[], matches: (creature: Creature) => boolean): number {
+  let count = 0;
+  for (const creature of creatures) {
+    if (matches(creature)) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+console.log(countWhere(team, isWeak));
+```
+
+Two things are new here:
+
+- **The type of the input.** `(creature: Creature) => boolean` means: a function that takes a creature and gives back a boolean. Only a function like that fits.
+- **No parentheses after `isWeak`.** `isWeak(creature)` calls the function and gives you its result. `isWeak` alone is the function itself. It isn't called here. `countWhere` calls it later, once for each creature, under the name `matches`.
+
+### Count the strong ones {#count-strong}
+
+Write a function `isStrong` that tells you whether a creature has a strength of 5 or more. Then use it with `countWhere`, so that `strong` is the **number** of strong creatures.
+
+```ts
+interface Creature {
+  name: string;
+  strength: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", strength: 5 },
+  { name: "Owl", strength: 2 },
+  { name: "Bear", strength: 8 },
+];
+
+function countWhere(creatures: Creature[], matches: (creature: Creature) => boolean): number {
+  let count = 0;
+  for (const creature of creatures) {
+    if (matches(creature)) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+const strong = 0;
+```
+
+```test
+two of them are strong
+  expect strong is 2
+it works for another team
+  given team = [{ name: "Mouse", strength: 1 }]
+  expect strong is 0
+`isStrong` is right at the limit
+  expect isStrong({ name: "Fox", strength: 5 }) === true
+  expect isStrong({ name: "Cat", strength: 4 }) === false
+```
+
+::: Hint
+The last line becomes `const strong = countWhere(team, isStrong);`, without parentheses after `isStrong`.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  strength: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", strength: 5 },
+  { name: "Owl", strength: 2 },
+  { name: "Bear", strength: 8 },
+];
+
+function countWhere(creatures: Creature[], matches: (creature: Creature) => boolean): number {
+  let count = 0;
+  for (const creature of creatures) {
+    if (matches(creature)) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+function isStrong(creature: Creature): boolean {
+  return creature.strength >= 5;
+}
+
+const strong = countWhere(team, isStrong);
+```
+:::
+
+### Functions without a name
+
+If you need a small function in only one place, you can write it right there:
+
+```ts
+function countWhere(numbers: number[], matches: (value: number) => boolean): number {
+  let count = 0;
+  for (const value of numbers) {
+    if (matches(value)) {
+      count = count + 1;
+    }
+  }
+  return count;
+}
+
+const hits = [4, 9, 2, 7];
+
+console.log(countWhere(hits, (hit) => hit > 5));
+console.log(countWhere(hits, (hit) => hit === 2));
+```
+
+Read `(hit) => hit > 5` as: take a `hit`, and give back whether it's greater than 5. The input is on the left of the arrow, and the result is on the right. You don't need `return`, and you don't need to write the type of `hit`, because `countWhere` already says which kind of function it wants.
+
+If there's more to do than calculating one result, put `{ }` after the arrow. Then it's like the body of any other function, and you need `return` again if it gives something back.
+
+Most languages have short functions like this. They're often called **lambdas** or **arrow functions**.
+
+### You say what, the other function says when
+
+A function that you hand over is often called a **callback**: you don't call it yourself, the other function calls it back. It decides when that happens, and how often:
+
+```ts
+function atEndOfRound(round: number, action: () => void): void {
+  if (round % 3 === 0) {
+    action();
+  }
+}
+
+for (let round = 1; round <= 6; round++) {
+  atEndOfRound(round, () => {
+    console.log("Everyone rests after round", round);
+  });
+}
+```
+
+`() => void` is the type of a function that takes nothing and gives nothing back. `atEndOfRound` knows when it's time to rest, but not what happens then.
+
+::: Waiting for a click {later 104}
+Buttons on a web page work the same way. You give the button a function, and the browser calls it when someone clicks.
+:::
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### With or without parentheses {#with-parentheses}
+
+What does this print?
+
+```ts
+function roar(): string {
+  return "Roar!";
+}
+
+const first = roar;
+const second = roar();
+
+console.log(typeof first);
+console.log(typeof second);
+```
+
+::: Why does it print that?
+Without parentheses, `first` is the function itself. With parentheses, the function runs, so `second` is its result, a string.
+:::
+
+Change the last two lines, so that the program uses `first` and `second` to print `Roar!` twice.
+
+```test
+it roars twice
+  prints "Roar!"
+  prints "Roar!"
+```
+
+::: Hint
+One of the two is still a function, so you have to call it.
+:::
+
+::: One way to do it
+```ts solution
+function roar(): string {
+  return "Roar!";
+}
+
+const first = roar;
+const second = roar();
+
+console.log(first());
+console.log(second);
+```
+:::
+
+### How often does it run? {#run-twice}
+
+What does this print?
+
+```ts
+let health = 10;
+
+function twice(action: () => void): void {
+  action();
+  action();
+}
+
+twice(() => {
+  health = health - 3;
+});
+
+console.log(health);
+```
+
+::: Why does it print that?
+The short function appears only once in the program, but `twice` calls it two times. Each time, the health goes down by 3.
+:::
+
+Change only the function that's given to `twice`, so that the program prints `8`.
+
+```test
+two small hits
+  prints "8"
+it works for another health
+  given health = 5
+  prints "3"
+```
+
+::: One way to do it
+```ts solution
+let health = 10;
+
+function twice(action: () => void): void {
+  action();
+  action();
+}
+
+twice(() => {
+  health = health - 1;
+});
+
+console.log(health);
+```
+:::
+
+## Development
+
+### As often as you want {#repeat}
+
+Write the body of `repeat`. It calls `action` as many times as `count` says.
+
+```ts
+const hits = 3;
+let total = 0;
+
+function repeat(count: number, action: () => void): void {
+}
+
+repeat(hits, () => {
+  total = total + 2;
+});
+```
+
+```test
+three hits of 2
+  expect total is 6
+one hit
+  given hits = 1
+  expect total is 2
+no hits at all
+  given hits = 0
+  expect total is 0
+```
+
+::: Hint
+Use a loop that counts to `count`, and call `action()` inside it.
+:::
+
+::: One way to do it
+```ts solution
+const hits = 3;
+let total = 0;
+
+function repeat(count: number, action: () => void): void {
+  for (let i = 0; i < count; i++) {
+    action();
+  }
+}
+
+repeat(hits, () => {
+  total = total + 2;
+});
+```
+:::
+
+### Every attack has its own rule {#attack-rule}
+
+In the battle game, there will be different kinds of attacks. Each one has a **rule**: a function that takes the strength of the attacker and gives back the damage.
+
+Write the body of `healthAfterAttack`. It calculates the damage with the rule and gives back the health that's left, a **number** that's never less than 0.
+
+```ts
+function normalHit(strength: number): number {
+  return strength;
+}
+
+function wildHit(strength: number): number {
+  return strength * 2;
+}
+
+function healthAfterAttack(health: number, strength: number, rule: (strength: number) => number): number {
+  return health;
+}
+
+const afterNormal = healthAfterAttack(12, 5, normalHit);
+const afterWild = healthAfterAttack(12, 5, wildHit);
+```
+
+```test
+a normal hit
+  expect afterNormal is 7
+a wild hit
+  expect afterWild is 2
+the health is never less than 0
+  expect healthAfterAttack(3, 5, normalHit) === 0
+it works with a new rule
+  expect healthAfterAttack(12, 5, (strength) => strength + 1) === 6
+```
+
+::: Hint 1
+`rule(strength)` gives you the damage.
+:::
+
+::: Hint 2
+You don't need an `if` for each kind of attack. The function doesn't have to know which rules there are.
+:::
+
+::: One way to do it
+```ts solution
+function normalHit(strength: number): number {
+  return strength;
+}
+
+function wildHit(strength: number): number {
+  return strength * 2;
+}
+
+function healthAfterAttack(health: number, strength: number, rule: (strength: number) => number): number {
+  const left = health - rule(strength);
+  return left < 0 ? 0 : left;
+}
+
+const afterNormal = healthAfterAttack(12, 5, normalHit);
+const afterWild = healthAfterAttack(12, 5, wildHit);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#called-too-early}
+
+`changeAll` gives back a new array in which every number has been changed by a function. The type checker doesn't accept the last line. Fix it, so that every number is doubled.
+
+```ts
+const hits = [4, 1, 3];
+
+function double(value: number): number {
+  return value * 2;
+}
+
+function changeAll(numbers: number[], change: (value: number) => number): number[] {
+  const changed: number[] = [];
+  for (const value of numbers) {
+    changed.push(change(value));
+  }
+  return changed;
+}
+
+const doubled = changeAll(hits, double(2));
+```
+
+```test
+every hit is doubled
+  expect doubled is [8, 2, 6]
+it works for other hits
+  given hits = [10]
+  expect doubled is [20]
+```
+
+::: Hint
+What is `double(2)`, a function or a number?
+:::
+
+::: One way to do it
+```ts solution
+const hits = [4, 1, 3];
+
+function double(value: number): number {
+  return value * 2;
+}
+
+function changeAll(numbers: number[], change: (value: number) => number): number[] {
+  const changed: number[] = [];
+  for (const value of numbers) {
+    changed.push(change(value));
+  }
+  return changed;
+}
+
+const doubled = changeAll(hits, double);
+```
+:::
+
+### The first one that fits {#first-where}
+
+Write the body of `firstWhere`. It gives back the first name for which `matches` says `true`. If there's none, it gives back `undefined`.
+
+```ts
+const names = ["Fox", "Owl", "Bear", "Wolf"];
+
+function firstWhere(names: string[], matches: (name: string) => boolean): string | undefined {
+  return names[0];
+}
+
+const longName = firstWhere(names, (name) => name.length > 3);
+```
+
+```test
+the first name with more than three letters
+  expect longName is "Bear"
+it works for other names
+  given names = ["Ant", "Mouse"]
+  expect longName is "Mouse"
+nothing fits
+  expect firstWhere(["Fox"], (name) => name === "Owl") === undefined
+```
+
+::: Hint
+As soon as a name fits, you can `return` it. What's left to do after the loop?
+:::
+
+::: One way to do it
+```ts solution
+const names = ["Fox", "Owl", "Bear", "Wolf"];
+
+function firstWhere(names: string[], matches: (name: string) => boolean): string | undefined {
+  for (const name of names) {
+    if (matches(name)) {
+      return name;
+    }
+  }
+  return undefined;
+}
+
+const longName = firstWhere(names, (name) => name.length > 3);
+```
+:::
+
+### Should it be an input? {#worth-an-input}
+
+A program has one function, `countDefeated`, which counts the creatures with 0 health. Nothing else is ever counted. Someone suggests replacing it with `countWhere` and giving it the condition. What do you think?
+
+Decide first, and then open the answers.
+
+::: Yes, because it can do more
+It can, but nobody needs that yet. Everyone who reads the program would have to understand a function that takes a function, just to count in one way.
+:::
+
+::: No, keep it until there's a second condition
+**This is the best choice.** `countDefeated(team)` is easy to read. When you need to count something else, you'll see what the two functions have in common, and then it's a small change.
+:::
+
+## More practice {optional}
+
+### All of them? {#all-match}
+
+Write `allMatch`. It takes an **array of numbers** and a **function** that says `true` or `false` for a number. It gives back `true` if the function says `true` for every number, and otherwise `false`.
+
+```ts
+const healths = [12, 6, 20];
+
+const allAlive = false;
+```
+
+Use it to find out whether everyone has more than 0 health, and store the answer in `allAlive`.
+
+```test
+everyone is alive
+  expect allAlive is true
+one is defeated
+  given healths = [12, 0, 20]
+  expect allAlive is false
+it works with another condition
+  expect allMatch([2, 4], (value) => value > 3) === false
+  expect allMatch([4, 5], (value) => value > 3) === true
+```
+
+::: One way to do it
+```ts solution
+const healths = [12, 6, 20];
+
+function allMatch(numbers: number[], matches: (value: number) => boolean): boolean {
+  for (const value of numbers) {
+    if (!matches(value)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const allAlive = allMatch(healths, (health) => health > 0);
+```
+:::

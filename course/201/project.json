@@ -85,7 +85,7 @@
           "id": "pass-function",
           "title": "Passing a function to a function",
           "number": "2.3.1",
-          "note": "Coming soon"
+          "path": "pass-function.jnote"
         },
         {
           "id": "remembering-functions",
