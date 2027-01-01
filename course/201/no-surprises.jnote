@@ -132,7 +132,7 @@ A program with only pure functions would never show anything. At some point, som
 - **Let a function either answer or act**, not both. `survivesHit` answers. A function that really takes health away acts, and should have a name like `takeDamage`.
 - **If a function changes something it was given, say so**, in its name or in a comment above it.
 
-::: Functional programming {later 311}
+::: Functional programming {later}
 Some programmers build almost their whole program out of pure functions. That way of working is called **functional programming**, and there are languages made for it. Here, we only borrow its most useful idea.
 :::
 

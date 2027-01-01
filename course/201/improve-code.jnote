@@ -1,0 +1,521 @@
+---
+jnote: 1
+id: improve-code
+title: Improving code without changing what it does
+goal: Clean up a program that works, in small steps, and be sure that it still does the same.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+This part of the battle game works. The fox attacks the bear, the bear attacks the fox, and the right damage is printed.
+
+```ts
+const foxStrength = 5;
+const foxArmor = 1;
+const bearStrength = 4;
+const bearArmor = 6;
+
+let foxDamage = foxStrength - bearArmor;
+if (foxDamage < 1) {
+  foxDamage = 1;
+}
+let bearDamage = bearStrength - foxArmor;
+if (bearDamage < 1) {
+  bearDamage = 1;
+}
+
+console.log("Fox does", foxDamage);
+console.log("Bear does", bearDamage);
+```
+
+Now you'd like to change the rule: an attack should always do at least 2 damage. You have to change four numbers. If you forget one, the fox and the bear play by different rules, and nothing warns you.
+
+So the program gives the right answer, but it's hard to change. Before you add the new rule, it pays to improve the code first. Changing how code is written, without changing what it does, is called **refactoring**.
+
+### One rule, one place {#one-rule}
+
+The same rule is written down twice. Move it to a function `damageOf`, which takes the strength and the armor, both **numbers**, and gives back the damage. Use it for both creatures. Don't change the rule yet: the program should print exactly what it printed before.
+
+```ts
+const foxStrength = 5;
+const foxArmor = 1;
+const bearStrength = 4;
+const bearArmor = 6;
+
+let foxDamage = foxStrength - bearArmor;
+if (foxDamage < 1) {
+  foxDamage = 1;
+}
+let bearDamage = bearStrength - foxArmor;
+if (bearDamage < 1) {
+  bearDamage = 1;
+}
+
+console.log("Fox does", foxDamage);
+console.log("Bear does", bearDamage);
+```
+
+```test
+it prints the same as before
+  prints "Fox does 1"
+  prints "Bear does 3"
+it still works for other numbers
+  given foxStrength = 9
+  given bearStrength = 1
+  prints "Fox does 3"
+  prints "Bear does 1"
+the rule is in `damageOf`
+  expect damageOf(5, 6) === 1
+  expect damageOf(4, 1) === 3
+the program uses it
+  calls damageOf
+```
+
+::: Hint
+The body of the function is the code for the fox, but with `strength` and `armor` instead of the fox's and the bear's own variables.
+:::
+
+::: One way to do it
+```ts solution
+const foxStrength = 5;
+const foxArmor = 1;
+const bearStrength = 4;
+const bearArmor = 6;
+
+function damageOf(strength: number, armor: number): number {
+  const damage = strength - armor;
+  return damage < 1 ? 1 : damage;
+}
+
+const foxDamage = damageOf(foxStrength, bearArmor);
+const bearDamage = damageOf(bearStrength, foxArmor);
+
+console.log("Fox does", foxDamage);
+console.log("Bear does", bearDamage);
+```
+:::
+
+Now the new rule is a change in one place, and both creatures follow it.
+
+### How do you know it still does the same?
+
+You can't be sure by reading it. Small mistakes are easy to overlook, especially in code you've just written yourself. That's what test cases are for, so work like this:
+
+1. **Make sure there are tests**, and that they all pass. If there aren't any, write them first. They record what the code does now.
+2. **Make one small change**, such as a new name or one new function.
+3. **Run the tests again.** If they pass, go on with the next small change. If one fails, the mistake is in the last thing you did. Undo it and try again.
+
+Small steps feel slow, but they save time. If you change ten things at once and a test fails, you have ten places to look.
+
+### What can you improve?
+
+These are changes that you'll make again and again:
+
+- **Give something a better name**, as soon as you understand what it's for.
+- **Give a number a name.** `maxHealth` says more than `12`.
+- **Turn repeated code into one function**, as you just did.
+- **Pull a part out of a long function** and give it a name of its own.
+- **Give back an answer early**, so that you don't need an `if` inside an `if` inside an `if`.
+- **Remove code that nobody uses.** Everyone who reads it will wonder what it's for.
+
+### Two kinds of work
+
+Adding something new changes what a program does, and then some tests have to change, too. Refactoring doesn't, so the tests stay the same. If you do both at once, a failing test doesn't tell you much: is it a mistake, or is it the new rule?
+
+So do one after the other. First make the change easy, and then make the easy change.
+
+::: Version control {later 103}
+Programmers save every small step with a short note about what they changed, so they can always go back to one that worked. The tool for that is called **version control**.
+:::
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Almost the same {#almost-the-same}
+
+Someone made `priceBefore` easier to read and called the result `priceAfter`. Tickets cost 5 for children under 12, 7 for people of 65 and older, and 10 for everyone else. What does this print?
+
+```ts
+function priceBefore(age: number): number {
+  if (age < 12) {
+    return 5;
+  } else {
+    if (age >= 65) {
+      return 7;
+    } else {
+      return 10;
+    }
+  }
+}
+
+function priceAfter(age: number): number {
+  if (age < 12) {
+    return 5;
+  }
+  if (age > 65) {
+    return 7;
+  }
+  return 10;
+}
+
+console.log(priceBefore(65));
+console.log(priceAfter(65));
+```
+
+::: Why does it print that?
+`>=` became `>`, so someone who's exactly 65 now pays the full price. For almost every other age, both functions agree. You only notice the mistake if you test the number where the rule changes.
+:::
+
+Repair `priceAfter`, but keep its new shape.
+
+```test
+both give the same price at 65
+  prints "7"
+  prints "7"
+the other prices are right, too
+  expect priceAfter(11) === 5
+  expect priceAfter(12) === 10
+  expect priceAfter(64) === 10
+  expect priceAfter(66) === 7
+```
+
+::: One way to do it
+```ts solution
+function priceBefore(age: number): number {
+  if (age < 12) {
+    return 5;
+  } else {
+    if (age >= 65) {
+      return 7;
+    } else {
+      return 10;
+    }
+  }
+}
+
+function priceAfter(age: number): number {
+  if (age < 12) {
+    return 5;
+  }
+  if (age >= 65) {
+    return 7;
+  }
+  return 10;
+}
+
+console.log(priceBefore(65));
+console.log(priceAfter(65));
+```
+:::
+
+### In another order {#medal-order}
+
+You get gold from 10 points, and silver from 5 points. Someone put the silver medal first, because "the order doesn't matter". What does this print?
+
+```ts
+function medalFor(points: number): string {
+  if (points >= 5) {
+    return "silver";
+  }
+  if (points >= 10) {
+    return "gold";
+  }
+  return "no medal";
+}
+
+console.log(medalFor(12));
+```
+
+::: Why does it print that?
+12 is at least 5, so the first `return` ends the function. It never gets to the second `if`, and nobody can win gold anymore. When you give back answers early, the order is part of the rule.
+:::
+
+Repair it, so that it prints `gold`.
+
+```test
+12 points are enough for gold
+  prints "gold"
+the other medals are right, too
+  expect medalFor(10) === "gold"
+  expect medalFor(9) === "silver"
+  expect medalFor(5) === "silver"
+  expect medalFor(4) === "no medal"
+```
+
+::: One way to do it
+```ts solution
+function medalFor(points: number): string {
+  if (points >= 10) {
+    return "gold";
+  }
+  if (points >= 5) {
+    return "silver";
+  }
+  return "no medal";
+}
+
+console.log(medalFor(12));
+```
+:::
+
+## Development
+
+### A number without a name {#max-health}
+
+A potion gives back health, but never more than 12. That number is in the program twice, and nothing says what it means. Give it a name: create the variable `maxHealth`, a **number**, and use it in both places.
+
+```ts
+const potion = 5;
+let health = 9;
+
+health = health + potion;
+if (health > 12) {
+  health = 12;
+}
+```
+
+```test
+health stops at 12
+  expect health is 12
+a small potion still works the same
+  given potion = 2
+  expect health is 11
+12 has a name now
+  expect maxHealth is 12
+another maximum works in both places
+  given maxHealth = 13
+  expect health is 13
+```
+
+::: Hint
+Create `const maxHealth = 12;` at the top. Then look for every `12` that means the same thing.
+:::
+
+::: One way to do it
+```ts solution
+const maxHealth = 12;
+const potion = 5;
+let health = 9;
+
+health = health + potion;
+if (health > maxHealth) {
+  health = maxHealth;
+}
+```
+:::
+
+### Out of the maze {#early-answers}
+
+`statusOf` gives back a **string** that says how a creature is doing. It works, but you have to keep three conditions in your head to understand the last line.
+
+Write `clearStatusOf` below it. It takes the same inputs and gives the same answers, but it gives back each answer early and needs no `else`. Leave the old function where it is for now, so that the test cases can compare the two.
+
+```ts
+function statusOf(health: number, asleep: boolean): string {
+  let status = "";
+  if (health > 0) {
+    if (asleep) {
+      status = "asleep";
+    } else {
+      if (health < 5) {
+        status = "in danger";
+      } else {
+        status = "fine";
+      }
+    }
+  } else {
+    status = "defeated";
+  }
+  return status;
+}
+```
+
+```test
+a creature with enough health is fine
+  expect clearStatusOf(5, false) === "fine"
+with less than 5, it's in danger
+  expect clearStatusOf(4, false) === "in danger"
+it agrees with the old function when the creature is awake
+  expect clearStatusOf(12, false) === statusOf(12, false)
+  expect clearStatusOf(1, false) === statusOf(1, false)
+  expect clearStatusOf(0, false) === statusOf(0, false)
+it agrees with the old function when the creature is asleep
+  expect clearStatusOf(12, true) === statusOf(12, true)
+  expect clearStatusOf(1, true) === statusOf(1, true)
+  expect clearStatusOf(0, true) === statusOf(0, true)
+```
+
+::: Hint 1
+Start with the case that ends everything: `if (health <= 0) { return "defeated"; }`. After that line, you know that the creature has health left.
+:::
+
+::: Hint 2
+Every answer gets its own `if` with a `return`, and the last one needs no `if` at all.
+:::
+
+::: One way to do it
+```ts solution
+function statusOf(health: number, asleep: boolean): string {
+  let status = "";
+  if (health > 0) {
+    if (asleep) {
+      status = "asleep";
+    } else {
+      if (health < 5) {
+        status = "in danger";
+      } else {
+        status = "fine";
+      }
+    }
+  } else {
+    status = "defeated";
+  }
+  return status;
+}
+
+function clearStatusOf(health: number, asleep: boolean): string {
+  if (health <= 0) {
+    return "defeated";
+  }
+  if (asleep) {
+    return "asleep";
+  }
+  if (health < 5) {
+    return "in danger";
+  }
+  return "fine";
+}
+```
+:::
+
+In a real program, you'd now remove the old function and give its name to the new one. Until then, the old one is a handy test: whatever it says is right.
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#can-attack}
+
+A creature can attack if it has health left and isn't asleep. This function used to have two `if`s, and it was right. Someone made it a single line, and now sleeping creatures attack. Fix the line.
+
+```ts
+const health = 8;
+const asleep = true;
+
+function canAttack(health: number, asleep: boolean): boolean {
+  return health > 0 || !asleep;
+}
+
+const result = canAttack(health, asleep);
+```
+
+```test
+a sleeping creature can't attack
+  expect result is false
+a creature that's awake can
+  given asleep = false
+  expect result is true
+without health, nobody attacks
+  expect canAttack(0, false) === false
+  expect canAttack(0, true) === false
+```
+
+::: Hint
+Read the rule again. Is one of the two conditions enough, or do both have to be true?
+:::
+
+::: One way to do it
+```ts solution
+const health = 8;
+const asleep = true;
+
+function canAttack(health: number, asleep: boolean): boolean {
+  return health > 0 && !asleep;
+}
+
+const result = canAttack(health, asleep);
+```
+:::
+
+### What do you do first? {#what-first}
+
+You want to add poison to the game. The function where it belongs is 80 lines long and hard to follow, but it has good tests. What do you do?
+
+Decide first, and then open the answers.
+
+::: Add the poison, and clean up while you're there
+If a test fails now, you don't know whether the poison or the cleaning caused it.
+:::
+
+::: Split the function first, run the tests, and then add the poison
+**This is the best choice.** While you split it, the tests have to stay the same and keep passing. After that, the poison is a small change in a small function.
+:::
+
+::: Write the whole game again, but better
+You'd lose everything that already works, including all the special cases that someone once thought of. Small steps get you there with a program that works all the time.
+:::
+
+### Is it worth it? {#worth-it}
+
+You wrote a short program to rename your vacation photos. It did its job, and you won't need it again. The names in it are bad, and some code is in there twice. Should you clean it up?
+
+Decide first, and then open the answers.
+
+::: Yes, code should always be as good as possible
+Better code helps the next person who reads or changes it. Here, there won't be one.
+:::
+
+::: No, leave it
+**This is the best choice.** Refactoring is worth the time when you have to understand or change the code again. If that day comes, you can still do it then.
+:::
+
+## More practice {optional}
+
+### Three times the same {#price-list}
+
+This program makes a price list, and every line is built in the same way. Write the function `lineFor`. It takes a name, a **string**, and a price, a **number**, and gives back the line, a **string**. Use it for all three lines. The program should print the same as before.
+
+```ts
+const applePrice = 2;
+const breadPrice = 4;
+const cheesePrice = 9;
+
+console.log("* " + "Apple" + ": " + applePrice + " coins");
+console.log("* " + "Bread" + ": " + breadPrice + " coins");
+console.log("* " + "Cheese" + ": " + cheesePrice + " coins");
+```
+
+```test
+the list is the same
+  prints "* Apple: 2 coins"
+  prints "* Bread: 4 coins"
+  prints "* Cheese: 9 coins"
+`lineFor` works by itself
+  expect lineFor("Milk", 3) === "* Milk: 3 coins"
+the program uses it
+  calls lineFor
+```
+
+::: Hint
+You can write the line as a template string: `` `* ${name}: ${price} coins` ``.
+:::
+
+::: One way to do it
+```ts solution
+const applePrice = 2;
+const breadPrice = 4;
+const cheesePrice = 9;
+
+function lineFor(name: string, price: number): string {
+  return `* ${name}: ${price} coins`;
+}
+
+console.log(lineFor("Apple", applePrice));
+console.log(lineFor("Bread", breadPrice));
+console.log(lineFor("Cheese", cheesePrice));
+```
+:::
