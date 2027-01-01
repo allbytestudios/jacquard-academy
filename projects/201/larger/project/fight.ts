@@ -1,5 +1,6 @@
 import { Bar, Button, Script, Sprite, Text } from "@lasse-engine/world";
 import { enemyList, fox } from "./creatures";
+import { describeFight, endOfFight } from "./helpers";
 import { levelOf } from "./levels";
 import { luckyStrength } from "./luck";
 import { Potion } from "./potion";
@@ -46,12 +47,12 @@ export class Battle extends Script {
     const thisTime = luckyStrength(strength);
     const after = playRound({ ...this.fight, fox: { ...this.fight.fox, strength: thisTime } });
     this.fight = { ...after, fox: { ...after.fox, strength } };
-    this.say(`Round ${round}${thisTime > strength ? ", a lucky hit" : ""}: ${this.describe(this.fight)}`);
+    this.say(`Round ${round}${thisTime > strength ? ", a lucky hit" : ""}: ${describeFight(this.fight)}`);
 
     const winner = winnerOf(this.fight);
     if (winner !== undefined) {
       if (winner === this.fight.fox.name) this.experience = this.experience + 10;
-      this.say(`The ${winner} has won! Experience: ${this.experience}`);
+      this.say(`${endOfFight(this.fight)} Experience: ${this.experience}`);
       this.report("finished", winner);
     }
     this.show();
@@ -72,10 +73,6 @@ export class Battle extends Script {
   private nextEnemy(): void {
     this.enemy = this.enemies[(this.enemies.indexOf(this.enemy) + 1) % this.enemies.length]!;
     this.begin();
-  }
-
-  private describe({ fox, enemy }: Fight): string {
-    return `${fox.name} ${fox.health}, ${enemy.name} ${enemy.health}`;
   }
 
   /** Shows a line in the picture, and keeps it in the list below. */

@@ -1,0 +1,134 @@
+---
+jnote: 1
+id: into-files
+title: Splitting a program into files
+goal: Give each file one job, and sort the files so that others find their way.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Until now, most programs fitted into one place on the page. Real programs don't. They have many files, and each has its own job.
+
+**This whole chapter is one project.** Its files are on the left: the lessons at the top, and the battle below them. All four lessons work on the same game, and your changes stay from one to the next. The files are yours. You can change everything, run `fight.scene` at any time, and always go back to the beginning.
+
+### Why more than one file?
+
+- **You find things.** What an enemy is worth is in `gold.ts`, and not somewhere in 800 lines.
+- **You can change one thing without reading the rest.**
+- **Two people can work at the same time,** each in another file.
+
+It's the same idea as with functions: each has one job, and a name that says which.
+
+### What leaves a file
+
+Every file is closed at first. What others may use has `export` in front of it, such as `export function goldFor(…)`. And whoever needs it asks for it at the top: `import { goldFor } from "./gold";`. The `./` means: in the same folder as this file. `../` is the folder above it.
+
+What has no `export` stays inside. That's just like `private` in a class: you can change it at any time, because nobody else can depend on it.
+
+### Where to split
+
+Put together what changes for the same reason. If someone wants different texts, they need all the texts, but not the gold. So texts belong in one file, and gold in another.
+
+**Be careful with names like `helpers`, `utils` or `misc`.** They don't say what belongs there, so everything ends up in them. This project has one, too: [helpers.ts](helpers.ts).
+
+## Test cases {#gold-file}
+
+`helpers.ts` has two jobs: it calculates gold, and it writes texts. Begin with the gold:
+
+1. Make a new file with a name that fits, such as `gold.ts`. Right-click in the list of files, or use the button at the end of a row.
+2. Move `goldFor` into it, and put `export` in front.
+3. It uses the type `Creature`, so it needs an `import`, too. Look at the top of `helpers.ts`.
+4. Import `goldFor` in `helpers.ts`, where it's still used.
+
+The test looks for the function in all files. Where you put it is up to you.
+
+```test find goldFor
+strong enemies have more gold
+  expect goldFor({ name: "Owl", health: 8, strength: 3, armor: 0 }) === 14
+  expect goldFor({ name: "Bear", health: 19, strength: 4, armor: 0 }) === 17
+```
+
+::: Hint
+At the top of the new file: `import type { Creature } from "./rules";`. And at the top of `helpers.ts`: `import { goldFor } from "./gold";`.
+:::
+
+Run `fight.scene`. Win against the owl, and you get 14 gold, as before.
+
+## Development {#text-file}
+
+Now `helpers.ts` only has texts left. So its name is wrong. Choose a better one, such as `texts.ts`, and **rename** it: F2, or right-click and Rename.
+
+Then look at the top of [fight.ts](fight.ts). The import has the new name already! The editor changes every place that uses a file when you rename or move it. In many other editors, it's the same.
+
+`describeCreature` is useful in other places, too. Let others use it.
+
+```test find describeCreature, describeFight, endOfFight
+one creature
+  expect describeCreature({ name: "Owl", health: 3, strength: 3, armor: 0 }) === "Owl 3"
+the whole fight
+  expect describeFight({ round: 2, fox: { name: "Fox", health: 10, strength: 5, armor: 1 }, enemy: { name: "Owl", health: 3, strength: 3, armor: 0 } }) === "Fox 10, Owl 3"
+the end
+  expect endOfFight({ round: 3, fox: { name: "Fox", health: 10, strength: 5, armor: 1 }, enemy: { name: "Owl", health: 0, strength: 3, armor: 0 } }) === "The Fox has won 14 gold!"
+```
+
+::: Hint
+What's missing in front of `function describeCreature`?
+:::
+
+## Verify
+
+With more files, the list gets long. Then folders help. **The program doesn't care:** it runs with any order, as long as the imports are right. So the order is only there for people.
+
+Here's a small game, sorted in two ways:
+
+| By type | By thing |
+|---|---|
+| `scenes/bear.scene` | `bear/bear.scene` |
+| `scenes/shop.scene` | `bear/bear.ts` |
+| `scripts/bear.ts` | `bear/bear.test.ts` |
+| `scripts/shop.ts` | `shop/shop.scene` |
+| `tests/bear.test.ts` | `shop/shop.ts` |
+
+Which files do you have to open to change the bear? On the left, they're in three folders. On the right, they're in one. And if you want to use the bear in another game, you take that folder with you.
+
+### A convention
+
+A **convention** is something that people agree on so that they don't have to think about it each time. This is ours:
+
+1. **Small projects stay flat.** Folders begin to help at about ten files.
+2. **One folder for each thing,** and none that's named after a type, such as `scripts`.
+3. **The same name for what belongs together:** `fight.scene` and `fight.ts`.
+4. **Small letters, with hyphens:** `health-bar.ts`. On many computers, `HealthBar.ts` and `healthbar.ts` are the same file, but on most servers, they're two. With small letters, that can't go wrong. The hyphen is only our choice.
+5. **What several things use lies in the nearest folder that holds them all.**
+6. **Rules apart from pictures,** so that you can test them alone.
+7. **At most two folders deep.**
+8. **Little at the top:** `game.json`, the first scene and the lessons.
+9. **Files that are read in order begin with a number,** like the lessons here.
+
+Other teams do some of this differently, and that's fine. If you join one, do it their way. **That everyone follows the same convention matters more than which one it is.**
+
+### Your turn
+
+This project has more than ten files now. Sort them into folders, in a way that makes sense to you. Drag a file into a folder, or rename it to something like `fight/fight.ts`, which makes the folder as well. Leave the lessons and `game.json` at the top.
+
+There's no test for this, because there's more than one good answer. But ask yourself:
+
+- Would someone who has never seen the project find the file with the rule for armor?
+- Does each folder have a name that says what's in it?
+- Does `fight.scene` still run?
+
+The next lessons find your files wherever you put them.
+
+::: One way to do it
+- `fight`: `fight.scene`, `fight.ts`, `rules.ts`, `texts.ts`, `luck.ts`, `potion.ts`
+- `creatures`: `creatures.ts`, `reading.ts`
+- `rewards`: `gold.ts`, `levels.ts`
+- At the top: `cases.ts`, `game.json` and the lessons
+:::
+
+## What you've done
+
+A file that had everything in it has become two, and each has a name that says what it's for. And you've sorted a project so that others can find their way.

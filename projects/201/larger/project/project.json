@@ -4,13 +4,18 @@
   "names": "files",
   "open": [
     [
-      "when-it-fails"
+      "into-files"
     ],
     [
       "fight"
     ]
   ],
   "files": [
+    {
+      "id": "into-files",
+      "title": "Splitting a program into files",
+      "path": "1-into-files.jnote"
+    },
     {
       "id": "when-it-fails",
       "title": "When something fails",
@@ -75,6 +80,11 @@
       "id": "potion",
       "title": "potion.ts",
       "path": "potion.ts"
+    },
+    {
+      "id": "helpers",
+      "title": "helpers.ts",
+      "path": "helpers.ts"
     }
   ]
 }

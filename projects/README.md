@@ -5,7 +5,7 @@ Some chapters are small programs with several files. Their lessons lie in the pr
 | Folder | What it is |
 |---|---|
 | `201/battle` | The battle: the game at the end of 201's first chapter |
-| `201/larger` | Larger programs: 201's fifth chapter. Its first lesson is still missing |
+| `201/larger` | Larger programs: 201's fifth chapter. |
 
 In each of them, `project/` is what the learner gets, and `finished/` has the files as they are when all tasks are done.
 
