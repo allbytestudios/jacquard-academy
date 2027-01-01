@@ -1,0 +1,493 @@
+---
+jnote: 1
+id: same-object
+title: Two names for the same object
+goal: Know when two variables share one object, and decide whether that's what you want.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The bear is the champion, so the program stores it in `champion`. Then the champion gets hit. What do you think this prints?
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const bear: Creature = { name: "Bear", health: 20 };
+const champion = bear;
+champion.health = 15;
+
+console.log(bear.health);
+
+let score = 20;
+const oldScore = score;
+score = 15;
+
+console.log(oldScore);
+```
+
+The bear has lost health, although the program never mentions `bear` in that line. But `oldScore` is still 20. You've seen this before, when you made copies of arrays and objects. Now let's look at why it happens.
+
+A variable with a number holds the number itself. A variable with an object doesn't hold the object. It holds a **reference**, which says where to find the object.
+
+Think of a house and its address. `const champion = bear` copies the address, not the house. If you go to that address and paint the door red, then everyone who has the address will find a red door, because there's only one house.
+
+- **Numbers, strings and booleans** are copied when you store them in another variable.
+- **Objects, arrays and maps** aren't. Only the reference is copied, so both variables refer to the same object.
+
+### Changing or replacing?
+
+An `=` can do two very different things. What does this print?
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const fox: Creature = { name: "Fox", health: 12 };
+let attacker = fox;
+
+attacker.health = 9;
+attacker = { name: "Owl", health: 6 };
+attacker.health = 1;
+
+console.log(fox.health);
+```
+
+Look at what comes before the `=`:
+
+- **After a dot**, as in `attacker.health = 9`, it changes the object. Everyone who refers to that object will see it.
+- **After the name alone**, as in `attacker = …`, it makes the variable refer to another object. The old object stays as it is, and so do the other variables.
+
+So the last line changes the owl. The fox isn't the attacker anymore, and it keeps its 9 health.
+
+### Into a function {#rest}
+
+When you call a function with an object, the function gets a copy of the reference. So it can change your object, but it can't make your variable refer to another one.
+
+`rest` should give the fox all of its health back, but nothing happens. Repair it, so that the creature you give it really changes.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+  maxHealth: number;
+}
+
+const fox: Creature = { name: "Fox", health: 3, maxHealth: 12 };
+
+function rest(creature: Creature): void {
+  creature = { ...creature, health: creature.maxHealth };
+}
+
+rest(fox);
+console.log(fox.health);
+```
+
+```test
+the fox has all of its health back
+  prints "12"
+  expect fox.health === 12
+the maximum stays the same
+  expect fox.maxHealth === 12
+```
+
+::: Hint
+What comes before the `=`: a name alone, or something after a dot?
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+  maxHealth: number;
+}
+
+const fox: Creature = { name: "Fox", health: 3, maxHealth: 12 };
+
+function rest(creature: Creature): void {
+  creature.health = creature.maxHealth;
+}
+
+rest(fox);
+console.log(fox.health);
+```
+:::
+
+Changing its input is a side effect. Here it's the whole purpose of the function, and its name says so. You could also let it give back a new creature, and leave the old one alone. Both are fine, as long as people can tell which one it does.
+
+### Sharing on purpose
+
+Sharing isn't a mistake. Often, it's exactly what you need. In our game, a creature is in the list of its team, and also in the list that says whose turn it is:
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const fox: Creature = { name: "Fox", health: 12 };
+const owl: Creature = { name: "Owl", health: 6 };
+
+const team = [fox, owl];
+const turns = [owl, fox];
+
+turns[0].health = 2;
+console.log(team[1].health);
+```
+
+There's only one owl, and both lists refer to it. If each list had its own copy, the owl would be hurt in one list and healthy in the other.
+
+So whenever you store an object in a second place, ask yourself: **is this the same thing, or a new thing that starts out the same?** The same owl should be shared. A second owl needs an object of its own.
+
+::: What a reference really is {later 205}
+In the computer's memory, every place has a number, just like the houses in a street. A reference is based on that number. In some languages, you can see it and even calculate with it, and then it's called a **pointer**.
+:::
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Two bags {#two-bags}
+
+What does this print?
+
+```ts
+const foxBag = ["potion"];
+const owlBag = foxBag;
+owlBag.push("map");
+
+console.log(foxBag.length);
+console.log(owlBag.length);
+```
+
+::: Why does it print that?
+There's only one bag with two names. Whatever the owl puts in, the fox has as well.
+:::
+
+Give the owl a bag of its own that starts out with the same things. Then it prints `1` and `2`.
+
+```test
+only the owl has a map
+  prints "1"
+  prints "2"
+```
+
+::: One way to do it
+```ts solution
+const foxBag = ["potion"];
+const owlBag = [...foxBag];
+owlBag.push("map");
+
+console.log(foxBag.length);
+console.log(owlBag.length);
+```
+:::
+
+### A new target {#new-target}
+
+What does this print?
+
+```ts
+const wolf = { name: "Wolf", health: 10 };
+const bear = { name: "Bear", health: 20 };
+
+let target = wolf;
+target = bear;
+target.health = target.health - 5;
+
+console.log(wolf.health);
+console.log(bear.health);
+```
+
+::: Why does it print that?
+`target = bear` doesn't change the wolf. From then on, `target` refers to the bear, so the bear gets the hit.
+:::
+
+Remove one line, so that the wolf gets the hit. Then it prints `5` and `20`.
+
+```test
+the wolf gets the hit
+  prints "5"
+  prints "20"
+```
+
+::: One way to do it
+```ts solution
+const wolf = { name: "Wolf", health: 10 };
+const bear = { name: "Bear", health: 20 };
+
+let target = wolf;
+target.health = target.health - 5;
+
+console.log(wolf.health);
+console.log(bear.health);
+```
+:::
+
+## Development
+
+### A bag for everyone {#own-bag}
+
+Every new player should start with an empty bag. But when Ana picks up a key, Ben has it, too. Repair `newPlayer`.
+
+```ts
+interface Player {
+  name: string;
+  bag: string[];
+}
+
+const emptyBag: string[] = [];
+
+function newPlayer(name: string): Player {
+  return { name: name, bag: emptyBag };
+}
+
+const ana = newPlayer("Ana");
+const ben = newPlayer("Ben");
+ana.bag.push("key");
+
+const anasThings = ana.bag.length;
+const bensThings = ben.bag.length;
+```
+
+```test
+Ana has the key
+  expect anasThings is 1
+Ben's bag is still empty
+  expect bensThings is 0
+a later player starts with an empty bag, too
+  expect newPlayer("Cleo").bag.length === 0
+```
+
+::: Hint 1
+How many arrays does this program create?
+:::
+
+::: Hint 2
+Every `[]` that runs creates a new array. Put it where it runs once for each player.
+:::
+
+::: One way to do it
+```ts solution
+interface Player {
+  name: string;
+  bag: string[];
+}
+
+function newPlayer(name: string): Player {
+  return { name: name, bag: [] };
+}
+
+const ana = newPlayer("Ana");
+const ben = newPlayer("Ben");
+ana.bag.push("key");
+
+const anasThings = ana.bag.length;
+const bensThings = ben.bag.length;
+```
+:::
+
+### Hit the right one {#hit-by-name}
+
+Write the body of `hit`. It looks for the creature with the given name in the team and takes `damage` away from its health. It doesn't give anything back. If there's nobody with that name, nothing happens. You don't have to stop at 0 here.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const fox: Creature = { name: "Fox", health: 12 };
+const owl: Creature = { name: "Owl", health: 6 };
+const team = [fox, owl];
+
+function hit(team: Creature[], name: string, damage: number): void {
+}
+
+hit(team, "Owl", 4);
+```
+
+```test
+the owl has 2 health left
+  expect owl.health === 2
+the fox isn't hurt
+  expect fox.health === 12
+the team still has the same owl
+  expect team[1] === owl
+an unknown name changes nothing
+  expect hit(team, "Bear", 4) === undefined
+  expect owl.health === 2
+```
+
+::: Hint 1
+Go through the team with a loop, and compare each name.
+:::
+
+::: Hint 2
+In `for (const creature of team)`, `creature` refers to the creature in the team. It isn't a copy, so you can change its health.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const fox: Creature = { name: "Fox", health: 12 };
+const owl: Creature = { name: "Owl", health: 6 };
+const team = [fox, owl];
+
+function hit(team: Creature[], name: string, damage: number): void {
+  for (const creature of team) {
+    if (creature.name === name) {
+      creature.health = creature.health - damage;
+    }
+  }
+}
+
+hit(team, "Owl", 4);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#next-round}
+
+After each round, the bear should start again with the health from `start`. But in the second round, it starts with too little. Fix it.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const start: Creature = { name: "Bear", health: 20 };
+
+let bear = start;
+bear.health = bear.health - 8;
+
+bear = start;
+const secondRound = bear.health;
+```
+
+```test
+the second round starts with 20 again
+  expect secondRound is 20
+it works for another creature, too
+  given start = { name: "Mouse", health: 9 }
+  expect secondRound is 9
+nothing has changed `start`
+  expect start.health === 20
+```
+
+::: Hint 1
+How many bears are there in this program?
+:::
+
+::: Hint 2
+The bear that fights needs to be a copy of `start`.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const start: Creature = { name: "Bear", health: 20 };
+
+let bear = { ...start };
+bear.health = bear.health - 8;
+
+bear = { ...start };
+const secondRound = bear.health;
+```
+:::
+
+### Share or copy? {#share-or-copy}
+
+Two players walk around in the same world. When one of them opens a door, the other one should see that it's open. How do you store the world?
+
+Decide first, and then open the answers.
+
+::: Each player gets a copy of the world
+Then each of them has their own door, and the other one never sees it open. You'd have to keep all the copies the same, and sooner or later you'd forget one.
+:::
+
+::: Both players refer to the same world
+**This is the best choice.** There's only one world, so there should be one object. A change is there for everyone right away.
+:::
+
+### The best score {#best-score}
+
+Someone is worried about this program: "`best` and `score` are the same now, so if `score` changes, `best` changes, too. You need to make a copy first." Are they right?
+
+`let score = 50; const best = score; score = 0;`
+
+Decide first, and then open the answers.
+
+::: Yes, they share the same value
+That would be true for an object. These are numbers.
+:::
+
+::: No, `best` stays 50
+**This is the best choice.** Numbers are copied when you store them, so there's nothing to share. And even with objects, `score = …` would only make `score` refer to something else.
+:::
+
+## More practice {optional}
+
+### A better sword {#better-sword}
+
+The fox and the wolf both bought the same kind of sword. Now the fox makes its own sword stronger. The wolf's sword should stay as it is. Change the line that does it.
+
+```ts
+interface Weapon {
+  kind: string;
+  strength: number;
+}
+
+const sword: Weapon = { kind: "sword", strength: 4 };
+const fox = { name: "Fox", weapon: sword };
+const wolf = { name: "Wolf", weapon: sword };
+
+fox.weapon.strength = 6;
+```
+
+```test
+the fox has a stronger sword
+  expect fox.weapon.strength === 6
+  expect fox.weapon.kind === "sword"
+the wolf's sword is the same as before
+  expect wolf.weapon.strength === 4
+```
+
+::: Hint
+Give the fox a new weapon: a copy of the old one with a different strength.
+:::
+
+::: One way to do it
+```ts solution
+interface Weapon {
+  kind: string;
+  strength: number;
+}
+
+const sword: Weapon = { kind: "sword", strength: 4 };
+const fox = { name: "Fox", weapon: sword };
+const wolf = { name: "Wolf", weapon: sword };
+
+fox.weapon = { ...fox.weapon, strength: 6 };
+```
+:::

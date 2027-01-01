@@ -1,0 +1,500 @@
+---
+jnote: 1
+id: equal-things
+title: When are two things equal?
+goal: Decide what "equal" means for your data, and compare objects in the right way.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The fox finds two healing potions. Both give back 5 health, so you can't tell them apart. What do you think this prints?
+
+```ts
+interface Potion {
+  kind: string;
+  strength: number;
+}
+
+const first: Potion = { kind: "healing", strength: 5 };
+const second: Potion = { kind: "healing", strength: 5 };
+const third = first;
+
+console.log(first === second);
+console.log(first === third);
+```
+
+For numbers and strings, `===` compares the values. For objects, it compares the references. So it asks: **is this the same object?** `first` and `second` have the same content, but they're two objects.
+
+Is that the right question for potions? That depends on what you want to know.
+
+### Same content {#same-potion}
+
+If you want to compare the content, you have to say what counts. Write the body of `samePotion`. It gives back a **boolean**: `true` if both potions have the same kind and the same strength.
+
+```ts
+interface Potion {
+  kind: string;
+  strength: number;
+}
+
+const first: Potion = { kind: "healing", strength: 5 };
+const second: Potion = { kind: "healing", strength: 5 };
+
+function samePotion(a: Potion, b: Potion): boolean {
+  return a === b;
+}
+
+console.log(samePotion(first, second));
+```
+
+```test
+the two potions are the same
+  prints "true"
+another strength
+  expect samePotion(first, { kind: "healing", strength: 9 }) === false
+another kind
+  expect samePotion(first, { kind: "poison", strength: 5 }) === false
+```
+
+::: Hint
+Compare the kinds and compare the strengths. Both have to be the same.
+:::
+
+::: One way to do it
+```ts solution
+interface Potion {
+  kind: string;
+  strength: number;
+}
+
+const first: Potion = { kind: "healing", strength: 5 };
+const second: Potion = { kind: "healing", strength: 5 };
+
+function samePotion(a: Potion, b: Potion): boolean {
+  return a.kind === b.kind && a.strength === b.strength;
+}
+
+console.log(samePotion(first, second));
+```
+:::
+
+### Three meanings of "the same"
+
+"Are these two the same?" can be three different questions:
+
+1. **Is it the same object?** That's what `===` tells you. For example: is the attacker also the target?
+2. **Does it have the same content?** You need a function like `samePotion` for that. It's the right question for things that you can swap without anyone noticing, such as two potions, two dates or two positions on a map.
+3. **Does it stand for the same thing?** The fox with 12 health and the fox with 3 health have different content, but it's still the same fox. It's the right question for people, orders and creatures, which change over time but stay who they are.
+
+For the third question, programs often use an **id**. That's a value that never changes and that nobody else has, such as the number of an order. A name doesn't work well as an id, because two people can have the same name.
+
+### Searching uses === as well
+
+`includes` compares in the same way as `===`, and so do the keys of a map. That works well for numbers and strings, but it can surprise you with objects:
+
+```ts
+interface Position {
+  x: number;
+  y: number;
+}
+
+const traps: Position[] = [{ x: 2, y: 5 }];
+
+console.log(traps.includes({ x: 2, y: 5 }));
+```
+
+Every `{ … }` creates a new object, so this one can't be in the array. To find a position with the same content, go through the array with a loop, and compare `x` and `y`.
+
+### Other languages
+
+Languages don't agree on this. In Python, `==` compares the content of two lists, and `is` asks whether they're the same list. In many languages, a class can decide for itself when two of its objects are equal. So when you learn a new language, look this up early.
+
+::: How a map finds a key {later 202}
+A map finds a key right away, even if it has a million of them. It doesn't compare them one by one. You'll learn how that works, and why it matters there what "equal" means.
+:::
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Is it in there? {#in-there}
+
+What does this print?
+
+```ts
+const fox = { name: "Fox", health: 12 };
+const owl = { name: "Owl", health: 6 };
+const team = [fox, owl];
+
+const other = { name: "Owl", health: 6 };
+
+console.log(team.includes(owl));
+console.log(team.includes(other));
+```
+
+::: Why does it print that?
+The team refers to the object in `owl`. `other` has the same content, but it's another object, so `includes` doesn't find it.
+:::
+
+Change the line that creates `other`, so that it refers to the owl in the team. Then it prints `true` twice.
+
+```test
+both are in the team
+  prints "true"
+  prints "true"
+```
+
+::: One way to do it
+```ts solution
+const fox = { name: "Fox", health: 12 };
+const owl = { name: "Owl", health: 6 };
+const team = [fox, owl];
+
+const other = owl;
+
+console.log(team.includes(owl));
+console.log(team.includes(other));
+```
+:::
+
+### Equal for now {#equal-for-now}
+
+What does this print?
+
+```ts
+const sword = { strength: 4 };
+const axe = { strength: 4 };
+
+console.log(sword.strength === axe.strength);
+axe.strength = 7;
+console.log(sword.strength === axe.strength);
+```
+
+::: Why does it print that?
+Here, two numbers are compared, and they're both 4. Then the axe changes. They're two objects, so the sword stays the same, and the numbers are different. Same content is only true for as long as nothing changes.
+:::
+
+Add one line after `axe.strength = 7;` that gives the sword the same strength as the axe. Then it prints `true` twice.
+
+```test
+both comparisons are true
+  prints "true"
+  prints "true"
+the sword is as strong as the axe
+  expect sword.strength === 7
+they're still two weapons
+  expect sword !== axe
+```
+
+::: One way to do it
+```ts solution
+const sword = { strength: 4 };
+const axe = { strength: 4 };
+
+console.log(sword.strength === axe.strength);
+axe.strength = 7;
+sword.strength = axe.strength;
+console.log(sword.strength === axe.strength);
+```
+:::
+
+## Development
+
+### The same bags {#same-items}
+
+Write the body of `sameItems`. It compares two arrays of strings and gives back a **boolean**: `true` if they have the same strings in the same order.
+
+```ts
+const foxBag = ["potion", "key"];
+const owlBag = ["potion", "key"];
+
+function sameItems(a: string[], b: string[]): boolean {
+  return a === b;
+}
+
+const same = sameItems(foxBag, owlBag);
+```
+
+```test
+both bags have the same things
+  expect same is true
+one thing is different
+  given owlBag = ["potion", "map"]
+  expect same is false
+the second bag has one thing more
+  given owlBag = ["potion", "key", "map"]
+  expect same is false
+the first bag has one thing more
+  expect sameItems(["potion", "key"], ["potion"]) === false
+another order
+  expect sameItems(["a", "b"], ["b", "a"]) === false
+two empty bags are the same
+  expect sameItems([], []) === true
+```
+
+::: Hint 1
+If the arrays don't have the same length, you already know the answer.
+:::
+
+::: Hint 2
+Then go through both with one index. As soon as you find a difference, give back `false`. When can you be sure that the answer is `true`?
+:::
+
+::: One way to do it
+```ts solution
+const foxBag = ["potion", "key"];
+const owlBag = ["potion", "key"];
+
+function sameItems(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const same = sameItems(foxBag, owlBag);
+```
+:::
+
+### Two wolves {#two-wolves}
+
+There are two wolves in this fight, and only the second one should be healed. But `heal` looks for the name, so it heals both. Every creature has an `id` that nobody else has. Change `heal`, so that it takes an **id**, a number, in place of the name, and change the call as well.
+
+```ts
+interface Creature {
+  id: number;
+  name: string;
+  health: number;
+}
+
+const creatures: Creature[] = [
+  { id: 1, name: "Wolf", health: 4 },
+  { id: 2, name: "Wolf", health: 3 },
+  { id: 3, name: "Fox", health: 8 },
+];
+
+function heal(creatures: Creature[], name: string): void {
+  for (const creature of creatures) {
+    if (creature.name === name) {
+      creature.health = creature.health + 5;
+    }
+  }
+}
+
+heal(creatures, "Wolf");
+```
+
+```test
+the second wolf is healed
+  expect creatures[1].health === 8
+the first wolf isn't
+  expect creatures[0].health === 4
+the fox isn't either
+  expect creatures[2].health === 8
+an id that doesn't exist changes nothing
+  expect heal(creatures, 99) === undefined
+  expect creatures[1].health === 8
+```
+
+::: Hint
+Only three places change: the input, the comparison, and the call, which becomes `heal(creatures, 2)`.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  id: number;
+  name: string;
+  health: number;
+}
+
+const creatures: Creature[] = [
+  { id: 1, name: "Wolf", health: 4 },
+  { id: 2, name: "Wolf", health: 3 },
+  { id: 3, name: "Fox", health: 8 },
+];
+
+function heal(creatures: Creature[], id: number): void {
+  for (const creature of creatures) {
+    if (creature.id === id) {
+      creature.health = creature.health + 5;
+    }
+  }
+}
+
+heal(creatures, 2);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#each-place-once}
+
+`placesVisited` should count how many different places the fox has been to. It was at the same place twice, but the program counts that place two times. Fix it.
+
+```ts
+interface Position {
+  x: number;
+  y: number;
+}
+
+const steps: Position[] = [
+  { x: 0, y: 0 },
+  { x: 1, y: 0 },
+  { x: 0, y: 0 },
+];
+
+function placesVisited(steps: Position[]): number {
+  const places: Position[] = [];
+  for (const step of steps) {
+    if (!places.includes(step)) {
+      places.push(step);
+    }
+  }
+  return places.length;
+}
+
+const count = placesVisited(steps);
+```
+
+```test
+there are two different places
+  expect count is 2
+only one of the numbers is the same
+  given steps = [{ x: 1, y: 2 }, { x: 1, y: 3 }, { x: 4, y: 2 }]
+  expect count is 3
+always at the same place
+  given steps = [{ x: 7, y: 7 }, { x: 7, y: 7 }, { x: 7, y: 7 }]
+  expect count is 1
+no steps at all
+  expect placesVisited([]) === 0
+```
+
+::: Hint 1
+`includes` asks whether the same object is in the array. You want to know whether there's one with the same content.
+:::
+
+::: Hint 2
+Write a function that takes the places and a position, and goes through the places with a loop.
+:::
+
+::: One way to do it
+```ts solution
+interface Position {
+  x: number;
+  y: number;
+}
+
+const steps: Position[] = [
+  { x: 0, y: 0 },
+  { x: 1, y: 0 },
+  { x: 0, y: 0 },
+];
+
+function hasPosition(places: Position[], position: Position): boolean {
+  for (const place of places) {
+    if (place.x === position.x && place.y === position.y) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function placesVisited(steps: Position[]): number {
+  const places: Position[] = [];
+  for (const step of steps) {
+    if (!hasPosition(places, step)) {
+      places.push(step);
+    }
+  }
+  return places.length;
+}
+
+const count = placesVisited(steps);
+```
+:::
+
+### Is it the same customer? {#same-customer}
+
+A store wants to know whether two orders are from the same customer. How do you compare them?
+
+Decide first, and then open the answers.
+
+::: Compare the names
+Two customers can have the same name, and one customer can change theirs.
+:::
+
+::: Compare everything: name, address and phone number
+When a customer moves to another house, the store would think that it's somebody new.
+:::
+
+::: Give every customer an id, and compare those
+**This is the best choice.** The id stays the same when everything else about the customer changes, and nobody else has it.
+:::
+
+### Not yourself {#not-yourself}
+
+In a fight with many creatures, a creature may attack everyone except itself. All creatures are in one array, and `attacker` and `target` both come from there. There may be several wolves with the same health. How do you check that a creature doesn't attack itself?
+
+Decide first, and then open the answers.
+
+::: Write a function that compares name and health
+Two wolves with the same health would count as the same creature, so they could never attack each other.
+:::
+
+::: Use `attacker !== target`
+**This is the best choice.** Here, you really want to know whether it's the same object, and that's exactly what `===` and `!==` compare. You don't need a function of your own.
+:::
+
+## More practice {optional}
+
+### A map of treasures {#treasure-map}
+
+This program stores treasures in a map, with a position as the key. But it never finds them again, because a map compares its keys like `===`. Strings are compared by their content, so they make good keys.
+
+Write `keyFor`. It takes an `x` and a `y`, both **numbers**, and gives back a **string** with a comma in between, such as `"2,5"`. Use it for storing and for looking up.
+
+```ts
+const treasures = new Map();
+
+treasures.set({ x: 2, y: 5 }, "gold");
+
+const found = treasures.get({ x: 2, y: 5 });
+```
+
+```test
+the gold is found
+  expect found is "gold"
+`keyFor` works by itself
+  expect keyFor(2, 5) === "2,5"
+different positions have different keys
+  expect keyFor(1, 23) !== keyFor(12, 3)
+```
+
+::: Hint
+A template string is the easiest way: `` `${x},${y}` ``.
+:::
+
+::: One way to do it
+```ts solution
+const treasures = new Map();
+
+function keyFor(x: number, y: number): string {
+  return `${x},${y}`;
+}
+
+treasures.set(keyFor(2, 5), "gold");
+
+const found = treasures.get(keyFor(2, 5));
+```
+:::

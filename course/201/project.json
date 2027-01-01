@@ -51,13 +51,13 @@
           "id": "same-object",
           "title": "Two names for the same object",
           "number": "2.2.1",
-          "note": "Coming soon"
+          "path": "same-object.jnote"
         },
         {
           "id": "equal-things",
           "title": "When are two things equal?",
           "number": "2.2.2",
-          "note": "Coming soon"
+          "path": "equal-things.jnote"
         },
         {
           "id": "deep-copies",
