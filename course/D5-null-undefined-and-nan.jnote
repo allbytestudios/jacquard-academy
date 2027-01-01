@@ -5,7 +5,6 @@ title: null, undefined and NaN
 goal: Work with values that are missing, without your program stopping.
 license: CC BY-SA 4.0
 bits: no
-released: no
 ---
 
 ## Spec

@@ -6,7 +6,6 @@ goal: Copy an array or an object, so that you can change one and keep the other.
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

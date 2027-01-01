@@ -6,7 +6,6 @@ goal: Decide what the rest of the program may use, and protect everything else.
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

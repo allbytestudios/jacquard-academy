@@ -4,7 +4,6 @@ The lessons of Jacquard Academy, as notebook files (`.jnote`): readable text wit
 The program that shows them is part of [Lasse Engine](https://github.com/allbytestudios/lasse-engine), which has no lessons of its own.
 
 - `O1-maps.jnote`: the lesson's id and title. The id and the names in `{# }` never change, because learners' progress is saved under them.
-- `released: no` at the top of a file: the lesson hasn't been reviewed yet. If there's an older version of it, the chapter keeps linking to that one, and this one only shows under `/notebooks/`.
 - `words.json`: what every word and sign in the programs means, for "What's this?".
 - `convert.mjs`: turns the older lessons into files. It goes when they are all here.
 

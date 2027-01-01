@@ -6,7 +6,6 @@ goal: Describe a kind of object once, as a class, and create as many of them as 
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

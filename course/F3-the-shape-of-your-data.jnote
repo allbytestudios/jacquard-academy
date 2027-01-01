@@ -6,7 +6,6 @@ goal: Decide what your program needs to remember, and choose types that leave no
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

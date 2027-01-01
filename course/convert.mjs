@@ -67,7 +67,7 @@ function taskOf(task) {
 }
 
 function fileOf(lesson) {
-  const top = ["---", "jnote: 1", `id: ${lesson.id}`, `title: ${lesson.title}`, `goal: ${lesson.goal}`, "license: CC BY-SA 4.0", ...(lesson.typed ? ["types: yes"] : []), "bits: no", "released: no", "---"].join("\n");
+  const top = ["---", "jnote: 1", `id: ${lesson.id}`, `title: ${lesson.title}`, `goal: ${lesson.goal}`, "license: CC BY-SA 4.0", ...(lesson.typed ? ["types: yes"] : []), "bits: no", "---"].join("\n");
   const explain = lesson.explain.flatMap((part) => {
     if (part.kind === "text") return [part.text];
     if (part.kind === "list") return [table(part)];

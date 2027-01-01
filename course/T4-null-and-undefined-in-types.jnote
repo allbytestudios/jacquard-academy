@@ -6,7 +6,6 @@ goal: Use null and undefined in a type for values that may be missing, such as a
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

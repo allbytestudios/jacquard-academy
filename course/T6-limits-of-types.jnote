@@ -6,7 +6,6 @@ goal: Know which mistakes a typed language finds for you, and which ones you sti
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

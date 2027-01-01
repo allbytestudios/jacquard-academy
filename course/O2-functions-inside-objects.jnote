@@ -6,7 +6,6 @@ goal: Put data and the functions that work with it together in one object.
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

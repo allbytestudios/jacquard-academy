@@ -6,7 +6,6 @@ goal: Look something up by its name, such as the price of a product.
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

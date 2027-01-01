@@ -6,7 +6,6 @@ goal: Find out where a program goes wrong by looking at its values along the way
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

@@ -6,7 +6,6 @@ goal: Read an error message, find the line it's about, and work back to the mist
 license: CC BY-SA 4.0
 types: yes
 bits: no
-released: no
 ---
 
 ## Spec

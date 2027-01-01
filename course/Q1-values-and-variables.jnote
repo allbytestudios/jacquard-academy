@@ -5,7 +5,6 @@ title: Values and variables
 goal: Store numbers and strings in variables, calculate with them, and change them.
 license: CC BY-SA 4.0
 bits: no
-released: no
 ---
 
 ## Spec {#spec}
