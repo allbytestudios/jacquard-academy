@@ -190,25 +190,25 @@
           "id": "which-objects",
           "title": "Which objects should exist?",
           "number": "2.6.1",
-          "note": "Coming soon"
+          "link": "/book/201/outside/#which-objects"
         },
         {
           "id": "two-designs",
           "title": "Comparing two designs",
           "number": "2.6.2",
-          "note": "Coming soon"
+          "link": "/book/201/outside/#two-designs"
         },
         {
           "id": "changing-state",
           "title": "Objects that change state",
           "number": "2.6.3",
-          "note": "Coming soon"
+          "link": "/book/201/outside/#changing-state"
         },
         {
           "id": "telling-others",
           "title": "Telling others that something happened",
           "number": "2.6.4",
-          "note": "Coming soon"
+          "link": "/book/201/outside/#telling-others"
         }
       ]
     }

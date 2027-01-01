@@ -6,6 +6,7 @@ Some chapters are small programs with several files. Their lessons lie in the pr
 |---|---|
 | `201/battle` | The battle: the game at the end of 201's first chapter |
 | `201/larger` | Larger programs: 201's fifth chapter. |
+| `201/outside` | Choosing the outside: 201's sixth chapter |
 
 In each of them, `project/` is what the learner gets, and `finished/` has the files as they are when all tasks are done.
 
