@@ -34,9 +34,21 @@ You don't need any programming experience. We do expect that you:
 
 Every lesson is optional, and nothing is ever locked. If you already know variables, `if` and loops, feel free to go straight to the milestone at the end of this chapter. A milestone is a small game that you build yourself. It works like a test: completing it confirms that you've understood the chapter.
 
+### Files and tabs
+
+This whole book is a **project**: a folder with files in it, just like the projects that programmers work on. Every lesson is a file, and every chapter is a folder.
+
+- **The files** are on the left. Click on a chapter to open or close it, and on a lesson to read it. Next to a lesson, you'll see how many of its exercises you've finished, or a check mark when you've finished all of them.
+- **The tabs** at the top are the files you have open. You can open several lessons and switch between them, for example to look something up in an earlier one. When you come back to a tab, you're in the same place as before. Click on the cross to close a tab. Your work is still saved.
+- **The path** above the tabs says where you are: the book, the chapter and the lesson. A path like that is also called **breadcrumbs**. Click on the first part to leave the book.
+
+If you need more room, the button in the top left corner hides the files, and brings them back. On a phone, the files are hidden until you press that button, and there's a list to choose from instead of tabs.
+
+Most programs for writing code look like this, with files on the left and tabs at the top. So you'll know your way around in those, too.
+
 ### How a lesson works
 
-This page is a **notebook**: text with programs in between that you can change and run. Scientists and data analysts use notebooks a lot, and you may have heard of a well-known one, Jupyter. You run one program at a time, and whatever it prints appears right below it.
+This file is a **notebook**: text with programs in between that you can change and run. Scientists and data analysts use notebooks a lot, and you may have heard of a well-known one, Jupyter. You run one program at a time, and whatever it prints appears right below it.
 
 Every lesson has the same four steps that professional programmers use:
 
@@ -45,7 +57,7 @@ Every lesson has the same four steps that professional programmers use:
 - **Development** is where you write code yourself.
 - **Verify** is where you prove that you can use it, together with what you learned before.
 
-Below an exercise, you'll see what your program should do. When you run it, each line shows whether your program does that. The bar at the top of the page counts the exercises that you've finished.
+Below an exercise, you'll see what your program should do. When you run it, each line shows whether your program does that. The bar at the top of the lesson counts the exercises that you've finished.
 
 **The numbers.** Software has version numbers, like 2.4.1. The three parts are called **major**, **minor** and **patch**. When a new version comes out, one of them goes up: major for a major change, minor for a minor change, and patch for a very small change, such as a repair. We number this course the same way: book, chapter, lesson. So 1.2.3 is the third lesson of Chapter 2, in Book 1, which is Software Development Fundamentals. These aren't decimal numbers, so 1.10 comes after 1.9.
 
