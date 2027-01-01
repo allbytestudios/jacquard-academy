@@ -99,6 +99,7 @@ Resources:
         function handler(event) {
           var headers = event.response.headers;
           headers["content-security-policy"] = { value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" };
+          headers["permissions-policy"] = { value: "camera=(), microphone=(), geolocation=()" };
           var host = event.request.headers.host;
           if (!host || host.value !== "${DomainName}") headers["x-robots-tag"] = { value: "noindex" };
           return event.response;

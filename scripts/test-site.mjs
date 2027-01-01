@@ -14,12 +14,13 @@ import { chromium } from "playwright-core";
 registerHooks({ resolve: (name, context, next) => next(/^\.[./]*\/[^.]+$/.test(name) && context.parentURL?.endsWith(".ts") ? `${name}.ts` : name, context) });
 
 const policy = /"content-security-policy"\] = \{ value: "([^"]+)"/.exec(await readFile("infra/site.yaml", "utf8"))[1];
+const permissions = /"permissions-policy"\] = \{ value: "([^"]+)"/.exec(await readFile("infra/site.yaml", "utf8"))[1];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".otf": "font/otf", ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".xml": "application/xml" };
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://x").pathname;
   const file = join("dist", path.endsWith("/") ? `${path}index.html` : path);
   const found = await stat(file).then((s) => s.isFile(), () => false);
-  response.writeHead(found ? 200 : 404, { "content-type": found ? TYPES[extname(file)] ?? "application/octet-stream" : "text/html", "content-security-policy": policy });
+  response.writeHead(found ? 200 : 404, { "content-type": found ? TYPES[extname(file)] ?? "application/octet-stream" : "text/html", "content-security-policy": policy, "permissions-policy": permissions });
   response.end(await readFile(found ? file : "dist/404.html"));
 });
 await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
