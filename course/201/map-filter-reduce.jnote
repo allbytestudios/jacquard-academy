@@ -1,0 +1,528 @@
+---
+jnote: 1
+id: map-filter-reduce
+title: map, filter and reduce
+goal: Change, choose and combine the values of an array without writing the loop yourself.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+After a round, the program needs three things: the names of all the creatures, the ones that are still alive, and their strength in total. You can write a loop for each of them:
+
+```ts
+const team = [
+  { name: "Fox", health: 3, strength: 5 },
+  { name: "Owl", health: 0, strength: 2 },
+  { name: "Bear", health: 20, strength: 8 },
+];
+
+const names: string[] = [];
+for (const creature of team) {
+  names.push(creature.name);
+}
+
+const alive: { name: string; health: number; strength: number }[] = [];
+for (const creature of team) {
+  if (creature.health > 0) {
+    alive.push(creature);
+  }
+}
+
+let strength = 0;
+for (const creature of alive) {
+  strength = strength + creature.strength;
+}
+
+console.log(names);
+console.log(alive.length);
+console.log(strength);
+```
+
+You've written loops like these many times. They come in three kinds: **change** every value, **choose** some of them, or **combine** all of them into one. Each kind has a function that does the loop for you. You only hand over the part that's different.
+
+### map: change every value {#all-names}
+
+`map` calls your function for each value, and puts the results in a new array. The new array always has the same length as the old one.
+
+```ts
+const hits = [4, 1, 3];
+const doubled = hits.map((hit) => hit * 2);
+
+console.log(doubled);
+console.log(hits);
+```
+
+Use `map` to get the **names** of all the creatures.
+
+```ts
+const team = [
+  { name: "Fox", health: 3 },
+  { name: "Owl", health: 0 },
+  { name: "Bear", health: 20 },
+];
+
+const names: string[] = [];
+```
+
+```test
+all three names, in the same order
+  expect names is ["Fox", "Owl", "Bear"]
+it works for another team
+  given team = [{ name: "Wolf", health: 9 }]
+  expect names is ["Wolf"]
+```
+
+::: Hint
+What should the function give back for one creature?
+:::
+
+::: One way to do it
+```ts solution
+const team = [
+  { name: "Fox", health: 3 },
+  { name: "Owl", health: 0 },
+  { name: "Bear", health: 20 },
+];
+
+const names = team.map((creature) => creature.name);
+```
+:::
+
+This `map` has nothing to do with the maps that store values under a key. They only share the name.
+
+### filter: choose some of them {#still-alive}
+
+`filter` takes a function that answers with `true` or `false`. The new array contains the values for which the answer was `true`. They don't change, and they stay in the same order.
+
+```ts
+const hits = [4, 1, 3];
+
+console.log(hits.filter((hit) => hit >= 3));
+```
+
+Use `filter` to get the **creatures** that have more than 0 health.
+
+```ts
+const team = [
+  { name: "Fox", health: 3 },
+  { name: "Owl", health: 0 },
+  { name: "Bear", health: 20 },
+];
+
+const alive = team;
+```
+
+```test
+the fox and the bear are alive
+  expect alive is [{ name: "Fox", health: 3 }, { name: "Bear", health: 20 }]
+nobody is alive
+  given team = [{ name: "Owl", health: 0 }]
+  expect alive.length === 0
+```
+
+::: One way to do it
+```ts solution
+const team = [
+  { name: "Fox", health: 3 },
+  { name: "Owl", health: 0 },
+  { name: "Bear", health: 20 },
+];
+
+const alive = team.filter((creature) => creature.health > 0);
+```
+:::
+
+### reduce: combine them into one
+
+`reduce` goes through the array and keeps an interim result, like the variable `strength` in the loop at the top. It needs two things: a function that calculates the next interim result, and the value to start with.
+
+```ts
+const hits = [4, 1, 3];
+const total = hits.reduce((sum, hit) => sum + hit, 0);
+
+console.log(total);
+```
+
+The 0 at the end is the start value. This is what happens:
+
+| `sum` | `hit` | next `sum` |
+|---|---|---|
+| 0 | 4 | 4 |
+| 4 | 1 | 5 |
+| 5 | 3 | 8 |
+
+Always write down the start value. Then it also works for an empty array: you get the start value back.
+
+### One after the other
+
+`map` and `filter` give back an array, so you can go right on with the next step:
+
+```ts
+const team = [
+  { name: "Fox", health: 3 },
+  { name: "Owl", health: 0 },
+  { name: "Bear", health: 20 },
+];
+
+const namesAlive = team
+  .filter((creature) => creature.health > 0)
+  .map((creature) => creature.name);
+
+console.log(namesAlive);
+```
+
+You can read it from top to bottom: take the team, keep the ones that are alive, and get their names.
+
+Many languages have these three functions, sometimes under other names.
+
+### When is a loop better?
+
+None of the three is better than a loop in every case. Use a loop when
+
+- you want to stop early, for example at the first match,
+- you want to **do** something for each value, like printing it, instead of calculating a new one,
+- the function for `reduce` gets so long that you have to think about it. A loop with a good variable name is easier to read then.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### map or filter? {#map-or-filter}
+
+What does this print?
+
+```ts
+const hits = [4, 9, 7];
+const strong = hits.map((hit) => hit > 5);
+
+console.log(strong.length);
+```
+
+::: Why does it print that?
+`map` always gives you one result for each value. Here, the results are `false`, `true` and `true`, so there are three.
+:::
+
+Change one word, so that the program prints how many hits are greater than 5.
+
+```test
+two hits are strong
+  prints "2"
+it works for other hits
+  given hits = [1, 2, 3, 6]
+  prints "1"
+```
+
+::: One way to do it
+```ts solution
+const hits = [4, 9, 7];
+const strong = hits.filter((hit) => hit > 5);
+
+console.log(strong.length);
+```
+:::
+
+### Where did the result go? {#lost-result}
+
+What does this print?
+
+```ts
+const team = ["Fox", "Owl", "Bear"];
+
+team.filter((name) => name !== "Owl");
+
+console.log(team.length);
+```
+
+::: Why does it print that?
+`filter` doesn't change the array. It gives back a new one, and this program doesn't store it anywhere.
+:::
+
+Store the new array in `others`, and print the length of that one.
+
+```test
+the owl is gone from the new array
+  prints "2"
+  expect others is ["Fox", "Bear"]
+the team is still the same
+  expect team.length === 3
+```
+
+::: One way to do it
+```ts solution
+const team = ["Fox", "Owl", "Bear"];
+
+const others = team.filter((name) => name !== "Owl");
+
+console.log(others.length);
+```
+:::
+
+## Development
+
+### Everyone rests {#everyone-rests}
+
+After the fight, every creature gets 2 more health. Write the body of `afterRest` with `map`. It gives back a **new array** with **new creatures**. The old ones stay the same.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", health: 3 },
+  { name: "Bear", health: 20 },
+];
+
+function afterRest(creatures: Creature[]): Creature[] {
+  return creatures;
+}
+
+const rested = afterRest(team);
+```
+
+```test
+both have 2 more health
+  expect rested is [{ name: "Fox", health: 5 }, { name: "Bear", health: 22 }]
+the old team hasn't changed
+  expect team[0].health === 3
+  expect team[1].health === 20
+an empty team
+  expect afterRest([]).length === 0
+```
+
+::: Hint 1
+Use spread to make a new creature with a different health, as in Copying data inside data.
+:::
+
+::: Hint 2
+After an arrow, `{` starts a function body. If you want to give back an object, put parentheses around it: `(creature) => ({ … })`.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", health: 3 },
+  { name: "Bear", health: 20 },
+];
+
+function afterRest(creatures: Creature[]): Creature[] {
+  return creatures.map((creature) => ({ ...creature, health: creature.health + 2 }));
+}
+
+const rested = afterRest(team);
+```
+:::
+
+### The strength of the team {#team-strength}
+
+Write the body of `teamStrength`. It gives back the strength of all the creatures that are still alive, added together, as a **number**.
+
+```ts
+interface Creature {
+  health: number;
+  strength: number;
+}
+
+const team: Creature[] = [
+  { health: 3, strength: 5 },
+  { health: 0, strength: 2 },
+  { health: 20, strength: 8 },
+];
+
+function teamStrength(creatures: Creature[]): number {
+  return 0;
+}
+
+const strength = teamStrength(team);
+```
+
+```test
+the fox and the bear together
+  expect strength is 13
+everyone is alive
+  given team = [{ health: 1, strength: 4 }, { health: 1, strength: 6 }]
+  expect strength is 10
+nobody is left
+  expect teamStrength([{ health: 0, strength: 9 }]) === 0
+  expect teamStrength([]) === 0
+```
+
+::: Hint 1
+Choose the ones that are alive first, and then combine them.
+:::
+
+::: Hint 2
+In `reduce`, the first input is the sum so far, and the second one is a creature: `(sum, creature) => …`.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  health: number;
+  strength: number;
+}
+
+const team: Creature[] = [
+  { health: 3, strength: 5 },
+  { health: 0, strength: 2 },
+  { health: 20, strength: 8 },
+];
+
+function teamStrength(creatures: Creature[]): number {
+  return creatures
+    .filter((creature) => creature.health > 0)
+    .reduce((sum, creature) => sum + creature.strength, 0);
+}
+
+const strength = teamStrength(team);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#missing-return}
+
+Every hit should be 1 weaker, but never less than 0. The type checker says that the function gives nothing back. Fix it.
+
+```ts
+const hits = [4, 0, 3];
+
+const weaker: number[] = hits.map((hit) => {
+  hit > 0 ? hit - 1 : 0;
+});
+```
+
+```test
+every hit is 1 weaker
+  expect weaker is [3, 0, 2]
+it works for other hits
+  given hits = [1, 10]
+  expect weaker is [0, 9]
+```
+
+::: Hint
+What do you need when there's `{ }` after the arrow?
+:::
+
+::: One way to do it
+```ts solution
+const hits = [4, 0, 3];
+
+const weaker: number[] = hits.map((hit) => {
+  return hit > 0 ? hit - 1 : 0;
+});
+```
+:::
+
+### The highest hit {#highest-hit}
+
+Write the body of `highestOf` with `reduce`. It gives back the highest **number** in the array. No hit is less than 0, and for an empty array, the result is 0.
+
+```ts
+const hits = [4, 9, 7];
+
+function highestOf(numbers: number[]): number {
+  return numbers[0];
+}
+
+const highest = highestOf(hits);
+```
+
+```test
+the highest hit is 9
+  expect highest is 9
+the first one is the highest
+  given hits = [8, 2]
+  expect highest is 8
+an empty array
+  expect highestOf([]) === 0
+it uses `reduce`
+  calls numbers.reduce
+```
+
+::: Hint
+The interim result is the highest number so far. Which of the two is higher, that one or the next number?
+:::
+
+::: One way to do it
+```ts solution
+const hits = [4, 9, 7];
+
+function highestOf(numbers: number[]): number {
+  return numbers.reduce((highest, value) => (value > highest ? value : highest), 0);
+}
+
+const highest = highestOf(hits);
+```
+:::
+
+### Which one fits? {#which-one-fits}
+
+A program should print the name of each creature, one per line. What would you use?
+
+Decide first, and then open the answers.
+
+::: map
+It would work, but `map` builds a new array with the results, and nobody needs it. Someone who reads the code will look for where it's used.
+:::
+
+::: A loop
+**This is the best choice.** You want to do something for each creature, not calculate a new array.
+:::
+
+::: reduce
+There's nothing to combine here.
+:::
+
+## More practice {optional}
+
+### Build it yourself {#own-filter}
+
+`filter` is no magic. Write `keepWhere`, which does the same for an **array of numbers**: it takes the array and a function that says `true` or `false`, and gives back a new array. Use a loop, without `filter`.
+
+```ts
+const hits = [4, 1, 3];
+const strong: number[] = [];
+```
+
+Use it to store the hits of 3 or more in `strong`.
+
+```test
+two strong hits
+  expect strong is [4, 3]
+it works for other hits
+  given hits = [2, 5]
+  expect strong is [5]
+it works with another condition
+  expect keepWhere([1, 2], (value) => value === 7).length === 0
+the program has its own loop
+  leaves out hits.filter
+```
+
+::: One way to do it
+```ts solution
+function keepWhere(numbers: number[], matches: (value: number) => boolean): number[] {
+  const kept: number[] = [];
+  for (const value of numbers) {
+    if (matches(value)) {
+      kept.push(value);
+    }
+  }
+  return kept;
+}
+
+const hits = [4, 1, 3];
+const strong = keepWhere(hits, (hit) => hit >= 3);
+```
+:::

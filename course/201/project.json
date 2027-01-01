@@ -91,13 +91,13 @@
           "id": "remembering-functions",
           "title": "Functions that remember",
           "number": "2.3.2",
-          "note": "Coming soon"
+          "path": "remembering-functions.jnote"
         },
         {
           "id": "map-filter-reduce",
           "title": "map, filter and reduce",
           "number": "2.3.3",
-          "note": "Coming soon"
+          "path": "map-filter-reduce.jnote"
         }
       ]
     },

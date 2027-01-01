@@ -1,0 +1,560 @@
+---
+jnote: 1
+id: remembering-functions
+title: Functions that remember
+goal: Create functions that keep something for themselves between two calls.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The battle game counts its rounds. Each time you call `nextRound`, you get the next number:
+
+```ts
+let round = 0;
+
+function nextRound(): number {
+  round = round + 1;
+  return round;
+}
+
+console.log(nextRound());
+console.log(nextRound());
+round = 50;
+console.log(nextRound());
+```
+
+It works until some other line changes `round`. The variable belongs to `nextRound`, but the whole program can get at it. And if you move it into the function, it starts at 0 again with every call, as you know from the lesson about scope.
+
+So we want a variable that only the function can use, and that's still there the next time.
+
+### A function that creates a function
+
+Here's how to do that. `createCounter` has the variable and a short function that uses it, and it gives back that function:
+
+```ts
+function createCounter(): () => number {
+  let count = 0;
+  return () => {
+    count = count + 1;
+    return count;
+  };
+}
+
+const nextRound = createCounter();
+
+console.log(nextRound());
+console.log(nextRound());
+console.log(nextRound());
+```
+
+The first line looks unusual. The type of the result is `() => number`, so `createCounter` gives back a function that takes nothing and gives back a number.
+
+Usually, a variable disappears when its function is done. But the short function still needs `count`, so `count` stays. **A function keeps the variables around it for as long as the function itself exists.** A function together with those variables is called a **closure**.
+
+Nobody else can reach `count`. There's no name for it outside of `createCounter`.
+
+### Every call creates a new one
+
+Each time you call `createCounter`, it creates a new `count` and a new function. So two counters don't get in each other's way:
+
+```ts
+function createCounter(): () => number {
+  let count = 0;
+  return () => {
+    count = count + 1;
+    return count;
+  };
+}
+
+const nextRound = createCounter();
+const nextPotion = createCounter();
+
+console.log(nextRound());
+console.log(nextRound());
+console.log(nextPotion());
+```
+
+### Functions made to order {#bonus-rule}
+
+What a function remembers doesn't have to change. An input of the outer function is remembered as well. That way, you can create many similar functions from one.
+
+In the last lesson, a rule was a function that takes the strength and gives back the damage. Write the body of `createBonusRule`. It gives back a **rule** that adds the bonus to the strength.
+
+```ts
+function createBonusRule(bonus: number): (strength: number) => number {
+  return (strength) => strength;
+}
+
+const withSword = createBonusRule(3);
+const withAxe = createBonusRule(6);
+
+const swordHit = withSword(5);
+const axeHit = withAxe(5);
+```
+
+```test
+the sword adds 3, and the axe adds 6
+  expect swordHit is 8
+  expect axeHit is 11
+it works for any bonus
+  expect createBonusRule(1)(4) === 5
+  expect createBonusRule(0)(7) === 7
+```
+
+::: Hint
+The short function can use `bonus`, because it's inside `createBonusRule`.
+:::
+
+::: One way to do it
+```ts solution
+function createBonusRule(bonus: number): (strength: number) => number {
+  return (strength) => strength + bonus;
+}
+
+const withSword = createBonusRule(3);
+const withAxe = createBonusRule(6);
+
+const swordHit = withSword(5);
+const axeHit = withAxe(5);
+```
+:::
+
+With `withSword` and `withAxe`, you don't have to remember the numbers anymore. Both are ordinary rules, so you can give them to any function that expects one.
+
+### A closure or an object?
+
+Something that keeps its data to itself and lets you use it only in certain ways: you've seen that before. An object with a private property does the same.
+
+- **One thing to do:** a closure is short and simple.
+- **Several things to do with the same data:** use a class. Its methods have names, and everyone sees that they belong together.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### The variable or its value? {#variable-or-value}
+
+What does this print?
+
+```ts
+let bonus = 1;
+const attack = (strength: number) => strength + bonus;
+
+bonus = 10;
+
+console.log(attack(5));
+```
+
+::: Why does it print that?
+The function remembers the **variable**, not the value that it had at the time. When you call `attack`, it looks at what's in `bonus` now.
+:::
+
+The attack should keep the bonus that it was created with. Write a function `createAttack` that takes the bonus and gives back an attack, and use it to create `attack`. Leave the other lines as they are, so that the program prints `6`.
+
+```test
+the attack still has its old bonus
+  prints "6"
+the other line still works
+  expect bonus is 10
+it works for other attacks
+  expect createAttack(2)(3) === 5
+```
+
+::: Hint
+`createAttack(bonus)` gets a copy of the number, and its input is a variable of its own.
+:::
+
+::: One way to do it
+```ts solution
+function createAttack(bonus: number): (strength: number) => number {
+  return (strength) => strength + bonus;
+}
+
+let bonus = 1;
+const attack = createAttack(bonus);
+
+bonus = 10;
+
+console.log(attack(5));
+```
+:::
+
+### One counter or two? {#shared-counter}
+
+What does this print?
+
+```ts
+function createCounter(): () => number {
+  let count = 0;
+  return () => {
+    count = count + 1;
+    return count;
+  };
+}
+
+const foxTurn = createCounter();
+const bearTurn = createCounter();
+
+foxTurn();
+foxTurn();
+console.log(foxTurn());
+console.log(bearTurn());
+```
+
+::: Why does it print that?
+There are two counters, each with a `count` of its own. The fox has had three turns, and the bear has had one.
+:::
+
+Change one line, so that the fox and the bear share a counter. Then the program prints `3` and `4`.
+
+```test
+both use the same counter
+  prints "3"
+  prints "4"
+```
+
+::: Hint
+How do you give the same object a second name? With functions, it works the same way.
+:::
+
+::: One way to do it
+```ts solution
+function createCounter(): () => number {
+  let count = 0;
+  return () => {
+    count = count + 1;
+    return count;
+  };
+}
+
+const foxTurn = createCounter();
+const bearTurn = foxTurn;
+
+foxTurn();
+foxTurn();
+console.log(foxTurn());
+console.log(bearTurn());
+```
+:::
+
+## Development
+
+### A bag of potions {#potion-supply}
+
+Write the body of `createSupply`. It gives back a function that uses up one potion with each call. The function gives back `true` if there was a potion left, and otherwise `false`.
+
+```ts
+const potions = 2;
+
+function createSupply(count: number): () => boolean {
+  return () => true;
+}
+
+const drink = createSupply(potions);
+
+const first = drink();
+const second = drink();
+const third = drink();
+```
+
+```test
+there are two potions, and then none
+  expect first is true
+  expect second is true
+  expect third is false
+an empty bag
+  given potions = 0
+  expect first is false
+  expect third is false
+with only one potion
+  given potions = 1
+  expect first is true
+  expect second is false
+```
+
+::: Hint 1
+You need a variable next to the short function, not inside it. It can start with `let left = count;`.
+:::
+
+::: Hint 2
+In the short function, give back `false` first if nothing is left. Otherwise, take one away and give back `true`.
+:::
+
+::: One way to do it
+```ts solution
+const potions = 2;
+
+function createSupply(count: number): () => boolean {
+  let left = count;
+  return () => {
+    if (left <= 0) {
+      return false;
+    }
+    left = left - 1;
+    return true;
+  };
+}
+
+const drink = createSupply(potions);
+
+const first = drink();
+const second = drink();
+const third = drink();
+```
+:::
+
+### The special attack {#every-nth}
+
+The bear needs time to get ready for its special attack. Write the body of `createEvery`. It gives back a function that says `true` on every `n`th call, and `false` on all the others.
+
+```ts
+const wait = 3;
+
+function createEvery(n: number): () => boolean {
+  return () => false;
+}
+
+const isReady = createEvery(wait);
+
+const ready: boolean[] = [];
+for (let turn = 1; turn <= 6; turn++) {
+  ready.push(isReady());
+}
+```
+
+```test
+every third turn
+  expect ready is [false, false, true, false, false, true]
+every second turn
+  given wait = 2
+  expect ready is [false, true, false, true, false, true]
+every turn
+  given wait = 1
+  expect ready is [true, true, true, true, true, true]
+```
+
+::: Hint
+Count the calls. The remainder `calls % n` is 0 on every `n`th call.
+:::
+
+::: One way to do it
+```ts solution
+const wait = 3;
+
+function createEvery(n: number): () => boolean {
+  let calls = 0;
+  return () => {
+    calls = calls + 1;
+    return calls % n === 0;
+  };
+}
+
+const isReady = createEvery(wait);
+
+const ready: boolean[] = [];
+for (let turn = 1; turn <= 6; turn++) {
+  ready.push(isReady());
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#always-one}
+
+Every creature should get its own number: 1, 2, 3 and so on. But they all get the number 1. Fix it.
+
+```ts
+function createNumbers(): () => number {
+  return () => {
+    let last = 0;
+    last = last + 1;
+    return last;
+  };
+}
+
+const nextNumber = createNumbers();
+
+const fox = nextNumber();
+const owl = nextNumber();
+const bear = nextNumber();
+```
+
+```test
+everyone has a different number
+  expect fox is 1
+  expect owl is 2
+  expect bear is 3
+```
+
+::: Hint
+When is the variable `last` created, and how often?
+:::
+
+::: One way to do it
+```ts solution
+function createNumbers(): () => number {
+  let last = 0;
+  return () => {
+    last = last + 1;
+    return last;
+  };
+}
+
+const nextNumber = createNumbers();
+
+const fox = nextNumber();
+const owl = nextNumber();
+const bear = nextNumber();
+```
+:::
+
+### Don't calculate it twice {#remember-results}
+
+Some calculations take a long time. Write the body of `remembering`. It takes a function and gives back one that has the same results, but calculates each of them **only once**. If you ask for the same number again, it gives back the result that it stored.
+
+```ts
+let calculations = 0;
+
+function slowDouble(value: number): number {
+  calculations = calculations + 1;
+  return value * 2;
+}
+
+function remembering(calculate: (value: number) => number): (value: number) => number {
+  return calculate;
+}
+
+const double = remembering(slowDouble);
+
+const first = double(4);
+const again = double(4);
+const other = double(5);
+```
+
+```test
+the results are right
+  expect first is 8
+  expect again is 8
+  expect other is 10
+it only calculated two times
+  expect calculations is 2
+```
+
+::: Hint 1
+Store the results in a map, with the number as the key. Where do you have to create the map?
+:::
+
+::: Hint 2
+`results.get(value)` gives you `undefined` if there's no result yet. Then calculate it and store it.
+:::
+
+::: One way to do it
+```ts solution
+let calculations = 0;
+
+function slowDouble(value: number): number {
+  calculations = calculations + 1;
+  return value * 2;
+}
+
+function remembering(calculate: (value: number) => number): (value: number) => number {
+  const results: Map<number, number> = new Map();
+  return (value) => {
+    const known = results.get(value);
+    if (known !== undefined) {
+      return known;
+    }
+    const result = calculate(value);
+    results.set(value, result);
+    return result;
+  };
+}
+
+const double = remembering(slowDouble);
+
+const first = double(4);
+const again = double(4);
+const other = double(5);
+```
+:::
+
+That only works for functions without surprises, which always give the same answer for the same input. You can't store the result of a roll of the dice.
+
+### A closure or a class? {#closure-or-class}
+
+Each player has a wallet. You can put coins in, take coins out, and ask how many there are. Nobody should be able to change the number in any other way. How would you build it?
+
+Decide first, and then open the answers.
+
+::: With a closure
+It's possible, but one function isn't enough. You'd need three that share a variable, and you'd have to put them in an object to give them all back.
+:::
+
+::: With a class and a private property
+**This is the best choice.** Three things to do with the same data is just what a class is for, and `wallet.add(5)` is easy to read.
+:::
+
+::: With a variable that everyone can use
+Then any line in the program can change the number of coins, and that's what we wanted to avoid.
+:::
+
+## More practice {optional}
+
+### Only the first time {#only-once-action}
+
+When the fox finds the treasure, the door opens. That should happen only once, no matter how often it finds the treasure. Write `once`. It takes a **function** that takes and gives back nothing, and gives back a function of the same kind. That one calls the first function the first time, and then never again.
+
+```ts
+let doorsOpened = 0;
+
+const openDoor = () => {
+  doorsOpened = doorsOpened + 1;
+};
+
+openDoor();
+openDoor();
+openDoor();
+```
+
+Use it to create `openDoor`.
+
+```test
+the door opens only once
+  expect doorsOpened is 1
+the program uses `once`
+  calls once
+```
+
+::: Hint
+Remember in a variable whether the function has been called: `let done = false;`.
+:::
+
+::: One way to do it
+```ts solution
+let doorsOpened = 0;
+
+function once(action: () => void): () => void {
+  let done = false;
+  return () => {
+    if (!done) {
+      done = true;
+      action();
+    }
+  };
+}
+
+const openDoor = once(() => {
+  doorsOpened = doorsOpened + 1;
+});
+
+openDoor();
+openDoor();
+openDoor();
+```
+:::
