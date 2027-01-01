@@ -1,0 +1,109 @@
+{
+  "project": 1,
+  "title": "Past the animals",
+  "names": "files",
+  "open": [
+    [
+      "meet-the-owl"
+    ],
+    [
+      "scene"
+    ]
+  ],
+  "files": [
+    {
+      "id": "meet-the-owl",
+      "title": "Meet the owl",
+      "path": "1-meet-the-owl.jnote"
+    },
+    {
+      "id": "the-wolf",
+      "title": "The wolf waits",
+      "path": "2-the-wolf.jnote"
+    },
+    {
+      "id": "the-bear",
+      "title": "The bear sleeps",
+      "path": "3-the-bear.jnote"
+    },
+    {
+      "id": "own-animal",
+      "title": "Your own animal",
+      "path": "4-own-animal.jnote"
+    },
+    {
+      "id": "chase",
+      "title": "chase.ts",
+      "path": "animals/chase.ts"
+    },
+    {
+      "id": "wolf",
+      "title": "wolf.ts",
+      "path": "animals/wolf.ts"
+    },
+    {
+      "id": "bear",
+      "title": "bear.ts",
+      "path": "animals/bear.ts"
+    },
+    {
+      "id": "all",
+      "title": "all.ts",
+      "path": "animals/all.ts"
+    },
+    {
+      "id": "owl",
+      "title": "owl.ts",
+      "path": "animals/owl.ts",
+      "given": true
+    },
+    {
+      "id": "board",
+      "title": "board.ts",
+      "path": "game/board.ts",
+      "given": true
+    },
+    {
+      "id": "turn",
+      "title": "turn.ts",
+      "path": "game/turn.ts",
+      "given": true
+    },
+    {
+      "id": "preview",
+      "title": "preview.ts",
+      "path": "game/preview.ts",
+      "given": true
+    },
+    {
+      "id": "new-board",
+      "title": "new-board.ts",
+      "path": "game/new-board.ts",
+      "given": true
+    },
+    {
+      "id": "follow",
+      "title": "follow.ts",
+      "path": "game/follow.ts",
+      "given": true
+    },
+    {
+      "id": "script",
+      "title": "game.ts",
+      "path": "game/game.ts",
+      "given": true
+    },
+    {
+      "id": "scene",
+      "title": "game.scene",
+      "path": "game/game.scene",
+      "given": true
+    },
+    {
+      "id": "game",
+      "title": "game.json",
+      "path": "game.json",
+      "given": true
+    }
+  ]
+}

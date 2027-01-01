@@ -1,0 +1,129 @@
+---
+jnote: 1
+id: meet-the-owl
+title: Meet the owl
+goal: Read a game that someone else has written, find the one interface you need, and build your first movement with it.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+You're the fox, and you want to get home. Run `game.scene`, and play a few rounds. After each of your steps, the owl moves, too. Don't let it land on you!
+
+So far, it's easy. That's because most of the animals are missing. You'll build them: a wolf, a bear, and at the end an animal of your own.
+
+### Most of it is there already
+
+This is how you'll often work: most of the program exists, and you add a part. So the first question isn't "How does all of this work?", but "What do I have to know for my part?"
+
+| Folder | What's in it | Who writes it |
+|---|---|---|
+| `animals` | one file for each animal, and the list of all of them | **you**, except for the owl |
+| `game` | the board, the turns, and everything you see | ready-made |
+
+The ready-made files are locked, so that you don't change them by accident. But nothing in them is hidden. Read them whenever you want to know how something works.
+
+::: Find your way around
+Hold Ctrl and click on a name in the code, or put the cursor on it and press F12. That takes you to the place where it's made, even if that's in another file. If you're there already, you see where it's used.
+:::
+
+### Who knows the owl?
+
+Open [takeTurn](game/turn.ts#takeTurn). That's one whole turn of the game: the fox goes to a square, and then all the animals move. Look for the word "owl".
+
+It isn't there. This is the only line that moves the animals:
+
+`board.animals.map((animal) => ({ ...animal, ...animal.movement.next(animal.square, board) }))`
+
+It asks each animal's movement: **you're here, and the board looks like this. Where do you go next?** It doesn't matter who answers. You know this idea from Many kinds, one interface.
+
+### All you have to know
+
+The interface is called [Movement](game/board.ts#Movement), and these are its parts:
+
+| Part | What it says |
+|---|---|
+| `state` | What the animal is doing, in words, such as `"waits"` |
+| `goesNow` | Whether it moves in this turn. The game shows that next to its name |
+| `next(from, board)` | Where it goes from this square, and how it moves **after that** |
+| `area(from, board)` | Squares that the game should color, such as the owl's row. You can leave it out |
+
+Now read the [owl](animals/owl.ts#flyAlongRow). It has all four of them.
+
+The result of `next` has two parts: the next `square`, and the `movement` for the next turn. As long as nothing changes, the owl gives back itself, with `this`. At the edge of the board, it gives back an owl that flies the other way. So no owl ever changes. There's only a new one when it's needed.
+
+## Test cases {#one-step-closer}
+
+The wolf and the bear both chase the fox. For that, they need to know which square is one step closer to it. Write the body of [oneStepCloser](animals/chase.ts#oneStepCloser).
+
+A square is a column and a row, and `[0, 0]` is at the upper left. So "down" means that the row gets **larger**. There are no diagonal steps. The animal first goes in the direction in which the fox is farther away. If both are equally far, it goes left or right.
+
+```test animals/chase.ts
+farther to the left
+  expect oneStepCloser([3, 3], [0, 4]).join() === "2,3"
+farther down
+  expect oneStepCloser([3, 3], [4, 5]).join() === "3,4"
+farther up
+  expect oneStepCloser([3, 3], [2, 0]).join() === "3,2"
+equally far
+  expect oneStepCloser([3, 3], [5, 5]).join() === "4,3"
+straight to the right
+  expect oneStepCloser([1, 2], [4, 2]).join() === "2,2"
+it's there already
+  expect oneStepCloser([2, 2], [2, 2]).join() === "2,2"
+```
+
+::: Hint 1
+Start with two differences: `toX - x` says how far it is to the right, and `toY - y` how far it is down. A negative number means left or up.
+:::
+
+::: Hint 2
+`Math.abs(-3)` is 3, so you can compare the distances. `Math.sign(-3)` is -1, `Math.sign(3)` is 1, and `Math.sign(0)` is 0, so that's exactly one step in the right direction.
+:::
+
+## Development {#chase}
+
+Now a whole movement. [chase](animals/chase.ts#chase) has the right form already, but it always stays where it is. Change its `next`, so that it goes one step closer to the fox. The fox is at `board.fox`.
+
+If there's a rock on that square, it stays where it is. [isRock](game/board.ts#isRock) tells you. That isn't very clever, but it's good for the fox, who can hide behind rocks.
+
+The tests use a small helper, [follow](game/follow.ts#follow). It follows an animal for a few turns and writes down where it goes.
+
+```test find chase, follow
+closer in every turn
+  expect follow(chase, { from: [3, 5], fox: [0, 5], turns: 3 }) === "2,5 1,5 0,5"
+around the corner
+  expect follow(chase, { from: [5, 4], fox: [4, 2], turns: 3 }) === "5,3 4,3 4,2"
+a rock stops it
+  expect follow(chase, { from: [3, 5], fox: [0, 5], turns: 3, rocks: [[1, 5]] }) === "2,5 2,5 2,5"
+the fox runs away
+  expect follow(chase, { from: [2, 2], fox: [[4, 2], [4, 4]], turns: 2 }) === "3,2 3,3"
+```
+
+::: Hint
+First store the new square, as in `const closer = oneStepCloser(from, board.fox);`. Then ask whether it's a rock, and give back `from` or `closer`. The `movement` stays as it is.
+:::
+
+## Verify {#wolf-in-game}
+
+Time to let the wolf into the game. The list is in [all.ts](animals/all.ts):
+
+1. Import `wolf` from `"./wolf"`.
+2. Add it to `animals`, after the owl: `{ name: "wolf", movement: wolf, rule: "chases you every second turn" },`
+
+```test find animals
+the wolf is there
+  expect animals.map(({ name }) => name).slice(0, 2).join() === "owl,wolf"
+it has a movement
+  expect animals[1]?.movement.state.startsWith("chases") === true
+```
+
+Run the game again. You've added one line to a list, and the game shows the wolf on the board and below it, draws its arrows, and warns you about squares where it would catch you. Nobody had to change a file in `game` for that.
+
+But play a few rounds. This wolf is much too strong! It comes closer in every turn, and the text says "every second turn". In the next lesson, you'll slow it down.
+
+## What you've done
+
+You've worked in a program that's mostly not your own. You didn't have to understand all of it, only one interface with four parts. Everything that has those parts can join in.

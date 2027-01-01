@@ -1,0 +1,174 @@
+---
+jnote: 1
+id: the-wolf
+title: The wolf waits
+goal: Change how an object behaves by putting another one around it, without touching its code.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The wolf chases the fox in every turn, and that's no fun. It should wait in one turn and move in the next. Then the fox has time to think.
+
+You could add that to `chase`. But the bear needs `chase` as well, and when it's awake, it should be fast. You could also copy `chase` and change the copy. Then you have the same code twice, and with the next animal three times.
+
+### Put something around it
+
+There's a better way. "Every second turn" has nothing to do with chasing. An owl could fly every second turn, too. So make it a part of its own that you can put **around any movement**:
+
+`const wolf = everySecondTurn(chase);`
+
+Read it aloud: the wolf, every second turn, chases. Here's the same idea with something smaller:
+
+```ts
+type Greeting = (name: string) => string;
+
+const hello: Greeting = (name) => `Hello, ${name}`;
+
+function loudly(greeting: Greeting): Greeting {
+  return (name) => `${greeting(name).toUpperCase()}!`;
+}
+
+const shout = loudly(hello);
+
+console.log(hello("Fox"));
+console.log(shout("Fox"));
+```
+
+`loudly` takes a greeting and gives back a greeting. Whoever uses `shout` can't tell that there's something around it. And `hello` is still the same as before. Such a function is called a **wrapper**, because it wraps something, like paper around a present.
+
+### Who counts the turns?
+
+The wolf has to know whether it's its turn to move. The obvious way is to count:
+
+```ts
+interface Wolf {
+  next(): string;
+}
+
+function countingWolf(): Wolf {
+  let turns = 0;
+  return {
+    next() {
+      turns = turns + 1;
+      return turns % 2 === 0 ? "moves" : "waits";
+    },
+  };
+}
+
+const wolf = countingWolf();
+
+console.log("Looking ahead:", wolf.next());
+console.log("The real turn:", wolf.next());
+```
+
+Here's the problem. Before each step, the game shows you which squares are dangerous. To find out, it [tries out every step](game/preview.ts#previewsOf), and asks the wolf each time where it would go. With this wolf, **every question counts as a turn.** Asking changes the answer!
+
+That's why `next` in our game never changes anything. It gives back the movement for the next turn, and whoever asks decides whether to use it:
+
+```ts
+interface Wolf {
+  says: string;
+  next(): Wolf;
+}
+
+function calmWolf(ready: boolean): Wolf {
+  return {
+    says: ready ? "moves" : "waits",
+    next: () => calmWolf(!ready),
+  };
+}
+
+const wolf = calmWolf(false);
+
+console.log("Looking ahead:", wolf.next().says);
+console.log("Looking ahead again:", wolf.next().says);
+console.log("Now:", wolf.says);
+```
+
+You can ask this wolf as often as you like. It remembers in `ready` whether it's about to move, and that never changes. Instead, there's a second wolf for the second turn.
+
+## Test cases {#every-second-turn}
+
+Write the body of [everySecondTurn](animals/wolf.ts#everySecondTurn). Its second input, `ready`, is `false` when you leave it out. So every animal waits first.
+
+It gives back a new object with these parts:
+
+| Part | When it isn't ready | When it's ready |
+|---|---|---|
+| `state` | the other movement's `state`, and `", waits"` | the other movement's `state`, and `", ready"` |
+| `goesNow` | `false` | what the other movement says |
+| `next` | the same square, and the same movement, ready | the other movement's square, and not ready anymore |
+
+```test find wolf, follow
+waits, moves, waits, moves
+  expect follow(wolf, { from: [5, 5], fox: [0, 5], turns: 4 }) === "5,5 4,5 4,5 3,5"
+it says when it moves
+  expect ((first) => { const board = { size: 6, fox: [0, 5] as const, home: [5, 0] as const, rocks: [], animals: [] }; const second = first.next([5, 5], board).movement; return [first.goesNow, second.goesNow, second.next([5, 5], board).movement.goesNow].join(); })(wolf) === "false,true,false"
+it says what it's doing
+  expect wolf.state === "chases, waits"
+asking twice gives the same answer
+  expect [1, 2].map(() => follow(wolf, { from: [5, 5], fox: [0, 5], turns: 2 })).join(" and ") === "5,5 4,5 and 5,5 4,5"
+```
+
+::: Hint 1
+Begin with the three parts: `return { state: …, goesNow: …, next(from, board) { … } };`. In `next`, ask first: `if (!ready)`.
+:::
+
+::: Hint 2
+When it isn't ready, `next` gives back `{ square: from, movement: everySecondTurn(movement, true) }`.
+:::
+
+::: Hint 3
+When it's ready, let the other one do the work: `const step = movement.next(from, board);`. Then give back `step.square`, and put a new `everySecondTurn` around the movement for the next turn.
+:::
+
+Play a few rounds. Now the wolf is fair. Below the board, you can see whether it moves after you or waits.
+
+## Development {#any-movement}
+
+Does your wrapper really work with *any* movement? The owl is a good test for that, because it changes on the way. At the edge, it gives back an owl that flies the other way.
+
+```test find everySecondTurn, owl, follow
+a slow owl
+  expect follow(everySecondTurn(owl), { from: [0, 2], fox: [0, 5], turns: 4 }) === "0,2 1,2 1,2 2,2"
+it turns at the edge
+  expect follow(everySecondTurn(owl), { from: [4, 2], fox: [0, 5], turns: 8 }) === "4,2 5,2 5,2 4,2 4,2 3,2 3,2 2,2"
+twice as slow
+  expect follow(everySecondTurn(everySecondTurn(owl)), { from: [0, 2], fox: [0, 5], turns: 8 }).endsWith("2,2")
+```
+
+::: Hint
+Does the owl fly to the edge and then stay there? Then you've put the new wrapper around `movement`, which is the **old** owl. The one for the next turn is `step.movement`.
+:::
+
+You never wrote anything for a slow owl. And still, there is one.
+
+::: Something is missing
+The real owl has a colored row, because it has an `area`. The slow owl doesn't, because the wrapper doesn't pass it on. For the wolf, that doesn't matter. If you want it, add one line to the object: `area: movement.area && ((from, board) => movement.area!(from, board)),`.
+:::
+
+## Verify {#twice-as-slow}
+
+Before you read on, look at the last test again. `everySecondTurn(everySecondTurn(owl))` moves twice in eight turns. Why does that work? The wrapper takes a movement and gives back a movement, so the result fits into the wrapper again.
+
+Now it's your turn to use it. The fox would like an easier game for its little brother. Export a movement called `lazyWolf` from [wolf.ts](animals/wolf.ts), which chases the fox only every fourth turn. You don't need a new function.
+
+```test find lazyWolf, follow
+three times it waits, then it moves
+  expect follow(lazyWolf, { from: [5, 5], fox: [0, 5], turns: 8 }) === "5,5 5,5 5,5 4,5 4,5 4,5 4,5 3,5"
+```
+
+::: Hint
+What you need is in the text just above. Or put something around the wolf.
+:::
+
+If you like, use `lazyWolf` in [all.ts](animals/all.ts) and play against it. Then change it back.
+
+## What you've done
+
+You've slowed down the wolf without changing a line of `chase`. Your wrapper works with the owl, and it will also work with animals that don't exist yet.
+
+And it doesn't count. It gives back what comes next, so the game can look ahead as often as it wants. Whenever a program has to try something out before it decides, objects that never change make it easy.

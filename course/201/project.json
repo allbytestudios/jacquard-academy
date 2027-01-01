@@ -211,6 +211,43 @@
           "link": "/book/201/outside/#telling-others"
         }
       ]
+    },
+    {
+      "id": "chapter-7",
+      "title": "Past the animals",
+      "number": "2.7",
+      "data": {
+        "about": "Finish a board game: build the animals that hunt the fox, and one that nobody has thought of yet."
+      },
+      "files": [
+        {
+          "id": "meet-the-owl",
+          "title": "Meet the owl",
+          "number": "2.7.1",
+          "link": "/book/201/animals/#meet-the-owl"
+        },
+        {
+          "id": "the-wolf",
+          "title": "The wolf waits",
+          "number": "2.7.2",
+          "link": "/book/201/animals/#the-wolf"
+        },
+        {
+          "id": "the-bear",
+          "title": "The bear sleeps",
+          "number": "2.7.3",
+          "link": "/book/201/animals/#the-bear"
+        },
+        {
+          "id": "own-animal",
+          "title": "Your own animal",
+          "number": "2.7.4",
+          "data": {
+            "milestone": true
+          },
+          "link": "/book/201/animals/#own-animal"
+        }
+      ]
     }
   ]
 }

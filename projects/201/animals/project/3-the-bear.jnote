@@ -1,0 +1,150 @@
+---
+jnote: 1
+id: the-bear
+title: The bear sleeps
+goal: Build an object that turns into another one when something happens, and use the parts you already have.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The bear sleeps in the middle of the way. If you sneak past it at a distance, nothing happens. But if you come too close, it wakes up, and then it chases you in every turn, until the end of the round.
+
+The bear has two states, asleep and awake. This is its table, as in Objects that change state:
+
+| State | The fox is far away | The fox is near |
+|---|---|---|
+| asleep | asleep | awake |
+| awake | awake | awake |
+
+"Near" means at most two steps away. [stepsBetween](game/board.ts#stepsBetween) counts them.
+
+### One object for each state
+
+In that lesson, you stored the state in a variable, and a `switch` asked for it. At the end, there was another way: every state is an object of its own. That fits very well here, because you already have one of the two. **Awake, the bear does exactly what `chase` does.**
+
+So you only have to build the sleep. It does nothing, and when the fox comes near, it gives back the other movement:
+
+```ts
+interface Mood {
+  says: string;
+  next(noise: number): Mood;
+}
+
+const grumpy: Mood = {
+  says: "GRRR!",
+  next() {
+    return this;
+  },
+};
+
+const asleep: Mood = {
+  says: "Zzz",
+  next(noise) {
+    return noise > 5 ? grumpy : this;
+  },
+};
+
+let bear = asleep;
+for (const noise of [1, 3, 8, 2]) {
+  bear = bear.next(noise);
+  console.log(bear.says);
+}
+```
+
+After the loud noise, it's quiet again, but the bear stays awake. Nobody had to write `if (isAwake)`. What was asleep simply isn't there anymore.
+
+## Test cases {#sleep-until-near}
+
+Write the body of [sleepUntilNear](animals/bear.ts#sleepUntilNear). It takes a distance, and the movement for afterwards:
+
+- `state` is `"asleep"`. The game knows that word: it shows the sleeping bear, and warns you with "wakes it".
+- `goesNow` is `false`.
+- `next` always stays on the same square. If the fox is at most `distance` steps away, the movement after that is the other one. If not, the bear goes on sleeping.
+
+So the bear needs one turn to wake up. That's the fox's chance to run.
+
+```test find bear, sleepUntilNear, owl, follow
+it sleeps
+  expect follow(bear, { from: [3, 3], fox: [0, 5], turns: 3 }) === "3,3 3,3 3,3"
+three steps away is far enough
+  expect follow(bear, { from: [3, 3], fox: [1, 4], turns: 3 }) === "3,3 3,3 3,3"
+two steps away wakes it, and then it comes
+  expect follow(bear, { from: [3, 3], fox: [1, 3], turns: 3 }) === "3,3 2,3 1,3"
+it doesn't fall asleep again
+  expect follow(bear, { from: [3, 3], fox: [[2, 2], [0, 1], [0, 0], [0, 0]], turns: 4 }) === "3,3 2,3 2,2 1,2"
+another distance, and another movement
+  expect follow(sleepUntilNear(1, owl), { from: [3, 3], fox: [[1, 3], [3, 4], [3, 5]], turns: 3 }) === "3,3 3,3 4,3"
+the word for the game
+  expect bear.state === "asleep"
+  expect bear.goesNow === false
+```
+
+::: Hint 1
+First find out whether the fox is near: `const isNear = stepsBetween(from, board.fox) <= distance;`.
+:::
+
+::: Hint 2
+The square is always `from`. Only the movement is different: `isNear ? movement : this`.
+:::
+
+## Development {#sleeping-area}
+
+It would be unfair if the fox had to guess how close it may come. The game can color the squares where the bear would notice it. All it needs is the fourth part of the interface, `area`.
+
+Add it to the object in `sleepUntilNear`. It takes the same two inputs as `next`, and gives back all squares that are at most `distance` steps away from the bear. [allSquares](game/board.ts#allSquares) gives you all the squares of a board.
+
+```test find bear, sleepUntilNear, chase, allSquares
+as many squares as it should be
+  expect ((board) => bear.area?.([3, 3], board).length)({ size: 6, fox: [0, 5], home: [5, 0], rocks: [], animals: [] }) === 13
+in the corner, there are fewer
+  expect ((board) => bear.area?.([0, 0], board).length)({ size: 6, fox: [0, 5], home: [5, 0], rocks: [], animals: [] }) === 6
+it uses the distance
+  expect ((board) => sleepUntilNear(1, chase).area?.([3, 3], board).length)({ size: 6, fox: [0, 5], home: [5, 0], rocks: [], animals: [] }) === 5
+the colored squares are exactly the ones where it wakes up
+  expect allSquares({ size: 6, fox: [0, 5], home: [5, 0], rocks: [], animals: [] }).every((fox) => { const board = { size: 6, fox, home: [5, 0] as const, rocks: [], animals: [] }; const wakes = bear.next([3, 2], board).movement.state !== "asleep"; return wakes === bear.area?.([3, 2], board).some((square) => square.join() === fox.join()); })
+```
+
+::: Hint
+It's one `filter`: `allSquares(board).filter((square) => …)`. The condition is nearly the same as in `next`.
+:::
+
+Look at the last test. It goes through all 36 squares and compares what the game **shows** with what the bear **does**. If you later change the distance in one place and forget the other, it tells you.
+
+## Verify {#bear-in-game}
+
+Put the bear into [all.ts](animals/all.ts), after the wolf. Its rule is `"wakes in yellow, then chases"`.
+
+```test find animals
+all three are there
+  expect animals.map(({ name }) => name).slice(0, 3).join() === "owl,wolf,bear"
+the bear is asleep at first
+  expect animals[2]?.movement.state === "asleep"
+```
+
+Now play! This is the whole game. Is it better to sneak around the yellow area, or to run through it?
+
+### Think first
+
+You now have two parts that you can put around any movement. So these two are possible. What's the difference?
+
+- `sleepUntilNear(2, everySecondTurn(chase))`
+- `everySecondTurn(sleepUntilNear(2, chase))`
+
+Try them in [bear.ts](animals/bear.ts) if you aren't sure. But think about it before you look.
+
+::: The difference
+The first bear notices the fox at once, and then chases it slowly.
+
+The second one is slow in everything, **even in noticing**. It only opens its eyes every second turn. If the fox hurries past in the other one, the bear sleeps on. It also isn't just `"asleep"` anymore, but `"asleep, waits"`, so the game doesn't know that word, and doesn't show a sleeping bear.
+
+So the order matters, as with a shirt and a sweater.
+:::
+
+## What you've done
+
+The bear is made of two states, and each of them is a small object that knows nothing about the other one. And for half of it, you didn't write any code, because `chase` was there already.
+
+You have three small parts now: `chase`, `everySecondTurn` and `sleepUntilNear`. With what you can put around what, that's already more animals than you have room for.

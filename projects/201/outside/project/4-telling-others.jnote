@@ -136,4 +136,6 @@ Everything has its price. In `attack`, you can't see anymore what happens at the
 
 The fight now only says that it's over. The gold, the honey and the diary decide for themselves what that means for them. If the game gets sounds one day, nobody has to change the fight.
 
-With this, you've reached the end of Object-Oriented Design. You can find the objects that a program needs, keep their outside small, compare two designs, describe states, and let objects tell each other what happened. Keep the battle: change it, add an enemy or a thing to the shop, and see how much of it you have to touch.
+With this, you have everything that Object-Oriented Design is about. You can find the objects that a program needs, keep their outside small, compare two designs, describe states, and let objects tell each other what happened. Keep the battle: change it, add an enemy or a thing to the shop, and see how much of it you have to touch.
+
+One chapter is left, and it's a new game. In Past the animals, you'll put all of this together.

@@ -1,0 +1,115 @@
+---
+jnote: 1
+id: own-animal
+title: Your own animal
+goal: Invent an animal, describe it so that it can be built, and add it without changing anything else.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Now it's your turn. The board has room for a fourth animal, and you decide what it does.
+
+There are pictures for a `"frog"`, a `"snake"` and a `"crow"`. Take one of them, or begin with one of these ideas:
+
+| Animal | What it does | How hard it is |
+|---|---|---|
+| Slow owl | flies along its row every second turn | one line, from parts you have |
+| Old bear | sleeps until you're near, then chases slowly | one line, from parts you have |
+| Crow | flies diagonally, and turns at the edges | like the owl, but in two directions |
+| Snake | goes around in a small square | four directions, one after the other |
+| Frog | jumps two squares, over anything that's in between | easy to write, and a challenge for the fox |
+
+### What makes a good animal?
+
+- **You can say what it does in one short sentence.** The player reads it below the board, and has to understand it at once. If you need two sentences, the animal is too complicated. There's room for about 30 letters.
+- **You can predict it.** An animal that jumps anywhere by chance is no puzzle, only bad luck.
+- **It does something that the others don't.** A second wolf makes the game harder, but not more interesting.
+- **You can get past it.** If the fox can hardly win anymore, give it a weakness. The wolf has one: it waits.
+
+### Write it down first
+
+Before you write code, answer four questions. This is the crow:
+
+| Question | The crow |
+|---|---|
+| What does the player read? | "flies diagonally" |
+| Where does it go next? | one column and one row further |
+| What does it have to remember? | its direction: left or right, and up or down |
+| What if it can't go on? | at the edge, it turns around and flies back |
+
+The third answer matters most. What an animal has to remember becomes an input of your function, like the direction of the [owl](animals/owl.ts#flyAlongRow). When it changes, `next` gives back a new movement with the new value.
+
+And the `state` must say what it remembers. An owl that flies left and one that flies right do different things, so they need different words. The game uses that to find out whether [a board can be won](game/new-board.ts#wayHome). If two different movements have the same word, it takes them for the same.
+
+## Development {#fourth-animal}
+
+Make a new file in `animals`, and build your animal. Then put it into [all.ts](animals/all.ts) as the fourth one, with its picture's name and its rule.
+
+These tests don't know what your animal does. They check what must be true for **every** animal: wherever it begins, and wherever the fox is.
+
+```test find animals, allSquares
+there's a fourth animal
+  expect animals.length === 4
+the player can read what it does
+  expect (animals[3]?.rule.length ?? 0) > 5
+it fits on the screen
+  expect (animals[3]?.rule.length ?? 99) <= 32
+it never leaves the board
+  expect ((kind, empty) => kind !== undefined && allSquares(empty).every((start) => allSquares(empty).every((fox) => { let [square, movement] = [start, kind.movement]; return Array.from({ length: 14 }, () => { ({ square, movement } = movement.next(square, { ...empty, fox })); return square.every((place) => Number.isInteger(place) && place >= 0 && place < 6); }).every(Boolean); })))(animals[3], { size: 6, fox: [0, 5], home: [5, 0], rocks: [], animals: [] } as const)
+it moves now and then
+  expect ((kind, empty) => kind !== undefined && allSquares(empty).some((fox) => { let [square, movement] = [[2, 2] as readonly [number, number], kind.movement]; return Array.from({ length: 14 }, () => { ({ square, movement } = movement.next(square, { ...empty, fox })); return square.join() !== "2,2"; }).some(Boolean); }))(animals[3], { size: 6, fox: [0, 5], home: [5, 0], rocks: [], animals: [] } as const)
+asking twice gives the same answer
+  expect ((kind, board) => kind !== undefined && allSquares(board).every((start) => { const [one, two] = [1, 2].map(() => kind.movement.next(start, board)); return one!.square.join() === two!.square.join() && one!.movement.state === two!.movement.state; }))(animals[3], { size: 6, fox: [0, 5], home: [5, 0], rocks: [], animals: [] } as const)
+```
+
+::: Hint 1
+Copy the shape of the [owl](animals/owl.ts#flyAlongRow): a function that takes what the animal remembers, and gives back an object with `state`, `goesNow` and `next`.
+:::
+
+::: Hint 2
+Does it leave the board? [isOnBoard](game/board.ts#isOnBoard) tells you whether a square is on it. Ask before you go there, as the owl does.
+:::
+
+::: The crow, step by step
+1. The function takes two directions: `flyDiagonally(right: 1 | -1, down: 1 | -1): Movement`. Each of them is 1 or -1.
+2. In `next`, look at each direction alone. If `[x + right, y]` isn't on the board, the new direction is the opposite one. Do the same with `[x, y + down]`.
+3. The next square is `[x + newRight, y + newDown]`.
+4. The movement after that is `flyDiagonally(newRight, newDown)`.
+5. The state has both directions in it, such as `` `flies ${right},${down}` ``.
+:::
+
+## Verify {#still-fair}
+
+Play at least five rounds. Can you still see why you were caught, and what you should have done? That's the most important test, and no program can do it for you.
+
+But a program can find out whether the game is still possible. This test makes 80 boards by chance, with all four animals, and looks for a way home on each of them. It should find one on at least every third board. With only the owl, the wolf and the bear, about five of six boards can be won.
+
+```test find animals, anyBoard, wayHome
+still possible
+  expect animals.length === 4 && Array.from({ length: 80 }, () => anyBoard(animals)).filter((board) => wayHome(board) !== undefined).length >= 27
+```
+
+::: Your animal is too strong?
+Put `everySecondTurn` around it, or let it sleep until the fox is near. You have parts for that.
+:::
+
+Then let someone else play, without explaining anything. Watch where they stop to think. If they don't understand your animal, change its rule, or make the animal simpler.
+
+### What did you have to change?
+
+Think of everything that the game does with your animal: it moves it, draws its arrows, warns the player, tests whether the board can be won, and says who caught the fox. For all of that, you wrote **one new file and one new line in a list**.
+
+That's what the whole book was about. Nobody knew your animal when the game was written. But someone had decided what an animal has to be able to do, and nothing more.
+
+## What you've done
+
+You've finished a game, and you've reached the end of Object-Oriented Design. Your animals are small objects behind one interface. They're made of parts that fit together in any order, and none of them ever surprises the one who asks.
+
+The game is yours now. Some ideas for going on:
+
+- **A smarter wolf.** It gets stuck behind rocks. Could it try the other direction?
+- **A bear that gets tired**, and falls asleep again after three turns.
+- **Another board**, with more rocks or more squares. Unlock [new-board.ts](game/new-board.ts) with "Edit anyway". "Start again" brings the original back.
