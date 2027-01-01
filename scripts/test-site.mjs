@@ -726,6 +726,8 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     assert.deepEqual(await minutes(2), []);
     // Someone who asks not to be counted.
     await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true }));
+    // The page before this one may still count while it closes.
+    await visit("/about/");
     await later({ day: "2000-01-01" });
     assert.deepEqual(await visit("/"), []);
   },
