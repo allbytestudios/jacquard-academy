@@ -63,13 +63,13 @@
           "id": "deep-copies",
           "title": "Copying data inside data",
           "number": "2.2.3",
-          "note": "Coming soon"
+          "path": "deep-copies.jnote"
         },
         {
           "id": "take-apart",
           "title": "Taking values apart",
           "number": "2.2.4",
-          "note": "Coming soon"
+          "path": "take-apart.jnote"
         }
       ]
     },

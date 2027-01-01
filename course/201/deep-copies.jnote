@@ -1,0 +1,493 @@
+---
+jnote: 1
+id: deep-copies
+title: Copying data inside data
+goal: Copy exactly as much as you need when objects contain other objects.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Before a dangerous fight, the player saves the game. The fight goes badly, so they want to go back. What do you think this prints?
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+interface Game {
+  round: number;
+  fox: Creature;
+}
+
+const game: Game = { round: 1, fox: { name: "Fox", health: 12 } };
+const saved = { ...game };
+
+game.round = 2;
+game.fox.health = 1;
+
+console.log(saved.round);
+console.log(saved.fox.health);
+```
+
+The round was saved, but the health wasn't. The spread made a new game object and copied what was in it: the number 1, and a **reference** to the fox. So there are two games now, but still only one fox.
+
+A copy like this is called a **shallow copy**. Only the outermost object is new. In a **deep copy**, everything inside it is new as well, all the way down.
+
+### Save the fox, too {#save-game}
+
+Change the line that creates `saved`, so that the fox is also copied.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+interface Game {
+  round: number;
+  fox: Creature;
+}
+
+const game: Game = { round: 1, fox: { name: "Fox", health: 12 } };
+const saved = { ...game };
+
+game.round = 2;
+game.fox.health = 1;
+
+console.log(saved.round);
+console.log(saved.fox.health);
+```
+
+```test
+the saved game has the old round and the old health
+  prints "1"
+  prints "12"
+the game itself has changed
+  expect game.fox.health === 1
+the name was saved as well
+  expect saved.fox.name === "Fox"
+```
+
+::: Hint
+After `...game`, replace one property: `fox: { ...game.fox }`.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+}
+
+interface Game {
+  round: number;
+  fox: Creature;
+}
+
+const game: Game = { round: 1, fox: { name: "Fox", health: 12 } };
+const saved = { ...game, fox: { ...game.fox } };
+
+game.round = 2;
+game.fox.health = 1;
+
+console.log(saved.round);
+console.log(saved.fox.health);
+```
+:::
+
+### Copying everything at once
+
+With three or four levels, writing out every copy is a lot of work, and it's easy to forget one. Many languages have a function that makes a deep copy for you. Here it's called `structuredClone`:
+
+```ts
+const world = { name: "Forest", traps: [{ x: 2, y: 5 }, { x: 4, y: 1 }] };
+const copy = structuredClone(world);
+
+copy.traps[0].x = 9;
+
+console.log(world.traps[0].x);
+```
+
+It works for objects, arrays and maps that contain plain data. It isn't made for objects that you create from a class, because the copy loses its methods. Give such a class a method of its own that makes a copy.
+
+### How deep should it be?
+
+A deep copy sounds like the safe choice, but it isn't always the right one:
+
+- **It copies things that should be shared.** If a creature refers to its world, a deep copy of the creature has a whole world of its own. Then a door that opens in one world stays closed in the other.
+- **It takes time.** Copying a large game sixty times per second can make it slow.
+
+So think about what you're going to change. **You need a new object for everything that changes, and for everything around it.** The rest can be shared, because it stays the same. To change the health of the fox, you need a new fox and a new game around it. The list of traps can stay the same one.
+
+That only works if nobody changes the shared parts later. So decide for the whole program: either you change objects, or you always make new ones. Most mistakes happen when a program mixes the two.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### A new array of the same creatures {#same-creatures}
+
+What does this print?
+
+```ts
+const team = [{ name: "Fox", health: 12 }, { name: "Owl", health: 6 }];
+const backup = [...team];
+
+team[0].health = 0;
+team.push({ name: "Bear", health: 20 });
+
+console.log(backup.length);
+console.log(backup[0].health);
+```
+
+::: Why does it print that?
+The array is new, so the bear isn't in the backup. But both arrays refer to the same fox, so its health is 0 in both of them.
+:::
+
+Make a deep copy, so that it prints `2` and `12`.
+
+```test
+the backup still has the old team
+  prints "2"
+  prints "12"
+```
+
+::: One way to do it
+```ts solution
+const team = [{ name: "Fox", health: 12 }, { name: "Owl", health: 6 }];
+const backup = structuredClone(team);
+
+team[0].health = 0;
+team.push({ name: "Bear", health: 20 });
+
+console.log(backup.length);
+console.log(backup[0].health);
+```
+:::
+
+### Replaced or changed? {#replaced-or-changed}
+
+`later` is a shallow copy. What does this print?
+
+```ts
+const now = { bag: ["potion"] };
+const later = { ...now };
+
+later.bag = ["map", "key"];
+
+console.log(now.bag.length);
+```
+
+::: Why does it print that?
+The line doesn't change the bag. It gives `later` a different one. The game objects are two separate objects, so `now` still has its old bag. With `later.bag.push("map")`, both would have changed.
+:::
+
+Now `later` should have everything from the old bag and also a map, without changing `now`. The program should print the length of both bags: first `1`, and then `2`.
+
+```test
+the old bag has one thing, and the new one has two
+  prints "1"
+  prints "2"
+the potion is still in the new bag
+  expect later.bag.includes("potion") === true
+  expect later.bag.includes("map") === true
+```
+
+::: Hint
+A new bag with everything from the old one starts with `[...now.bag`. Don't forget to print the second length.
+:::
+
+::: One way to do it
+```ts solution
+const now = { bag: ["potion"] };
+const later = { ...now };
+
+later.bag = [...now.bag, "map"];
+
+console.log(now.bag.length);
+console.log(later.bag.length);
+```
+:::
+
+## Development
+
+### Copy a team {#copy-team}
+
+Write the body of `copyTeam`. It gives back a **new array** with a **new creature** for each one in the team. Use a loop and spread, without `structuredClone`, so that you see how it works.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", health: 12 },
+  { name: "Owl", health: 6 },
+];
+
+function copyTeam(team: Creature[]): Creature[] {
+  return team;
+}
+
+const copy = copyTeam(team);
+```
+
+```test
+the copy has the same content
+  expect copy is [{ name: "Fox", health: 12 }, { name: "Owl", health: 6 }]
+the array is new
+  expect copy !== team
+the creatures are new, too
+  expect copy[0] !== team[0]
+  expect copy[1] !== team[1]
+an empty team
+  expect copyTeam([]).length === 0
+it doesn't use the ready-made function
+  leaves out structuredClone
+```
+
+::: Hint
+Start with an empty array, and push `{ ...creature }` for each creature.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", health: 12 },
+  { name: "Owl", health: 6 },
+];
+
+function copyTeam(team: Creature[]): Creature[] {
+  const copy: Creature[] = [];
+  for (const creature of team) {
+    copy.push({ ...creature });
+  }
+  return copy;
+}
+
+const copy = copyTeam(team);
+```
+:::
+
+### Only what changes {#with-fox-health}
+
+Write the body of `withFoxHealth`. It gives back a **new game** in which the fox has the given health. The old game stays the same. The list of traps doesn't change, so both games should share it.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+interface Game {
+  round: number;
+  fox: Creature;
+  traps: string[];
+}
+
+const before: Game = { round: 3, fox: { name: "Fox", health: 12 }, traps: ["pit", "net"] };
+
+function withFoxHealth(game: Game, health: number): Game {
+  game.fox.health = health;
+  return game;
+}
+
+const after = withFoxHealth(before, 5);
+```
+
+```test
+the fox has 5 health in the new game
+  expect after.fox.health === 5
+the old game hasn't changed
+  expect before.fox.health === 12
+everything else is the same
+  expect after.round === 3
+  expect after.fox.name === "Fox"
+both games share the traps
+  expect after.traps === before.traps
+```
+
+::: Hint
+You need a new game with a new fox inside: `{ ...game, fox: … }`.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+}
+
+interface Game {
+  round: number;
+  fox: Creature;
+  traps: string[];
+}
+
+const before: Game = { round: 3, fox: { name: "Fox", health: 12 }, traps: ["pit", "net"] };
+
+function withFoxHealth(game: Game, health: number): Game {
+  return { ...game, fox: { ...game.fox, health: health } };
+}
+
+const after = withFoxHealth(before, 5);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#fight-history}
+
+After each hit, the program stores the state of the fight in `history`, so that the player can look back at it. But all the entries show the same health. Fix it.
+
+```ts
+const hits = [3, 4];
+const fight = { fox: { name: "Fox", health: 12 } };
+const history = [{ ...fight }];
+
+for (const damage of hits) {
+  fight.fox.health = fight.fox.health - damage;
+  history.push({ ...fight });
+}
+
+const atStart = history[0].fox.health;
+const afterFirst = history[1].fox.health;
+const atEnd = history[2].fox.health;
+```
+
+```test
+the fox had 12, then 9, then 5
+  expect atStart is 12
+  expect afterFirst is 9
+  expect atEnd is 5
+it works for other hits
+  given hits = [1, 1]
+  expect atStart is 12
+  expect afterFirst is 11
+  expect atEnd is 10
+```
+
+::: Hint 1
+How many foxes are there in the whole history?
+:::
+
+::: Hint 2
+There are two lines that make a shallow copy.
+:::
+
+::: One way to do it
+```ts solution
+const hits = [3, 4];
+const fight = { fox: { name: "Fox", health: 12 } };
+const history = [structuredClone(fight)];
+
+for (const damage of hits) {
+  fight.fox.health = fight.fox.health - damage;
+  history.push(structuredClone(fight));
+}
+
+const atStart = history[0].fox.health;
+const afterFirst = history[1].fox.health;
+const atEnd = history[2].fox.health;
+```
+:::
+
+### How deep? {#how-deep}
+
+A game object contains a round number, 50 creatures and a large map. A function gives back a new game in which only the round number is different. In this program, nobody ever changes an object after it's been created. Which copy does the function need?
+
+Decide first, and then open the answers.
+
+::: A deep copy, to be safe
+It works, but it copies 50 creatures and a large map to change one number. Nobody changes them, so there's nothing to protect.
+:::
+
+::: A shallow copy with a different round number
+**This is the best choice.** Only the game object is different, so that's the only new object you need. The two games can share everything else.
+:::
+
+::: No copy, just change the number
+Then the old game would be different, too, and that's not what this program does anywhere else.
+:::
+
+### A second wolf {#second-wolf}
+
+Every creature in a game has a property `world`, which refers to the world where it lives. You want a second wolf that's just like the first one, in the same world. Is `structuredClone(wolf)` a good way to create it?
+
+Decide first, and then open the answers.
+
+::: Yes, the second wolf gets its own copy of everything
+Everything includes the world. The second wolf would live alone in a copy of the world, where nobody ever meets it.
+:::
+
+::: No, the two wolves should share their world
+**This is the best choice.** `{ ...wolf }` gives you a new wolf with its own health, and the world is still the same one. If the wolf has other things of its own, such as a bag, copy those as well.
+:::
+
+## More practice {optional}
+
+### Start the level again {#level-again}
+
+The game keeps every level as it was designed in `design`. When the player starts a level, they get a copy, and they can collect the coins in it. Write `startLevel`, which takes a **level** and gives back a deep copy of it. Use it to create `playing`.
+
+```ts
+interface Level {
+  name: string;
+  coins: { x: number; y: number }[];
+}
+
+const design: Level = { name: "Cave", coins: [{ x: 1, y: 1 }, { x: 5, y: 2 }] };
+const playing = design;
+
+playing.coins[0].x = 3;
+playing.coins.splice(1, 1);
+
+const coinsInDesign = design.coins.length;
+const firstCoin = design.coins[0].x;
+```
+
+```test
+the design still has both coins
+  expect coinsInDesign is 2
+the coins are still in the same place
+  expect firstCoin is 1
+the player's level has changed
+  expect playing.coins.length === 1
+  expect playing.name === "Cave"
+the program uses `startLevel`
+  calls startLevel
+```
+
+::: One way to do it
+```ts solution
+interface Level {
+  name: string;
+  coins: { x: number; y: number }[];
+}
+
+function startLevel(level: Level): Level {
+  return structuredClone(level);
+}
+
+const design: Level = { name: "Cave", coins: [{ x: 1, y: 1 }, { x: 5, y: 2 }] };
+const playing = startLevel(design);
+
+playing.coins[0].x = 3;
+playing.coins.splice(1, 1);
+
+const coinsInDesign = design.coins.length;
+const firstCoin = design.coins[0].x;
+```
+:::

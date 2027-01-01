@@ -1,0 +1,452 @@
+---
+jnote: 1
+id: take-apart
+title: Taking values apart
+goal: Get several values out of an object or an array at once, and give a function its inputs by name.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+A function can only give back one value. But sometimes there are two answers, such as the weakest and the strongest hit of a fight. You already know a way to do that: put both of them in an object.
+
+```ts
+interface Range {
+  lowest: number;
+  highest: number;
+}
+
+function rangeOf(hits: number[]): Range {
+  let lowest = hits[0];
+  let highest = hits[0];
+  for (const hit of hits) {
+    if (hit < lowest) {
+      lowest = hit;
+    }
+    if (hit > highest) {
+      highest = hit;
+    }
+  }
+  return { lowest: lowest, highest: highest };
+}
+
+const range = rangeOf([4, 9, 2]);
+const lowest = range.lowest;
+const highest = range.highest;
+
+console.log(lowest, highest);
+```
+
+The last lines take the two numbers out again, one by one. Every name is written twice, and with five properties, you'd need five lines. There's a shorter way.
+
+### From an object {#both-at-once}
+
+On the left of the `=`, write the names of the properties between `{ }`:
+
+`const { lowest, highest } = rangeOf([4, 9, 2]);`
+
+Read it as: create the variables `lowest` and `highest`, and fill them with the properties that have the same names. It looks like an object, but it's the opposite. On the right side of an `=`, `{ }` puts values together. On the left side, it takes them apart. That's called **destructuring**.
+
+Try it here. Take the name and the health out of the fox in one line.
+
+```ts
+const fox = { name: "Fox", health: 12, strength: 5 };
+const name = "";
+const health = 0;
+
+console.log(name, health);
+```
+
+```test
+both values are taken out
+  prints "Fox 12"
+it works for another creature
+  given fox = { name: "Owl", health: 6, strength: 3 }
+  prints "Owl 6"
+```
+
+::: Hint
+One line replaces the two that create `name` and `health`. It starts with `const {` and ends with `= fox;`.
+:::
+
+::: One way to do it
+```ts solution
+const fox = { name: "Fox", health: 12, strength: 5 };
+const { name, health } = fox;
+
+console.log(name, health);
+```
+:::
+
+You don't have to take everything out. `strength` is still in the object, and nothing was removed from it.
+
+If you need another name for the variable, write it after a colon: `const { health: foxHealth } = fox;` creates the variable `foxHealth`. That's useful when there are two creatures, and both have a `health`.
+
+### From an array
+
+Values in an array have a position, not a name. So you use `[ ]`, and you choose the names yourself:
+
+```ts
+const team = ["Fox", "Owl", "Bear"];
+const [first, second] = team;
+
+console.log(first);
+console.log(second);
+```
+
+You've seen this before, when you went through a map with `for (const [key, value] of map)`. Each entry of a map is an array with two values, and the loop takes it apart.
+
+Three dots collect everything that's left in a new array:
+
+```ts
+const queue = ["Fox", "Owl", "Bear"];
+const [next, ...others] = queue;
+
+console.log(next);
+console.log(others);
+```
+
+### Inputs with names
+
+What does `attack(5, 2, 12)` mean? You have to look up the function to find out which number is the armor. And if you swap two of them, nobody warns you, because they're all numbers.
+
+With more than two or three inputs, it's often better to give the function one object. Then every value has its name next to it:
+
+```ts
+interface Attack {
+  strength: number;
+  armor: number;
+  health: number;
+}
+
+function healthAfter({ strength, armor, health }: Attack): number {
+  const damage = strength - armor;
+  return health - (damage < 1 ? 1 : damage);
+}
+
+console.log(healthAfter({ strength: 5, armor: 2, health: 12 }));
+console.log(healthAfter({ health: 12, armor: 2, strength: 5 }));
+```
+
+The function takes the object apart right between its parentheses. The order doesn't matter anymore, and the call explains itself.
+
+Some languages have this built in. In Python, you can write `health_after(strength=5, armor=2, health=12)`.
+
+### It's still the same data
+
+Taking something apart follows the rules you know from this chapter. Numbers, strings and booleans are copied. For an object or an array inside, you only get the reference, so it's shared with the original.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Taken out too early {#too-early}
+
+What does this print?
+
+```ts
+const fox = { name: "Fox", health: 12 };
+const { health } = fox;
+
+fox.health = 7;
+
+console.log(health);
+```
+
+::: Why does it print that?
+`health` is a variable of its own, and it got a copy of the number 12. When the fox's health changes later, the variable doesn't follow.
+:::
+
+Repair the program without removing a line, so that it prints `7`.
+
+```test
+it prints the new health
+  prints "7"
+```
+
+::: Hint
+Does the order of the lines matter?
+:::
+
+::: One way to do it
+```ts solution
+const fox = { name: "Fox", health: 12 };
+
+fox.health = 7;
+
+const { health } = fox;
+
+console.log(health);
+```
+:::
+
+### Change places {#change-places}
+
+After each turn, the attacker and the defender change places. What does this print?
+
+```ts
+let attacker = "Fox";
+let defender = "Bear";
+
+attacker = defender;
+defender = attacker;
+
+console.log(attacker, defender);
+```
+
+::: Why does it print that?
+After the first line, both variables are `"Bear"`, and the fox is gone. The second line can't bring it back.
+:::
+
+You can do both at the same time: put the two values in an array, and take it apart in the other order. Replace the two lines in the middle with one that starts with `[attacker, defender] =`. Then it prints `Bear Fox`.
+
+```test
+they've changed places
+  prints "Bear Fox"
+it works for others, too
+  given attacker = "Owl"
+  given defender = "Wolf"
+  prints "Wolf Owl"
+```
+
+::: Hint
+On the right side, you need an array with the defender first.
+:::
+
+::: One way to do it
+```ts solution
+let attacker = "Fox";
+let defender = "Bear";
+
+[attacker, defender] = [defender, attacker];
+
+console.log(attacker, defender);
+```
+:::
+
+## Development
+
+### Two answers {#count-results}
+
+Write the body of `countResults`. It goes through the results of a team and gives back an object with two **numbers**: how many times it has `won` and how many times it has `lost`. Results other than `"won"` and `"lost"` don't count. Then take both numbers out of the object in the last line.
+
+```ts
+interface Count {
+  won: number;
+  lost: number;
+}
+
+const results = ["won", "lost", "won", "draw"];
+
+function countResults(results: string[]): Count {
+  return { won: 0, lost: 0 };
+}
+
+const won = 0;
+const lost = 0;
+```
+
+```test
+two won, one lost
+  expect won === 2
+  expect lost === 1
+only lost
+  given results = ["lost", "lost"]
+  expect won === 0
+  expect lost === 2
+`countResults` works by itself
+  expect countResults(["won"]).won === 1
+  expect countResults([]).lost === 0
+```
+
+::: Hint 1
+Count in two variables inside the function, and put them in an object at the end.
+:::
+
+::: Hint 2
+One line replaces the last two: `const { won, lost } = countResults(results);`.
+:::
+
+::: One way to do it
+```ts solution
+interface Count {
+  won: number;
+  lost: number;
+}
+
+const results = ["won", "lost", "won", "draw"];
+
+function countResults(results: string[]): Count {
+  let won = 0;
+  let lost = 0;
+  for (const result of results) {
+    if (result === "won") {
+      won = won + 1;
+    }
+    if (result === "lost") {
+      lost = lost + 1;
+    }
+  }
+  return { won: won, lost: lost };
+}
+
+const { won, lost } = countResults(results);
+```
+:::
+
+### Which number is which? {#trip-price}
+
+The price of a trip is the distance times the price per mile, plus a fixed start price. Whoever wrote the last line mixed up the inputs, and nobody noticed.
+
+Change `tripPrice`, so that it takes one object with the three **numbers** `miles`, `perMile` and `start`. Then repair the call. The trip is 10 miles long, each mile costs 2, and the start price is 4.
+
+```ts
+function tripPrice(miles: number, perMile: number, start: number): number {
+  return miles * perMile + start;
+}
+
+const price = tripPrice(4, 10, 2);
+```
+
+```test
+the trip costs 24
+  expect price is 24
+the inputs have names
+  expect tripPrice({ miles: 10, perMile: 2, start: 4 }) === 24
+the order doesn't matter
+  expect tripPrice({ start: 1, perMile: 3, miles: 5 }) === 16
+```
+
+::: Hint 1
+Describe the object with an interface first, for example `Trip`.
+:::
+
+::: Hint 2
+The function starts with `function tripPrice({ miles, perMile, start }: Trip): number {`.
+:::
+
+::: One way to do it
+```ts solution
+interface Trip {
+  miles: number;
+  perMile: number;
+  start: number;
+}
+
+function tripPrice({ miles, perMile, start }: Trip): number {
+  return miles * perMile + start;
+}
+
+const price = tripPrice({ miles: 10, perMile: 2, start: 4 });
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#next-in-line}
+
+The first creature in `queue` has its turn, and then it goes to the back of the line. `nextQueue` should give back the new line, but the first creature disappears. Fix it.
+
+```ts
+const queue = ["Fox", "Owl", "Bear"];
+
+function nextQueue(queue: string[]): string[] {
+  const [first, ...others] = queue;
+  return others;
+}
+
+const after = nextQueue(queue);
+```
+
+```test
+the fox is at the back now
+  expect after is ["Owl", "Bear", "Fox"]
+it works for two creatures
+  given queue = ["Wolf", "Mouse"]
+  expect after is ["Mouse", "Wolf"]
+the old line hasn't changed
+  expect queue.length === 3
+  expect queue[0] === "Fox"
+```
+
+::: Hint
+Build a new array with everything from `others`, and with `first` after it.
+:::
+
+::: One way to do it
+```ts solution
+const queue = ["Fox", "Owl", "Bear"];
+
+function nextQueue(queue: string[]): string[] {
+  const [first, ...others] = queue;
+  return [...others, first];
+}
+
+const after = nextQueue(queue);
+```
+:::
+
+### One object or two inputs? {#object-or-inputs}
+
+The function `larger` takes two numbers and gives back the larger one. Should it take an object, so that the inputs have names?
+
+Decide first, and then open the answers.
+
+::: Yes, names are always clearer
+What would you call them? `larger({ first: 3, second: 8 })` is longer than `larger(3, 8)`, and it doesn't say more.
+:::
+
+::: No, two inputs are fine
+**This is the best choice.** There are only two, and you can swap them without changing the result. Nobody can get them wrong.
+:::
+
+### Take it apart? {#only-once}
+
+A function with 40 lines uses `creature.health` in two places and `target.health` in one. Someone suggests taking both apart at the top, to save some typing. What do you think?
+
+Decide first, and then open the answers.
+
+::: Good idea, shorter is better
+At the end of the function, you'd see `health` or `targetHealth` and have to go back to the top to find out where it came from. And if the health changes in the meantime, the variable still has the old number.
+:::
+
+::: Leave it as it is
+**This is the best choice.** `creature.health` says right there whose health it is. Taking an object apart pays off when you use many of its values in a few lines.
+:::
+
+## More practice {optional}
+
+### The winner and the rest {#podium}
+
+`names` contains the names of the runners in the order in which they finished. Take it apart in one line: `gold` and `silver` are the first two names, both **strings**, and `others` is an **array** with everyone else.
+
+```ts
+const names = ["Ana", "Ben", "Cleo", "Dan"];
+const gold = "";
+const silver = "";
+const others: string[] = [];
+```
+
+```test
+Ana and Ben are on the podium
+  expect gold === "Ana"
+  expect silver === "Ben"
+the others come after them
+  expect others.length === 2
+  expect others[0] === "Cleo"
+with two runners, nobody is left
+  given names = ["Eva", "Finn"]
+  expect gold === "Eva"
+  expect others.length === 0
+```
+
+::: One way to do it
+```ts solution
+const names = ["Ana", "Ben", "Cleo", "Dan"];
+const [gold, silver, ...others] = names;
+```
+:::
