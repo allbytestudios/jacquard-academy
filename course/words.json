@@ -122,5 +122,10 @@
   "super": {"title":"super","what":"The parent class. `super.attack()` calls the parent's version of a method, and `super(…)` calls its constructor.","example":"return super.attack() + 2;","topic":"inheritance.jnote"},
   ".min": {"title":"min","what":"Gives you the smallest of several numbers.","example":"Math.min(3, 8) // 3","topic":"always-true.jnote"},
   ".max": {"title":"max","what":"Gives you the largest of several numbers.","example":"Math.max(3, 8) // 8","topic":"always-true.jnote"},
-  ".join": {"title":"join","what":"Puts the values of an array together into one string, with something between them.","example":"[\"a\", \"b\"].join(\" \") // \"a b\"","topic":"always-true.jnote"}
+  ".join": {"title":"join","what":"Puts the values of an array together into one string, with something between them.","example":"[\"a\", \"b\"].join(\" \") // \"a b\"","topic":"always-true.jnote"},
+  "throw": {"title":"throw","what":"Stops here with an error. The function ends at once, and so do those that called it, until somebody catches the error.","example":"throw new Error(\"No name\");"},
+  "Error": {"title":"Error","what":"An object that describes a mistake. Its `message` says what went wrong.","example":"new Error(\"No name\").message // \"No name\""},
+  "try": {"title":"try","what":"Runs the block after it. If an error comes from there, the program goes on in `catch`.","example":"try { load(); } catch (error) { console.log(error); }"},
+  "catch": {"title":"catch","what":"Runs when there was an error in the `try` block. The error is in the brackets.","example":"try { load(); } catch (error) { console.log(error); }"},
+  "instanceof": {"title":"instanceof","what":"Asks whether an object was made from a class, or from one that is built on it.","example":"error instanceof Error"}
 }

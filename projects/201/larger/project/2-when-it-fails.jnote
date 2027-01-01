@@ -1,0 +1,175 @@
+---
+jnote: 1
+id: when-it-fails
+title: When something fails
+goal: Stop at the place where something is wrong, say what it is, and deal with it where that makes sense.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The battle has more enemies now, and they come from a text in [creatures.ts](creatures.ts#enemyList). The file [reading.ts](reading.ts) turns each line into a creature. Anyone can add an enemy that way, even without knowing how to program.
+
+But people make mistakes. Run `fight.scene`, and tap Next enemy until the wolf comes. The game stops, and the message talks about a bar in `fight.ts`. But nothing is wrong with that bar! Can you find the real reason in `creatures.ts`? Don't repair it yet.
+
+The mistake is in the text, but you only see it later, in a different place. That's what makes mistakes like this hard to find.
+
+### Stop where it's wrong
+
+`Number("many")` doesn't stop the program. It gives you `NaN`, and the program goes on with it. With `throw`, **you** can stop it, and say why:
+
+```ts
+function readAge(text: string): number {
+  const age = Number(text);
+  if (Number.isNaN(age)) {
+    throw new Error(`"${text}" isn't a number`);
+  }
+  return age;
+}
+
+console.log(readAge("42"));
+console.log(readAge("old"));
+console.log("This line is never reached.");
+```
+
+`throw` ends the function at once, without a result. It also ends the function that called it, and the one that called that, until the whole program stops. That sounds bad, but it's better than going on with something wrong. The error shows up where the mistake is, and not ten steps later.
+
+**A good message says what's wrong, and with what.** "Error" or "wrong input" helps nobody. `"old" isn't a number` does.
+
+### Deal with it where you can
+
+Sometimes, the program can go on. Then you **catch** the error:
+
+```ts
+function readAge(text: string): number {
+  const age = Number(text);
+  if (Number.isNaN(age)) {
+    throw new Error(`"${text}" isn't a number`);
+  }
+  return age;
+}
+
+for (const text of ["42", "old", "7"]) {
+  try {
+    console.log("Age: " + readAge(text));
+  } catch (error) {
+    console.log("Left out: " + (error instanceof Error ? error.message : error));
+  }
+}
+```
+
+The program tries what's in `try`. If an error comes from there, it jumps to `catch`, and then goes on as usual. In many languages, anything can be thrown, not only an `Error`. That's why the program asks with `instanceof` before it uses `message`.
+
+`readAge` doesn't know what should happen after a mistake. It only knows that it can't go on. The loop does know: leave it out, and take the next one. So **the error is thrown where it's noticed, and caught where somebody knows what to do.** Often, these are two different places.
+
+### Never hide it
+
+This is the worst you can do. Run it. Does it tell you what's wrong?
+
+```ts
+function startGame(): void {
+  throw new Error("The list of enemies is empty");
+}
+
+try {
+  startGame();
+} catch (error) {
+}
+
+console.log("Ready to play!");
+```
+
+Nobody hears about any mistake now, not even about those in your own code. If you can't do anything useful, don't catch the error.
+
+### Is it a mistake at all?
+
+Not everything that's missing is a mistake. Someone looks for a friend in a list, and the friend isn't there. That's normal, so the function gives back `undefined`, and its type says so. Ask yourself:
+
+| What happened | What to do |
+|---|---|
+| It happens all the time, and is no mistake | Give back `undefined`, and say so in the type |
+| It should never happen, or the function can't do its job | Throw an error |
+
+## Test cases {#read-creature}
+
+`readCreature` takes any line, even one that makes no sense. Change it in `reading.ts`: if a line isn't **a name and three numbers**, it throws an error. The message has the **whole line** in it, so that you can find it.
+
+```test reading.ts
+a good line
+  expect readCreature("Bear, 19, 4, 0").health === 19
+  expect readCreature("Bear, 19, 4, 0").name === "Bear"
+a word instead of a number
+  fails readCreature("Wolf, many, 4, 1") with "Wolf, many, 4, 1"
+something wrong at the end
+  fails readCreature("Wolf, 14, 4, none") with "Wolf, 14, 4, none"
+something is missing
+  fails readCreature("Wolf, 14") with "Wolf, 14"
+```
+
+::: Hint 1
+Read the three numbers first. Then ask whether one of them is `NaN`, with `Number.isNaN(…)`. What happens if a part is missing? `Number(undefined)` is `NaN`, too.
+:::
+
+::: Hint 2
+If one of them is `NaN`, stop with ``throw new Error(`"${line}" has to be a name and three numbers`);``.
+:::
+
+Run the fight again. Now it doesn't start at all! But it tells you exactly which line is wrong.
+
+## Development {#read-all}
+
+One wrong line shouldn't stop the whole game. `readAll` reads all the lines, so it's the one that knows what to do: leave that line out, and go on.
+
+Change `readAll`. In `creatures`, it gives back all creatures that could be read. In `problems`, it gives back the message of each error. The game already shows both.
+
+```test reading.ts
+all lines are good
+  expect readAll("Owl, 8, 3, 0\nBear, 19, 4, 0").creatures.length === 2
+  expect readAll("Owl, 8, 3, 0\nBear, 19, 4, 0").problems.length === 0
+a wrong line is left out
+  expect readAll("Owl, 8, 3, 0\nWolf, many, 4, 1\nBear, 19, 4, 0").creatures.map((creature) => creature.name).join() === "Owl,Bear"
+the problem is named
+  expect readAll("Owl, 8, 3, 0\nWolf, many, 4, 1\nBear, 19, 4, 0").problems.join().includes("Wolf, many, 4, 1")
+several problems
+  expect readAll("Owl\nWolf\nBear, 19, 4, 0").problems.length === 2
+```
+
+::: Hint
+Begin with two empty arrays. In the loop over the lines, try to read one and put it into the first array. In `catch`, put the message into the second one.
+:::
+
+Run it once more. The fight starts, and below the buttons, you see that a line was left out. Now you can repair the wolf in `creatures.ts`.
+
+## Verify {#creature-named}
+
+There's one more mistake. In `fight.scene`, `first` says who comes first. It should be the bear, but the owl comes, and nobody says why.
+
+Look at [creatureNamed](reading.ts#creatureNamed). If it doesn't find the name, it quietly takes the first creature. Somebody meant well, but that hides the mistake. A name in the game's own files should always be there, so this is a case for an error.
+
+Change it: if there's no creature with that name, it throws an error. The message has the **name** in it, and also the names that there are.
+
+```test reading.ts
+it's there
+  expect creatureNamed([{ name: "Owl", health: 8, strength: 3, armor: 0 }, { name: "Bear", health: 19, strength: 4, armor: 0 }], "Bear").health === 19
+it isn't there
+  fails creatureNamed([{ name: "Owl", health: 8, strength: 3, armor: 0 }], "Lion") with "Lion"
+the message says which there are
+  fails creatureNamed([{ name: "Owl", health: 8, strength: 3, armor: 0 }, { name: "Bear", health: 19, strength: 4, armor: 0 }], "Lion") with "Owl"
+  fails creatureNamed([{ name: "Owl", health: 8, strength: 3, armor: 0 }, { name: "Bear", health: 19, strength: 4, armor: 0 }], "Lion") with "Bear"
+```
+
+::: Hint
+Keep what `find` gives you in a variable. If it's `undefined`, throw the error. After that, it can only be a creature.
+:::
+
+Run the fight, and read the message. With it, you'll find the mistake in `fight.scene` in a few seconds. To see that file as text, use the button File.
+
+## What you've done
+
+The game had two mistakes in its files, and hid both. Now it says what's wrong, and where. A wrong enemy is only left out, because the game can go on without it. A wrong name in the scene stops it, because somebody has to repair that.
+
+- **Throw** an error as soon as you notice that something is wrong.
+- **Catch** it where somebody knows what to do, and nowhere else.
+- **Say** what's wrong, in words that help.

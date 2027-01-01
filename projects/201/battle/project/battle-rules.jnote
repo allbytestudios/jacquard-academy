@@ -1,0 +1,155 @@
+---
+jnote: 1
+id: battle-rules
+title: The battle
+goal: Turn one messy function into small, clear ones, and see the difference in a real game.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Your first project
+
+Until now, every program had its place on the page. This one is larger, so it has files of its own. You see them on the left, below this lesson:
+
+- [rules.ts](rules.ts) has the rules of the fight. That's the file you'll change.
+- [creatures.ts](creatures.ts) has the fox and its enemies, with their health, strength and armor.
+- [fight.ts](fight.ts) shows the fight and reacts to your taps. You can read it, but you don't have to.
+- **`fight.scene`** is the fight itself. Open it and press Run.
+
+The lesson tells you what to do, and you do it in the files. After a change, press Run in the file or in the fight. If you get lost, Start again brings back the first version of a file. A click on a file's name here opens it beside the lesson.
+
+Play a few rounds with Attack. The line at the top says what happens, and the list below the picture keeps all of it. Did you notice anything strange?
+
+- The fox has armor, but it doesn't help.
+- The health goes below 0, and the fight never ends.
+- **Look ahead** should only say what would happen. But look at the bars when you tap it.
+
+All of that comes from one function, [playRound](rules.ts#playRound) in `rules.ts`. It works somehow, but it does everything at once, and its names don't help. In this chapter, you've learned how to do better.
+
+## Let the armor count {#battle-damage}
+
+Write a function `damageOf` in `rules.ts`. It takes the `strength` of a hit and the `armor` of the one who's hit, both **numbers**. The armor takes something away from the strength, but every hit does at least 1 damage. Put `export` in front of it, so that other files can use it.
+
+Then use it in `playRound`, for both hits.
+
+```test rules.ts
+armor makes a hit weaker
+  expect damageOf(5, 2) === 3
+every hit takes at least 1
+  expect damageOf(2, 2) === 1
+  expect damageOf(2, 9) === 1
+the fox's armor counts in a round
+  expect playRound({ round: 1, fox: { name: "Fox", health: 12, strength: 5, armor: 1 }, enemy: { name: "Bear", health: 19, strength: 4, armor: 0 } }).fox.health === 9
+the enemy's armor counts, too
+  expect playRound({ round: 1, fox: { name: "Fox", health: 12, strength: 5, armor: 0 }, enemy: { name: "Wolf", health: 14, strength: 4, armor: 1 } }).enemy.health === 10
+```
+
+::: Hint
+It starts with `export function damageOf(strength: number, armor: number): number {`.
+:::
+
+::: Hint for playRound
+The fox is hit by the enemy. So you need the enemy's strength and the fox's armor: `damageOf(e.strength, f.armor)`.
+:::
+
+Press Run and play. After the first round, the fox has 9 health instead of 8.
+
+## Never below zero {#battle-health}
+
+Write a function `healthAfter`. It takes the `health` and the `damage`, and gives back the health that's left, a **number** that's never less than 0. Use it in `playRound`, too.
+
+```test rules.ts
+some health is left
+  expect healthAfter(10, 3) === 7
+exactly nothing is left
+  expect healthAfter(3, 3) === 0
+never less than 0
+  expect healthAfter(2, 3) === 0
+a round doesn't go below 0
+  expect playRound({ round: 4, fox: { name: "Fox", health: 12, strength: 5, armor: 1 }, enemy: { name: "Bear", health: 4, strength: 4, armor: 0 } }).enemy.health === 0
+```
+
+::: Hint
+It's the same idea as in `damageOf`, only with another limit.
+:::
+
+## Looking shouldn't change anything {#battle-hit}
+
+Tap Look ahead. The bars move, although nobody has attacked! [lookAhead](fight.ts#lookAhead) in `fight.ts` calls `playRound` to find out what would happen. But `playRound` changes the creatures that it gets. That's a surprise, as in Functions without surprises.
+
+Write a function `hit`, which takes the `attacker` and the `defender`, both of type `Creature`. It gives back a **new creature**: the defender, with the health that's left. The two creatures that it gets stay as they are.
+
+Then `playRound` can work with new creatures as well. It should give back a **new fight**, and leave the old one alone.
+
+```test rules.ts
+the defender has less health
+  expect hit({ name: "Fox", health: 12, strength: 5, armor: 1 }, { name: "Bear", health: 19, strength: 4, armor: 2 }).health === 16
+the rest of it is the same
+  expect hit({ name: "Fox", health: 12, strength: 5, armor: 1 }, { name: "Bear", health: 19, strength: 4, armor: 2 }).name === "Bear"
+the creature that was passed in hasn't changed
+  expect ((bear) => { hit(bear, bear); return bear.health; })({ name: "Bear", health: 19, strength: 4, armor: 0 }) === 19
+a round leaves the old fight alone
+  expect ((fight) => { playRound(fight); return fight.round + " " + fight.fox.health + " " + fight.enemy.health; })({ round: 1, fox: { name: "Fox", health: 12, strength: 5, armor: 1 }, enemy: { name: "Bear", health: 19, strength: 4, armor: 0 } }) === "1 12 19"
+```
+
+::: Hint 1
+`{ ...defender, health: … }` is a new creature with a different health.
+:::
+
+::: Hint 2
+At the end of `playRound`, give back a new fight: `return { round: fight.round + 1, fox: …, enemy: … };`.
+:::
+
+Press Run, and look ahead as often as you like. The bars stay where they are.
+
+## Who has won? {#battle-winner}
+
+The fight still goes on forever. [winnerOf](rules.ts#winnerOf) is there already, but it always gives back `undefined`.
+
+Write a function `isDefeated`, which says whether a creature has no health left. Then write the body of `winnerOf` with it. It gives back the **name** of the winner, or `undefined` while both can still fight.
+
+```test rules.ts
+no health left
+  expect isDefeated({ name: "Owl", health: 0, strength: 3, armor: 0 }) === true
+  expect isDefeated({ name: "Owl", health: 1, strength: 3, armor: 0 }) === false
+the fox wins
+  expect winnerOf({ round: 5, fox: { name: "Fox", health: 3, strength: 5, armor: 1 }, enemy: { name: "Bear", health: 0, strength: 4, armor: 0 } }) === "Fox"
+the enemy wins
+  expect winnerOf({ round: 5, fox: { name: "Fox", health: 0, strength: 5, armor: 1 }, enemy: { name: "Bear", health: 4, strength: 4, armor: 0 } }) === "Bear"
+the fight goes on
+  expect winnerOf({ round: 2, fox: { name: "Fox", health: 9, strength: 5, armor: 1 }, enemy: { name: "Bear", health: 14, strength: 4, armor: 0 } }) === undefined
+```
+
+::: Hint
+Ask about the enemy first, and then about the fox. What's left after that?
+:::
+
+## One last hit {#battle-round}
+
+Play until the end, and look at the last round. The bear has no health left, but it still hits the fox once more!
+
+Repair `playRound`: a defeated enemy doesn't hit back. And while you're there, look at the whole function. With `hit` and `isDefeated`, it only needs a few lines, and it almost reads like the rule itself. Give the variables names that help, too.
+
+```test rules.ts
+a defeated enemy doesn't hit back
+  expect playRound({ round: 4, fox: { name: "Fox", health: 3, strength: 5, armor: 1 }, enemy: { name: "Bear", health: 4, strength: 4, armor: 0 } }).fox.health === 3
+an enemy that's still standing does
+  expect playRound({ round: 1, fox: { name: "Fox", health: 12, strength: 5, armor: 1 }, enemy: { name: "Bear", health: 19, strength: 4, armor: 0 } }).fox.health === 9
+it's the next round
+  expect playRound({ round: 1, fox: { name: "Fox", health: 12, strength: 5, armor: 1 }, enemy: { name: "Bear", health: 19, strength: 4, armor: 0 } }).round === 2
+```
+
+::: Hint
+First, the enemy after the hit: `const enemy = hit(fight.fox, fight.enemy);`. Then the fox: if the enemy is defeated, it's still `fight.fox`.
+:::
+
+Now play it once more. The fox wins in round 4, with 3 health left.
+
+## What you've done
+
+One function that did everything has become six, and each of them has one job. Nobody has to read all of them to change one. Should armor work differently? That's in `damageOf`, and only there.
+
+Try it: open `fight.scene` with the button File in the fight, and replace `"bear"` with `"wolf"` or `"owl"`. Or give the fox more strength in `creatures.ts`. The rules don't have to change for that.
+
+The battle comes back in the next chapters. Then it will remember earlier rounds, and get different kinds of attacks.

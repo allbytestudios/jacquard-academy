@@ -1,0 +1,45 @@
+{
+  "project": 1,
+  "title": "The battle",
+  "names": "files",
+  "open": [
+    [
+      "battle-rules"
+    ],
+    [
+      "fight"
+    ]
+  ],
+  "files": [
+    {
+      "id": "battle-rules",
+      "title": "The battle",
+      "path": "battle-rules.jnote"
+    },
+    {
+      "id": "rules",
+      "title": "rules.ts",
+      "path": "rules.ts"
+    },
+    {
+      "id": "creatures",
+      "title": "creatures.ts",
+      "path": "creatures.ts"
+    },
+    {
+      "id": "script",
+      "title": "fight.ts",
+      "path": "fight.ts"
+    },
+    {
+      "id": "fight",
+      "title": "fight.scene",
+      "path": "fight.scene"
+    },
+    {
+      "id": "game",
+      "title": "game.json",
+      "path": "game.json"
+    }
+  ]
+}

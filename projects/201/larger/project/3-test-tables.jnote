@@ -1,0 +1,157 @@
+---
+jnote: 1
+id: test-tables
+title: Table-driven tests
+goal: Write many test cases as a table, and choose the ones that find mistakes.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The fox gets 10 experience for each fight it wins. With 10, it should reach level 2. Run `fight.scene` and win once: the owl is the easiest one. Does the level change?
+
+The rule for that is in [levels.ts](levels.ts#levelOf). It looks right, and with most numbers, it is. To find mistakes like this one, you need several test cases, and the right ones.
+
+### The same test again and again
+
+Here are four tests for a small function:
+
+```ts
+function ticketPrice(age: number): number {
+  if (age < 6) {
+    return 0;
+  }
+  return age < 18 ? 5 : 9;
+}
+
+console.log(ticketPrice(3) === 0);
+console.log(ticketPrice(6) === 5);
+console.log(ticketPrice(17) === 5);
+console.log(ticketPrice(18) === 9);
+```
+
+Every line does the same thing. Only the numbers are different. And if one of them says `false`, you have to count lines to find out which.
+
+### Data here, code there
+
+Put what's different into a table, and write the test only once:
+
+```ts
+function ticketPrice(age: number): number {
+  if (age < 6) {
+    return 0;
+  }
+  return age < 18 ? 5 : 9;
+}
+
+const cases = [
+  { why: "small children are free", age: 3, expected: 0 },
+  { why: "the first birthday that costs", age: 6, expected: 5 },
+  { why: "the last day as a child", age: 17, expected: 5 },
+  { why: "grown up", age: 18, expected: 9 },
+];
+
+for (const { why, age, expected } of cases) {
+  const result = ticketPrice(age);
+  console.log((result === expected ? "ok      " : "MISTAKE ") + why + ": " + result);
+}
+```
+
+This is called a **table-driven test**. A new case is one more line, and you can see at a glance what's covered and what's missing. Each row also says **why** it's there. When it fails, that's the first thing you want to know.
+
+Try it: change `age < 18` to `age <= 18`, and run it.
+
+### Which cases?
+
+More cases aren't always better. Ten ages between 30 and 40 all test the same thing. Look for these instead:
+
+- **One normal case** for each answer that's possible.
+- **Both sides of each limit.** If something changes at 18, try 17 and 18. Most mistakes are there.
+- **The ends:** 0, nothing, very much.
+
+## Test cases {#failures-of}
+
+In [cases.ts](cases.ts), there's a table for two rules of the game. What's missing is the function that tries them. In each `Case`, `input` is an array with what the rule gets, and `rule(...input)` calls it with all of it.
+
+Write the body of `failuresOf`. It tries the rule with each case, and gives back **an array with one message for each case that fails**. The message has the `why` of the case in it. If everything is right, the array is empty.
+
+```test cases.ts
+nothing is wrong
+  expect failuresOf((a, b) => a + b, [{ why: "small", input: [1, 2], expected: 3 }]).length === 0
+one case fails
+  expect failuresOf((a, b) => a + b, [{ why: "small", input: [1, 2], expected: 3 }, { why: "large", input: [5, 5], expected: 11 }]).length === 1
+the message says which
+  expect failuresOf((a, b) => a + b, [{ why: "small", input: [1, 2], expected: 3 }, { why: "large", input: [5, 5], expected: 11 }]).join().includes("large")
+it doesn't stop at the first one
+  expect failuresOf((a) => a, [{ why: "one", input: [1], expected: 2 }, { why: "two", input: [2], expected: 3 }]).length === 2
+```
+
+::: Hint
+Begin with an empty array. In the loop, call the rule, compare the result with `expected`, and push a message if they're different. Both numbers in the message help, too: what was expected, and what came out.
+:::
+
+## Development {#damage-cases}
+
+Now you're the one who writes the test cases. `damageCases` has one row for `damageOf`. Armor takes something away from the strength, but every hit takes at least 1.
+
+Add rows until the table finds every mistake. To check that, the lesson tries your table with the right rule, and then with wrong ones.
+
+```test cases.ts
+the right rule passes
+  expect failuresOf((strength, armor) => Math.max(1, strength! - armor!), damageCases).length === 0
+it notices when armor is forgotten
+  expect failuresOf((strength) => strength!, damageCases).length > 0
+it notices damage below 0
+  expect failuresOf((strength, armor) => strength! - armor!, damageCases).length > 0
+it notices when 0 is allowed
+  expect failuresOf((strength, armor) => Math.max(0, strength! - armor!), damageCases).length > 0
+it notices a rule that's only right with a lot of armor
+  expect failuresOf((strength, armor) => armor! > strength! ? 1 : strength! - armor!, damageCases).length > 0
+it notices a rule that always takes something away
+  expect failuresOf((strength, armor) => Math.max(1, strength! - Math.max(1, armor!)), damageCases).length > 0
+```
+
+::: Hint
+Where is the limit? What if the armor is exactly as large as the strength? What if there's none?
+:::
+
+## Verify {#level-cases}
+
+Back to the fox. Level 2 begins at 10 experience, level 3 at 30, and level 4 at 60.
+
+Fill `levelCases` in `cases.ts`. Think of both sides of each limit.
+
+```test cases.ts
+the right rule passes
+  expect failuresOf((xp) => xp! >= 60 ? 4 : xp! >= 30 ? 3 : xp! >= 10 ? 2 : 1, levelCases).length === 0
+it notices level 2 coming too late or too early
+  expect failuresOf((xp) => xp! >= 60 ? 4 : xp! >= 30 ? 3 : xp! > 10 ? 2 : 1, levelCases).length > 0
+  expect failuresOf((xp) => xp! >= 60 ? 4 : xp! >= 30 ? 3 : xp! >= 9 ? 2 : 1, levelCases).length > 0
+it notices level 3 coming too late or too early
+  expect failuresOf((xp) => xp! >= 60 ? 4 : xp! > 30 ? 3 : xp! >= 10 ? 2 : 1, levelCases).length > 0
+  expect failuresOf((xp) => xp! >= 60 ? 4 : xp! >= 29 ? 3 : xp! >= 10 ? 2 : 1, levelCases).length > 0
+it notices level 4 coming too late or too early
+  expect failuresOf((xp) => xp! > 60 ? 4 : xp! >= 30 ? 3 : xp! >= 10 ? 2 : 1, levelCases).length > 0
+  expect failuresOf((xp) => xp! >= 59 ? 4 : xp! >= 30 ? 3 : xp! >= 10 ? 2 : 1, levelCases).length > 0
+```
+
+### Repair the rule {#level-of}
+
+Your table knows what's right. Now repair `levelOf` in `levels.ts`.
+
+```test levels.ts
+each level begins where it should
+  expect [0, 9, 10, 29, 30, 59, 60, 1000].map((xp) => levelOf(xp)).join() === "1,1,2,2,3,3,4,4"
+```
+
+::: Hint
+`>` or `>=`? "From 10" means that 10 itself counts.
+:::
+
+Run the fight and win once. Now the fox is at level 2.
+
+## What you've done
+
+Your table has found a mistake that's easy to miss when you read the code. It stays in the project. If somebody changes the rule next year, the same rows find out at once whether it still works.

@@ -1,0 +1,19 @@
+{
+  "scripts": { "Battle": { "enemy": "bear" } },
+  "children": [
+    { "kind": "Text", "name": "news", "text": "", "y": -165, "fontSize": 24 },
+
+    { "kind": "Sprite", "name": "foxPicture", "sheet": "fox", "x": -150, "y": 10, "scale": 1.8 },
+    { "kind": "Text", "name": "foxName", "text": "", "x": -220, "y": -115, "align": "left", "fontSize": 18 },
+    { "kind": "Text", "name": "foxHealth", "text": "", "x": -80, "y": -115, "align": "right", "fontSize": 18, "color": "#ffe08a" },
+    { "kind": "Bar", "name": "foxBar", "x": -150, "y": -92, "width": 140 },
+
+    { "kind": "Sprite", "name": "enemyPicture", "sheet": "bear", "x": 150, "y": 10 },
+    { "kind": "Text", "name": "enemyName", "text": "", "x": 80, "y": -115, "align": "left", "fontSize": 18 },
+    { "kind": "Text", "name": "enemyHealth", "text": "", "x": 220, "y": -115, "align": "right", "fontSize": 18, "color": "#ffe08a" },
+    { "kind": "Bar", "name": "enemyBar", "x": 150, "y": -92, "width": 140 },
+
+    { "kind": "Button", "name": "attack", "text": "Attack", "x": -90, "y": 140, "width": 150, "background": "#8a3b2a" },
+    { "kind": "Button", "name": "look", "text": "Look ahead", "x": 90, "y": 140, "width": 150, "background": "#2f4f7f" }
+  ]
+}

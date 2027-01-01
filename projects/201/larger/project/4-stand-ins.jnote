@@ -1,0 +1,122 @@
+---
+jnote: 1
+id: stand-ins
+title: Stand-ins for chance and time
+goal: Test code that depends on chance or on the clock, by giving it a stand-in.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+One in ten hits of the fox is lucky, and twice as strong. Run `fight.scene`, and try to get one. And how would you test that? You can't know what comes next.
+
+The potion is just as hard to test. It needs 10 seconds to fill up again. A test that waits for 10 seconds is a bad test, and with a hundred of them, nobody would run them anymore.
+
+### What makes it hard
+
+```ts
+function throwDice(): number {
+  return Math.floor(Math.random() * 6) + 1;
+}
+
+console.log(throwDice());
+console.log(throwDice());
+```
+
+`throwDice` takes nothing, but it still depends on something: it gets its chance from `Math.random`, and nobody can see that from outside. The same goes for `Date.now()`, which tells the time in milliseconds.
+
+### Let it come in from outside
+
+Make it a parameter. Then the one who calls the function decides where chance comes from:
+
+```ts
+function throwDice(random: () => number = Math.random): number {
+  return Math.floor(random() * 6) + 1;
+}
+
+console.log("In the game: " + throwDice());
+console.log("The lowest: " + throwDice(() => 0));
+console.log("The highest: " + throwDice(() => 0.999));
+```
+
+- **In the game,** nothing changes. Without an argument, it takes `Math.random`, as before. A value after `=` like this one is called a **default**.
+- **In a test,** you pass a **stand-in**: a small function that always gives the same answer. Now you can try the lowest and the highest throw, whenever you want.
+
+Notice that it's `Math.random`, without `()`. You pass the function itself, and not one number from it.
+
+::: Topic {later 301}
+Handing something what it needs, instead of letting it get that by itself, is called **dependency injection**. It's a big name for a small idea. In large programs, there are tools that do it for you.
+:::
+
+## Test cases {#lucky-strength}
+
+Change [luckyStrength](luck.ts#luckyStrength), so that it takes a second parameter `random`, with `Math.random` as its default. If `random()` is **less than 0.1**, the hit is lucky.
+
+```test luck.ts
+a lucky hit is twice as strong
+  expect Array.from({ length: 30 }, () => luckyStrength(5, () => 0.05)).every((strength) => strength === 10)
+a normal hit stays as it is
+  expect Array.from({ length: 200 }, () => luckyStrength(5, () => 0.5)).every((strength) => strength === 5)
+exactly 0.1 isn't lucky anymore
+  expect Array.from({ length: 200 }, () => luckyStrength(5, () => 0.1)).every((strength) => strength === 5)
+without a stand-in, it's still chance
+  expect ((hits) => hits.includes(5) && hits.includes(10))(Array.from({ length: 2000 }, () => luckyStrength(5)))
+```
+
+::: Hint
+The parameter looks like the one in `throwDice`. In the body, `Math.random()` becomes `random()`.
+:::
+
+## Development {#one-by-one}
+
+`() => 0.05` always gives the same answer. For a whole fight, you'd like to say: first a normal hit, then a lucky one, and then normal ones again.
+
+Write the body of [oneByOne](luck.ts#oneByOne). It takes an array of values, and gives back a **function**. Each call of that function gives the next value. After the last one, it keeps giving the last one.
+
+```test luck.ts
+one after the other
+  expect ((next) => [next(), next(), next()].join())(oneByOne([1, 2, 3])) === "1,2,3"
+the last one stays
+  expect ((next) => [next(), next(), next(), next()].join())(oneByOne([7, 8])) === "7,8,8,8"
+two of them don't get in each other's way
+  expect ((a, b) => [a(), a(), b(), a()].join())(oneByOne([1, 2, 3]), oneByOne([1, 2, 3])) === "1,2,1,3"
+with the lucky hits
+  expect ((random) => [luckyStrength(5, random), luckyStrength(5, random), luckyStrength(5, random)].join())(oneByOne([0.5, 0.05, 0.9])) === "5,10,5"
+```
+
+::: Hint
+It's a function that remembers something, as in Functions that remember. What does it have to remember? How many values it has given already.
+:::
+
+## Verify {#potion-clock}
+
+Now the time. [Potion](potion.ts#Potion) asks `Date.now()` whether it's full again. Let it take a `clock` in its **constructor**, with `Date.now` as the default. Then a test can move the clock forward by itself, and needs no time at all.
+
+```test potion.ts
+full at the beginning
+  expect new Potion(() => 1000).drink() === true
+not right after that
+  expect ((potion) => [potion.drink(), potion.drink()].join())(new Potion(() => 1000)) === "true,false"
+full again after 10 seconds
+  expect ((time) => { const potion = new Potion(() => time); potion.drink(); time = 11000; return potion.drink(); })(1000) === true
+not a moment earlier
+  expect ((time) => { const potion = new Potion(() => time); potion.drink(); time = 10999; return potion.drink(); })(1000) === false
+trying in between doesn't make it longer
+  expect ((time) => { const potion = new Potion(() => time); potion.drink(); time = 6000; potion.drink(); time = 11000; return potion.drink(); })(1000) === true
+without a stand-in, it takes the real clock
+  expect ((potion) => [potion.drink(), potion.drink()].join())(new Potion()) === "true,false"
+```
+
+::: Hint
+Keep the clock in a private property, such as `private clock: () => number;`, and set it in the constructor. In `drink`, ask `this.clock()`.
+:::
+
+Run the fight, and drink the potion twice. It works as before. You've only changed where the time comes from.
+
+## What you've done
+
+Chance and time now come in from outside. The game gets the real ones, and the tests get stand-ins that do what they're told. The same works for everything that's slow, far away or different each time, such as a file or a website.
+
+And not everything needs it. Most functions, like `damageOf`, only depend on what they're given. Those are the easiest to test, so keep as much as you can in functions like that.

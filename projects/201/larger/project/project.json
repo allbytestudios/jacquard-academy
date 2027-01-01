@@ -1,0 +1,80 @@
+{
+  "project": 1,
+  "title": "Larger programs",
+  "names": "files",
+  "open": [
+    [
+      "when-it-fails"
+    ],
+    [
+      "fight"
+    ]
+  ],
+  "files": [
+    {
+      "id": "when-it-fails",
+      "title": "When something fails",
+      "path": "2-when-it-fails.jnote"
+    },
+    {
+      "id": "test-tables",
+      "title": "Table-driven tests",
+      "path": "3-test-tables.jnote"
+    },
+    {
+      "id": "stand-ins",
+      "title": "Stand-ins for chance and time",
+      "path": "4-stand-ins.jnote"
+    },
+    {
+      "id": "reading",
+      "title": "reading.ts",
+      "path": "reading.ts"
+    },
+    {
+      "id": "creatures",
+      "title": "creatures.ts",
+      "path": "creatures.ts"
+    },
+    {
+      "id": "rules",
+      "title": "rules.ts",
+      "path": "rules.ts"
+    },
+    {
+      "id": "script",
+      "title": "fight.ts",
+      "path": "fight.ts"
+    },
+    {
+      "id": "fight",
+      "title": "fight.scene",
+      "path": "fight.scene"
+    },
+    {
+      "id": "game",
+      "title": "game.json",
+      "path": "game.json"
+    },
+    {
+      "id": "cases",
+      "title": "cases.ts",
+      "path": "cases.ts"
+    },
+    {
+      "id": "levels",
+      "title": "levels.ts",
+      "path": "levels.ts"
+    },
+    {
+      "id": "luck",
+      "title": "luck.ts",
+      "path": "luck.ts"
+    },
+    {
+      "id": "potion",
+      "title": "potion.ts",
+      "path": "potion.ts"
+    }
+  ]
+}
