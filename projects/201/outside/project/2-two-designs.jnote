@@ -1,0 +1,178 @@
+---
+jnote: 1
+id: two-designs
+title: Comparing two designs
+goal: Compare two ways to build the same thing, by asking what the rest of the program has to know.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Two people have each built a bag for the fox. Both work. Which one would you take?
+
+**The open bag** is an array, and everyone uses it directly:
+
+```ts
+interface OpenBag {
+  items: string[];
+}
+
+const bag: OpenBag = { items: [] };
+
+if (bag.items.length < 2) {
+  bag.items.push("Potion");
+}
+console.log(`Bag: ${bag.items.length} of 2 places`);
+```
+
+**The closed bag** keeps the array to itself, and offers methods instead:
+
+```ts
+class Bag {
+  private items: string[] = [];
+
+  put(item: string): boolean {
+    if (this.items.length >= 2) {
+      return false;
+    }
+    this.items.push(item);
+    return true;
+  }
+
+  label(): string {
+    return `Bag: ${this.items.length} of 2 places`;
+  }
+}
+
+const bag = new Bag();
+bag.put("Potion");
+console.log(bag.label());
+```
+
+The open one is shorter, and you can do anything with it. So is it better?
+
+### The outside and the inside
+
+Everything that others can see and use is the **outside** of an object. The rest is the inside. You can change the inside whenever you like. But as soon as someone uses a part of the outside, you can't change that part anymore without changing their code, too.
+
+The open bag has a large outside: the whole array, with everything that an array can do. Everyone who uses it knows that it's an array, that one thing needs one place, and that there are two places. The closed bag has a small outside, and nobody else knows any of that.
+
+How much does that matter? You can't tell by looking at the code. You find out **when something has to change.**
+
+### The change
+
+Here it comes:
+
+Up to **three things of the same kind share one place.** Four potions need two places, and a potion and a honey need two as well.
+
+You'll make this change twice, once in each design. Count how many places you have to change.
+
+## Test cases {#open-bag}
+
+Begin with the open bag. In [open-bag.ts](shop/open-bag.ts), you'll find three functions that use it. In a real game, they'd be in three different files.
+
+Make the change there. Everything has to follow the new rule: [buy](shop/open-bag.ts#buy), [findHoney](shop/open-bag.ts#findHoney) and [labelOf](shop/open-bag.ts#labelOf).
+
+```test shop/open-bag.ts
+three of a kind share a place
+  expect labelOf({ items: ["Potion", "Potion", "Potion"] }) === "Bag: 1 of 2 places"
+the fourth needs a new one
+  expect labelOf({ items: ["Potion", "Potion", "Potion", "Potion"] }) === "Bag: 2 of 2 places"
+different things don't share
+  expect labelOf({ items: ["Potion", "Honey"] }) === "Bag: 2 of 2 places"
+buying a third potion
+  expect buy({ items: ["Potion", "Potion"] }, "Potion") === true
+no place left for a new kind
+  expect buy({ items: ["Potion", "Potion", "Potion", "Potion"] }, "Honey") === false
+both places are full
+  expect buy({ items: ["Potion", "Potion", "Potion", "Honey", "Honey", "Honey"] }, "Potion") === false
+finding honey
+  expect findHoney({ items: ["Potion", "Honey"] }) === "The Fox finds honey."
+  expect findHoney({ items: ["Potion", "Potion", "Potion", "Potion"] }) === "There's no room for the honey."
+```
+
+::: Hint 1
+Write a function `placesFor(items)` that says how many places these things need. [allItems](shop/items.ts#allItems) has all the kinds. Count the things of each kind, divide by 3 and round up with `Math.ceil`.
+:::
+
+::: Hint 2
+To find out whether something fits, ask how many places you'd need **with** it: `placesFor([...bag.items, item]) > 2` means that it doesn't.
+:::
+
+## Development {#closed-bag}
+
+Now the same change in the closed design, in [bag.ts](shop/bag.ts). This is the bag that the game uses. Can you do it in one place?
+
+```test shop/bag.ts
+three of a kind share a place
+  expect ((bag) => { bag.put("Potion"); bag.put("Potion"); bag.put("Potion"); return bag.label(); })(new Bag()) === "Bag: 1 of 2 places"
+six things fit
+  expect ((bag) => [1, 2, 3, 4, 5, 6].map(() => bag.put("Honey")).join())(new Bag()) === "true,true,true,true,true,true"
+the seventh doesn't
+  expect ((bag) => { for (const n of [1, 2, 3, 4, 5, 6]) bag.put("Honey"); return bag.put("Honey"); })(new Bag()) === false
+no place left for a new kind
+  expect ((bag) => { for (const n of [1, 2, 3, 4]) bag.put("Potion"); return bag.hasRoomFor("Honey"); })(new Bag()) === false
+taking things out makes room
+  expect ((bag) => { for (const n of [1, 2, 3, 4]) bag.put("Potion"); bag.take("Potion"); return bag.put("Honey"); })(new Bag()) === true
+```
+
+::: Hint
+Only `placesFor` has to change. You can take what you wrote for the open bag.
+:::
+
+Run the game, and buy or find several honeys. The shop, the end of a fight and the label all follow the new rule, and you haven't touched any of them.
+
+### What did it cost?
+
+| | Open bag | Closed bag |
+|---|---|---|
+| Places to change | the rule, and everyone who uses the bag | the rule |
+| If you forget one | the game is wrong, and nobody tells you | there's nothing to forget |
+| Code at the beginning | little | more |
+| Something nobody thought of | just do it | it needs a new method |
+
+The last two lines are real advantages of the open design. Nothing is free.
+
+## Verify {#list}
+
+Now a wish that's harder for the closed bag:
+
+**Show everything in the bag, in the order in which it came in.**
+
+With the open bag, that's `bag.items.join(", ")`, and you're done. The closed bag needs a new method. Add `list()` to [Bag](shop/bag.ts#Bag). It gives back an array with everything in it.
+
+But be careful. What happens if someone changes the array that they get?
+
+```test shop/bag.ts
+in the order in which they came in
+  expect ((bag) => { bag.put("Honey"); bag.put("Potion"); bag.put("Honey"); return bag.list().join(); })(new Bag()) === "Honey,Potion,Honey"
+nobody can put something in through the back door
+  expect ((bag) => { bag.put("Honey"); bag.list().push("Potion"); return bag.count("Potion"); })(new Bag()) === 0
+```
+
+::: Hint
+If you give back `this.items`, you give away the array itself, and the bag isn't closed anymore. Give back a copy.
+:::
+
+If you like, show the list in the game.
+
+### How to decide
+
+Ask these questions about each design:
+
+1. **What does the rest of the program have to know?** Less is better.
+2. **What can go wrong when somebody uses it?**
+3. **What will probably change?** And how many places is that?
+4. **How easy is it to use?** Write a few lines that use it before you build it.
+
+Closed isn't always better. A `Creature` in this game is open: it's only a name and three numbers. It has no rule to protect, and its shape hardly ever changes. In a class with four methods for reading them, there'd be more to read, and nothing would be safer.
+
+::: Topic {later 301}
+Hiding what may change behind a small outside is called **information hiding**. Many of the well-known design patterns are ways to do it.
+:::
+
+## What you've done
+
+You've made the same change in two designs, and seen the difference. No design is the best one for everything. But now you have a way to compare them: think of a change that will probably come, and count.

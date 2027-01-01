@@ -1,0 +1,139 @@
+---
+jnote: 1
+id: telling-others
+title: Telling others that something happened
+goal: Let an object say that something happened, without knowing who wants to hear it.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The fox wants to keep a diary: how many fights it has won, and how many it has lost. Where does that belong?
+
+Look at [finish](fight/fight.ts#finish). It's called at the end of a fight, and it already takes care of the gold and the honey. The diary would be one more thing. Then a sound, then a list of the best fights, and then a prize for the tenth win. Each of them has nothing to do with the others, but they'd all end up in the same method. And the fight would have to know every one of them.
+
+### Turn it around
+
+The fight doesn't have to know who's interested. It only says: **it's over!** Whoever wants to know has asked to be told.
+
+You know this from a newsletter. Those who write it don't know what you do with it. They have a list of addresses, and send it to each one. And you can get off that list whenever you want.
+
+```ts
+type Listener = (winner: string) => void;
+
+const listeners: Listener[] = [];
+
+listeners.push((winner) => console.log(`Diary: ${winner} has won.`));
+listeners.push((winner) => console.log(`Sound: hooray for the ${winner}!`));
+
+for (const listener of listeners) {
+  listener("Fox");
+}
+```
+
+The list has **functions** in it. That works because functions are values, as in Passing a function to a function. A function that waits for something like this is called a **listener**.
+
+You've been using this all along. `button.on("tap", () => this.attack())` puts a function on the list of a button. The button knows nothing about fights. It only says that it was tapped.
+
+::: Topic {later 301}
+This is called the **observer pattern**. You'll also find it under the names events, signals, and publish and subscribe. The details differ, but the idea is the same.
+:::
+
+## Test cases {#listen-tell}
+
+In the game, [News](news/news.ts#News) has that list. Write the bodies of `listen` and `tell`:
+
+- `listen(listener)` puts a function on the list.
+- `tell(ending)` calls every function on it, in the order in which they came, and passes the ending on.
+
+```test news/news.ts
+one listener
+  expect ((news, heard: string[]) => { news.listen((ending) => heard.push(ending.winner)); news.tell({ winner: "Fox", enemy: { name: "Owl", health: 8, strength: 3, armor: 0 } }); return heard.join(); })(new News(), []) === "Fox"
+several, in their order
+  expect ((news, heard: string[]) => { news.listen(() => heard.push("first")); news.listen(() => heard.push("second")); news.tell({ winner: "Fox", enemy: { name: "Owl", health: 8, strength: 3, armor: 0 } }); return heard.join(); })(new News(), []) === "first,second"
+every time
+  expect ((news, heard: string[]) => { news.listen((ending) => heard.push(ending.enemy.name)); for (const name of ["Owl", "Bear"]) news.tell({ winner: "Fox", enemy: { name, health: 8, strength: 3, armor: 0 } }); return heard.join(); })(new News(), []) === "Owl,Bear"
+nobody listens, and that's fine
+  expect ((news) => { news.tell({ winner: "Fox", enemy: { name: "Owl", health: 8, strength: 3, armor: 0 } }); return "fine"; })(new News()) === "fine"
+```
+
+::: Hint
+It's the same as in the example above: put it on the list in `listen`, and go through the list in `tell`.
+:::
+
+## Development {#stop-listening}
+
+Whoever listens should also be able to stop. Otherwise, the list only gets longer. Think of a window that shows the news. If it's closed but still on the list, the program goes on working for a window that nobody can see.
+
+A handy way is that `listen` gives back a **function that ends it**. You keep it, as in `const stop = news.listen(…);`, and when you've heard enough, you call `stop()`.
+
+Change [listen](news/news.ts#listen) so that it works like this. Its result is then `() => void`, and no longer `void`.
+
+The last test is a tricky one: a listener that wants to hear the news only once, and stops **while** it's being told. Nobody else may miss anything because of that.
+
+```test news/news.ts
+after stopping, it hears nothing more
+  expect ((news, heard: string[]) => { const stop = news.listen(() => heard.push("heard")); news.tell({ winner: "Fox", enemy: { name: "Owl", health: 8, strength: 3, armor: 0 } }); stop(); news.tell({ winner: "Fox", enemy: { name: "Owl", health: 8, strength: 3, armor: 0 } }); return heard.length; })(new News(), []) === 1
+the others go on
+  expect ((news, heard: string[]) => { const stop = news.listen(() => heard.push("one")); news.listen(() => heard.push("two")); stop(); news.tell({ winner: "Fox", enemy: { name: "Owl", health: 8, strength: 3, armor: 0 } }); return heard.join(); })(new News(), []) === "two"
+stopping twice does no harm
+  expect ((news, heard: string[]) => { const stop = news.listen(() => heard.push("one")); news.listen(() => heard.push("two")); stop(); stop(); news.tell({ winner: "Fox", enemy: { name: "Owl", health: 8, strength: 3, armor: 0 } }); return heard.join(); })(new News(), []) === "two"
+stopping in the middle
+  expect ((news, heard: string[]) => { const stop: () => void = news.listen(() => { heard.push("once"); stop(); }); news.listen(() => heard.push("next")); news.tell({ winner: "Fox", enemy: { name: "Owl", health: 8, strength: 3, armor: 0 } }); return heard.join(); })(new News(), []) === "once,next"
+```
+
+::: Hint 1
+`filter` gives you a new list without this one: `this.listeners.filter((other) => other !== listener)`.
+:::
+
+::: Hint 2
+Does the last test fail? Then you take something out of the same array that `tell` is going through, so everything after it moves up by one, and the next one is skipped. Make a **new** array instead, and keep that in `this.listeners`. `tell` goes on with the old one.
+:::
+
+## Verify {#diary}
+
+Now the diary. Write the class [Diary](news/diary.ts#Diary). `write` gets the ending of a fight, and `summary` says how many the fox has won and lost. The fox has lost when the winner has the name of the enemy.
+
+```test news/diary.ts
+at the beginning
+  expect new Diary().summary() === "Won 0, lost 0"
+won and lost
+  expect ((diary) => { for (const winner of ["Fox", "Bear", "Fox"]) diary.write({ winner, enemy: { name: "Bear", health: 24, strength: 4, armor: 0 } }); return diary.summary(); })(new Diary()) === "Won 2, lost 1"
+```
+
+Then connect everything in [fight.ts](fight/fight.ts):
+
+1. Add two properties: `private news = new News();` and `private diary = new Diary();`.
+2. In `ready`, before `this.begin()`, let the diary listen: `this.news.listen((ending) => this.diary.write(ending));`.
+3. At the end of a fight, call `this.news.tell({ winner, enemy: this.enemy });`.
+4. In `show`, show the summary: `this.node.find("diary", Text).text = this.diary.summary();`.
+
+Run the game, and win a fight. Below the buttons, you see the diary.
+
+Now go one step further: the gold and the honey can listen, too. Put them into a method of their own, such as `reward(ending)`, and let it listen like the diary. Then [attack](fight/fight.ts#attack) only has to say who has won, and tell the news.
+
+::: How to do it, step by step
+1. Rename `finish` to `reward`, and let it take an `Ending`: `private reward({ winner, enemy }: Ending): void {`. Import that type from the same file as `News`.
+2. In it, use `enemy` instead of `this.enemy`, and remove the line that says who has won.
+3. In `ready`, let it listen **before** the diary: `this.news.listen((ending) => this.reward(ending));`.
+4. In `attack`, replace `this.finish(winner);` with the line that says who has won, and after it `this.news.tell({ winner, enemy: this.enemy });`.
+:::
+
+::: Why not just listen(this.diary.write)?
+It looks shorter, but it doesn't work. In TypeScript and JavaScript, a method that you pass on its own forgets which object it belongs to. Then `this` is `undefined` inside. With `(ending) => this.diary.write(ending)`, you call it on the diary, as usual.
+:::
+
+### When not to do it
+
+Everything has its price. In `attack`, you can't see anymore what happens at the end of a fight. You have to look for everyone who listens. And you shouldn't count on the order in which they're called.
+
+- **Call it directly** if exactly one other object has to do something, and the program would be wrong without it.
+- **Tell the news** if there may be several who want to know, or none, or if they have nothing to do with each other.
+
+## What you've done
+
+The fight now only says that it's over. The gold, the honey and the diary decide for themselves what that means for them. If the game gets sounds one day, nobody has to change the fight.
+
+With this, you've reached the end of Object-Oriented Design. You can find the objects that a program needs, keep their outside small, compare two designs, describe states, and let objects tell each other what happened. Keep the battle: change it, add an enemy or a thing to the shop, and see how much of it you have to touch.

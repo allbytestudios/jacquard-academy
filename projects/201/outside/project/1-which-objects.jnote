@@ -1,0 +1,131 @@
+---
+jnote: 1
+id: which-objects
+title: Which objects should exist?
+goal: Decide what should be an object of its own, and what is better off as a value or a function.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The battle has grown, and this chapter is a project again. Run `fight.scene`, win a fight or two, and go shopping. Here's what was ordered:
+
+*"The fox has a bag with two places. It earns gold when it wins, and it finds honey. In the shop, it buys potions and honey. It can't spend more gold than it has."*
+
+Does the program do all of that? Buy potions until you know.
+
+### Where do objects come from?
+
+Nobody tells you which classes a program needs. A good way to begin is to read the description and collect the **nouns**, the names of things: fox, bag, place, gold, potion, honey, shop. Each of them *could* be an object. But if you made a class for every noun, you'd have a lot of classes, and most of them would do nothing.
+
+So ask three questions about each one:
+
+1. **Does it remember something that changes?** The bag does: what's in it.
+2. **Does it have a rule that must always be true?** The bag does: never more than two places.
+3. **Does it do something, or is something only done with it?** You put things into the bag, and the bag says whether they fit.
+
+The more often you say yes, the better it is as an object. If you always say no, something smaller will do:
+
+| Noun | Remembers | Has a rule | So it is |
+|---|---|---|---|
+| Bag | what's in it | at most two places | an object, [Bag](shop/bag.ts#Bag) |
+| Potion, honey | nothing | none | only a name, [Item](shop/items.ts#Item) |
+| Shop | nothing, it never runs out | none | a function, [priceOf](shop/items.ts#priceOf) |
+| Place | nothing | none | a number in the bag |
+| Gold | how much there is | never less than 0 | ? |
+
+::: What is gold?
+It remembers something, and it has a rule. In the program, it's only a number in [fight.ts](fight/fight.ts). That's why nobody makes sure that the rule is true, and the fox can go shopping with no gold at all.
+:::
+
+### One sentence
+
+Here's a test for an object that you've found: say in **one sentence** what it's responsible for.
+
+- "The bag knows what the fox carries, and makes sure that it all fits." That's good.
+- "The manager handles the bag and the gold and the shop and the texts." That's four objects with one name.
+
+If you need "and" for things that have nothing to do with each other, split the object. If you can't find a sentence at all, you may not need it.
+
+## Test cases {#wallet}
+
+"The wallet knows how much gold there is, and never lets anyone spend more." You may remember a wallet like this from Rules that always hold. Now the game needs one.
+
+Make a new file, such as `shop/wallet.ts`, and export a class `Wallet` from it:
+
+- The constructor takes the gold that's in it at the beginning.
+- `earn(amount)` adds gold.
+- `pay(price)` takes gold out and gives back `true`. If there isn't enough, it changes nothing and gives back `false`.
+- `current()` says how much there is.
+
+```test find Wallet
+what's in it at the beginning
+  expect new Wallet(10).current() === 10
+earning
+  expect ((wallet) => { wallet.earn(14); return wallet.current(); })(new Wallet(10)) === 24
+paying
+  expect ((wallet) => [wallet.pay(8), wallet.current()].join())(new Wallet(10)) === "true,2"
+all of it
+  expect ((wallet) => [wallet.pay(8), wallet.current()].join())(new Wallet(8)) === "true,0"
+too expensive
+  expect ((wallet) => [wallet.pay(8), wallet.current()].join())(new Wallet(7)) === "false,7"
+two wallets have nothing to do with each other
+  expect ((one, other) => { one.earn(5); return other.current(); })(new Wallet(1), new Wallet(2)) === 2
+```
+
+::: Hint
+The gold is a private property, and the constructor sets it. In `pay`, check first, and only then change something.
+:::
+
+## Development {#use-wallet}
+
+The game doesn't know your wallet yet. In [fight.ts](fight/fight.ts), `gold` is used in four places. Replace all of them:
+
+1. The property becomes `private wallet = new Wallet(10);`. Import the class at the top.
+2. [finish](fight/fight.ts#finish) earns gold.
+3. [buy](fight/fight.ts#buy) pays. If that doesn't work, it says so, and nothing goes into the bag.
+4. [show](fight/fight.ts#show) shows how much there is.
+
+When you've removed the old property, red lines show you the places that are left. There's no test for this part. The game itself is the test: run it, and try to spend more than you have.
+
+::: Hint for buy
+Ask about the bag first, because nobody wants to pay for something that doesn't fit:
+
+1. If the bag has no room, say so.
+2. Otherwise, ask the wallet: `} else if (!this.wallet.pay(priceOf(item))) {`. If that didn't work, say that there isn't enough gold.
+3. Otherwise, it's paid already, and the item goes into the bag.
+:::
+
+Notice what's gone from `fight.ts`: the calculating. It doesn't have to know the rule anymore. It only asks, and gets an answer.
+
+## Verify {#gold-for}
+
+There can also be too many objects. Look at [GoldCalculator](fight/gold-calculator.ts#GoldCalculator), and ask the three questions:
+
+- It keeps an enemy, but that never changes.
+- It has no rule.
+- It does one thing, once, and then nobody needs it anymore.
+
+That's a function in disguise. You can often tell by the name: a class called "Calculator", "Manager" or "Helper" is named after doing something, and not after a thing.
+
+Make it a function `goldFor`, which takes the enemy and gives back the gold. Use it in `fight.ts`, and remove the class. The file needs a better name then, too, such as `gold.ts`.
+
+```test find goldFor
+strong enemies have more gold
+  expect goldFor({ name: "Owl", health: 8, strength: 3, armor: 0 }) === 14
+  expect goldFor({ name: "Bear", health: 24, strength: 4, armor: 0 }) === 17
+```
+
+::: Hint
+`new GoldCalculator(this.enemy).calculate()` becomes `goldFor(this.enemy)`.
+:::
+
+Run the game again. It should play as before.
+
+## What you've done
+
+The gold has become an object, because it remembers something and has a rule. The calculator has become a function, because it had neither.
+
+Don't try to find all the objects before you write the first line. You'll notice some of them only later, when the same few lines show up in several places. Then you make them, as you've just done.

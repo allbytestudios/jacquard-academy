@@ -1,0 +1,27 @@
+{
+  "scripts": { "Battle": {} },
+  "children": [
+    { "kind": "Text", "name": "gold", "text": "", "x": -300, "y": -180, "align": "left", "fontSize": 16, "color": "#ffe08a" },
+    { "kind": "Text", "name": "bag", "text": "", "x": 300, "y": -180, "align": "right", "fontSize": 16 },
+    { "kind": "Text", "name": "news", "text": "", "y": -148, "fontSize": 20 },
+
+    { "kind": "Sprite", "name": "foxPicture", "sheet": "fox", "x": -150, "y": -4, "scale": 1.8 },
+    { "kind": "Text", "name": "foxName", "text": "", "x": -220, "y": -112, "align": "left", "fontSize": 18 },
+    { "kind": "Text", "name": "foxHealth", "text": "", "x": -80, "y": -112, "align": "right", "fontSize": 18, "color": "#ffe08a" },
+    { "kind": "Bar", "name": "foxBar", "x": -150, "y": -88, "width": 140 },
+
+    { "kind": "Sprite", "name": "enemyPicture", "sheet": "owl", "x": 150, "y": -4 },
+    { "kind": "Text", "name": "enemyName", "text": "", "x": 80, "y": -112, "align": "left", "fontSize": 18 },
+    { "kind": "Text", "name": "enemyHealth", "text": "", "x": 220, "y": -112, "align": "right", "fontSize": 18, "color": "#ffe08a" },
+    { "kind": "Bar", "name": "enemyBar", "x": 150, "y": -88, "width": 140 },
+    { "kind": "Text", "name": "mood", "text": "", "x": 150, "y": 58, "fontSize": 16 },
+
+    { "kind": "Button", "name": "attack", "text": "Attack", "x": -78, "y": 96, "width": 146, "background": "#8a3b2a" },
+    { "kind": "Button", "name": "next", "text": "Next enemy", "x": 78, "y": 96, "width": 146, "background": "#2f4f7f" },
+    { "kind": "Button", "name": "buyPotion", "text": "Buy potion: 8", "x": -234, "y": 146, "width": 146, "fontSize": 15, "background": "#6b5320" },
+    { "kind": "Button", "name": "buyHoney", "text": "Buy honey: 5", "x": -78, "y": 146, "width": 146, "fontSize": 15, "background": "#6b5320" },
+    { "kind": "Button", "name": "drink", "text": "Drink potion", "x": 78, "y": 146, "width": 146, "fontSize": 15, "background": "#5b3f7a" },
+    { "kind": "Button", "name": "give", "text": "Give honey", "x": 234, "y": 146, "width": 146, "fontSize": 15, "background": "#5b3f7a" },
+    { "kind": "Text", "name": "diary", "text": "", "y": 183, "fontSize": 14 }
+  ]
+}

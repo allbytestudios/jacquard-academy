@@ -1,0 +1,193 @@
+---
+jnote: 1
+id: changing-state
+title: Objects that change state
+goal: Write down which states an object can have and how it gets from one to the next, so that impossible ones can't happen.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The enemies in the battle have moods now. After a round, a calm enemy gets angry and hits twice as hard. Then it gets tired, and its hits are weak. After a rest, it's calm again. And honey calms it down at any time.
+
+At least, that's the plan. Run `fight.scene`, go to the bear, and play a few rounds. Watch the word below it.
+
+**"Angry and tired"?** And it stays that way! That was never in the plan.
+
+### Too many combinations
+
+Look at [Mood](creatures/mood.ts#Mood). The mood is stored in two booleans:
+
+```ts
+let isAngry = false;
+let isTired = false;
+
+isAngry = true;
+isTired = true;
+
+console.log(isAngry, isTired);
+```
+
+Two booleans have four combinations, but there are only three moods. The fourth one makes no sense, and still, nothing stops it. With three booleans, there'd be eight combinations, and with four, sixteen. Each method has to keep all of them in order, and one that forgets something is enough.
+
+### One value instead
+
+The enemy always has exactly one mood. So store **one value** that says which:
+
+```ts
+type MoodName = "calm" | "angry" | "tired";
+
+let mood: MoodName = "calm";
+mood = "angry";
+mood = "tired";
+
+console.log(mood);
+```
+
+Now it can't be angry and tired at the same time. You don't have to check that. There's no way to write it down.
+
+Something that an object can be in, and that decides how it behaves, is called a **state**. Calm, angry and tired are the states of an enemy. A door has states, too: open, closed and locked. So does a download: waiting, running, done and failed.
+
+### From one state to the next
+
+Before you write code, write down what can happen, and where it leads. For the moods, that's a small table:
+
+| Mood | After a round | After honey |
+|---|---|---|
+| calm | angry | calm |
+| angry | tired | calm |
+| tired | calm | nobody has thought of that yet |
+
+That's the real use of such a table: **it has a field for everything that can happen.** You see the gaps before someone finds them while playing. Let's say calm for now. We'll come back to it.
+
+A plan like this, with states and the ways between them, is called a **state machine**. It's no machine, only an idea.
+
+## Test cases {#next-mood}
+
+Turn the table into code. Write the body of [nextMood](creatures/mood.ts#nextMood). It takes the mood and what has happened, and gives back the next mood.
+
+```test creatures/mood.ts
+after a round
+  expect nextMood("calm", "round") === "angry"
+  expect nextMood("angry", "round") === "tired"
+  expect nextMood("tired", "round") === "calm"
+after honey
+  expect nextMood("calm", "honey") === "calm"
+  expect nextMood("angry", "honey") === "calm"
+```
+
+::: Hint
+A `switch` over the mood fits well, with one `case` for each line of the table. In each one, ask what has happened.
+:::
+
+It's a plain function: mood in, mood out. That makes it easy to test, and you can compare it with the table line by line.
+
+## Development {#one-mood}
+
+Now use it in the class [Mood](creatures/mood.ts#Mood). Replace the two booleans with one private property that's `"calm"` at the beginning.
+
+- `happens` asks `nextMood`.
+- `strengthOf` gives back the strength when calm, twice as much when angry, and 0 when tired.
+- `current` has hardly anything left to do.
+
+```test creatures/mood.ts
+it begins calm
+  expect new Mood().current() === "calm"
+once around
+  expect ((mood) => [1, 2, 3, 4].map(() => { mood.happens("round"); return mood.current(); }).join())(new Mood()) === "angry,tired,calm,angry"
+how hard it hits
+  expect ((mood) => [1, 2, 3, 4].map(() => { const strength = mood.strengthOf(4); mood.happens("round"); return strength; }).join())(new Mood()) === "4,8,0,4"
+honey helps against anger
+  expect ((mood) => { mood.happens("round"); mood.happens("honey"); return [mood.current(), mood.strengthOf(4)].join(); })(new Mood()) === "calm,4"
+each enemy has its own mood
+  expect ((one, other) => { one.happens("round"); return other.current(); })(new Mood(), new Mood()) === "calm"
+```
+
+::: Hint
+`happens` needs only one line: `this.mood = nextMood(this.mood, event);`.
+:::
+
+Play against the bear again. Its mood goes around now, as planned. And did you have to change [fight.ts](fight/fight.ts)? No, because `happens`, `strengthOf` and `current` are still there. You've replaced the whole inside, and the outside is the same as before.
+
+## Verify {#friendly}
+
+Back to the gap in the table. What does a tired bear do when it gets honey? It makes friends with the fox:
+
+| Mood | After a round | After honey |
+|---|---|---|
+| tired | calm | **friendly** |
+| **friendly** | friendly | friendly |
+
+It stays friendly, whatever happens. It goes on playing, but its strength is 0, so its hits are as weak as they can be.
+
+Begin with the type `MoodName`, and add `"friendly"`. Then find all the places that have to know about it.
+
+```test creatures/mood.ts
+tired enemies make friends
+  expect nextMood("tired", "honey") === "friendly"
+and they stay friends
+  expect nextMood("friendly", "round") === "friendly"
+  expect nextMood("friendly", "honey") === "friendly"
+friends don't hit hard
+  expect ((mood) => { mood.happens("round"); mood.happens("round"); mood.happens("honey"); return [mood.current(), mood.strengthOf(4)].join(); })(new Mood()) === "friendly,0"
+everything else is as before
+  expect ((mood) => [1, 2, 3].map(() => { mood.happens("round"); return mood.current(); }).join())(new Mood()) === "angry,tired,calm"
+```
+
+::: Hint
+There are two places: `nextMood` and `strengthOf`. If you used a `switch` without `default`, a red line shows you where a case is missing.
+:::
+
+Now there's something to think about in the game: give honey to an angry bear right away, or wait until it's tired?
+
+### When each state does something different
+
+Here, the states only differ in a word and a number, so a `switch` is enough. But when each state does very different things, the `switch` in each method gets long. Then every state can become an object of its own, with the same interface:
+
+```ts
+interface State {
+  name: string;
+  attack(): string;
+  next(): State;
+}
+
+class Calm implements State {
+  name = "calm";
+
+  attack(): string {
+    return "The bear pushes the fox.";
+  }
+
+  next(): State {
+    return new Angry();
+  }
+}
+
+class Angry implements State {
+  name = "angry";
+
+  attack(): string {
+    return "The bear roars and jumps!";
+  }
+
+  next(): State {
+    return new Calm();
+  }
+}
+
+let state: State = new Calm();
+for (const round of [1, 2, 3]) {
+  console.log(state.attack());
+  state = state.next();
+}
+```
+
+It's the idea from Many kinds, one interface: the bear doesn't ask which mood it's in, it only says attack. This is called the **state pattern**. Compare the two designs as in the last lesson. With the `switch`, you see the whole table in one place. With the objects, you see everything about one state in one place.
+
+## What you've done
+
+Two booleans that could contradict each other have become one value. You've written down all the ways from one state to the next, and found a gap on the way.
+
+Look for this in your own programs. If you see several booleans with names like `isOpen`, `isLocked` and `isBroken`, ask whether all combinations make sense. If not, there's probably a state in there.

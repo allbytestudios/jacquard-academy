@@ -1,0 +1,95 @@
+{
+  "project": 1,
+  "title": "Choosing the outside",
+  "names": "files",
+  "open": [
+    [
+      "which-objects"
+    ],
+    [
+      "fight"
+    ]
+  ],
+  "files": [
+    {
+      "id": "which-objects",
+      "title": "Which objects should exist?",
+      "path": "1-which-objects.jnote"
+    },
+    {
+      "id": "two-designs",
+      "title": "Comparing two designs",
+      "path": "2-two-designs.jnote"
+    },
+    {
+      "id": "changing-state",
+      "title": "Objects that change state",
+      "path": "3-changing-state.jnote"
+    },
+    {
+      "id": "telling-others",
+      "title": "Telling others that something happened",
+      "path": "4-telling-others.jnote"
+    },
+    {
+      "id": "script",
+      "title": "fight.ts",
+      "path": "fight/fight.ts"
+    },
+    {
+      "id": "fight",
+      "title": "fight.scene",
+      "path": "fight/fight.scene"
+    },
+    {
+      "id": "rules",
+      "title": "rules.ts",
+      "path": "fight/rules.ts"
+    },
+    {
+      "id": "gold-calculator",
+      "title": "gold-calculator.ts",
+      "path": "fight/gold-calculator.ts"
+    },
+    {
+      "id": "creatures",
+      "title": "creatures.ts",
+      "path": "creatures/creatures.ts"
+    },
+    {
+      "id": "mood",
+      "title": "mood.ts",
+      "path": "creatures/mood.ts"
+    },
+    {
+      "id": "bag",
+      "title": "bag.ts",
+      "path": "shop/bag.ts"
+    },
+    {
+      "id": "open-bag",
+      "title": "open-bag.ts",
+      "path": "shop/open-bag.ts"
+    },
+    {
+      "id": "items",
+      "title": "items.ts",
+      "path": "shop/items.ts"
+    },
+    {
+      "id": "news",
+      "title": "news.ts",
+      "path": "news/news.ts"
+    },
+    {
+      "id": "diary",
+      "title": "diary.ts",
+      "path": "news/diary.ts"
+    },
+    {
+      "id": "game",
+      "title": "game.json",
+      "path": "game.json"
+    }
+  ]
+}
