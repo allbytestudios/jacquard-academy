@@ -1,11 +1,14 @@
 ---
+/** The games at the end of the chapters. The older lessons had their pages here too, and those addresses lead to the book now. */
 import engine from "../../engine.json";
 import { lessons, projects, type Lesson, type Project } from "../../lib/lessons";
+import { lessonPath } from "../../lib/books";
 import { parts } from "../../lib/rich";
 export function getStaticPaths() {
   return [...Object.values(lessons), ...Object.values(projects)].map((lesson) => ({ params: { id: lesson.id.toLowerCase() }, props: { lesson } }));
 }
 const { lesson } = Astro.props as { lesson: Lesson | Project };
+if (!projects[lesson.id]) return Astro.redirect(lessonPath(lesson.id), 301);
 ---
 {/* The notebook brings its own breadcrumbs and styles, so this page doesn't use the site's layout. */}
 <!doctype html>
@@ -20,12 +23,16 @@ const { lesson } = Astro.props as { lesson: Lesson | Project };
   <style is:inline>
     body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #0d1628; color: #e6ebf5; font-family: system-ui, sans-serif; }
     #notebook { flex: 1; min-height: 0; }
+    .back { padding: .5rem 1rem 0; font-size: .9rem; } .back a { color: #8ec5ff; }
+    /* This frame still lists the older lessons, which the book has replaced. */
+    #notebook :is(.jq-notebook-side, .jq-notebook-bar > :first-child, .jq-notebook-bar > :first-child + i) { display: none; }
     .draft { margin: 0; padding: .25rem 1rem; text-align: center; background: #7a5c22; color: #fff8e4; font-size: .85rem; }
     .notice { max-width: 46rem; margin: auto; padding: 1.25rem; line-height: 1.6; } .notice a { color: #8ec5ff; }
   </style>
 </head>
 <body>
   {engine.commit === "preview" && <p class="draft">Draft: unpublished lessons, on this computer only</p>}
+  <nav class="back" aria-label="Book"><a href="/book/">← Back to the lessons</a></nav>
   <div id="notebook" data-lesson={lesson.id}></div>
   <noscript>
     <main class="notice">
@@ -40,9 +47,9 @@ const { lesson } = Astro.props as { lesson: Lesson | Project };
     </main>
   </noscript>
   <script>
-    import { lessons, projects } from "../../lib/lessons";
+    import { projects } from "../../lib/lessons";
+    import { lessonPath } from "../../lib/books";
     import { Device, LessonProgress, mountNotebook, type StepName } from "@engine/index";
-    const pages = { ...lessons, ...projects };
     const parent = document.getElementById("notebook")!;
     const steps: StepName[] = ["explain", "examples", "use", "test"];
     const stepInAddress = () => steps.find((step) => location.hash === `#${step}`);
@@ -60,13 +67,15 @@ const { lesson } = Astro.props as { lesson: Lesson | Project };
         step: stepInAddress(),
         home: { label: "Jacquard Academy", onClick: () => location.assign("/") },
         onShow(id) {
-          document.title = `${pages[id]!.title} · Jacquard Academy`;
+          // Links to lessons lead to the book.
+          if (!projects[id]) return location.assign(lessonPath(id));
+          document.title = `${projects[id].title} · Jacquard Academy`;
           if (location.pathname !== pathOf(id)) history.pushState(null, "", pathOf(id));
         },
       });
       // The browser's Back and Forward buttons, between lessons.
       addEventListener("popstate", () => {
-        const lesson = Object.values(pages).find(({ id }) => pathOf(id) === location.pathname);
+        const lesson = Object.values(projects).find(({ id }) => pathOf(id) === location.pathname);
         if (lesson) notebook.open(lesson.id, stepInAddress());
       });
     } catch (error) {

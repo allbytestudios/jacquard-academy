@@ -1,19 +1,17 @@
 ---
 /** The classes, one below the other in the order to take them. The first has its chapters in it; src/scripts/chapters.ts adds how far the learner is. */
-import { chapterAbout } from "../lib/books";
-import { programming101 } from "../lib/lessons";
+import { course } from "../lib/course";
 import { order } from "../lib/matrix";
 import ClassBox from "./ClassBox.astro";
-const { chapters } = programming101;
 ---
 <p class="key"><span>Open now</span> <span class="later">Not built yet</span></p>
 <ClassBox number={101} open>
   <ol>
-    {chapters.map((chapter, i) => (
+    {course.map((chapter, i) => (
       <li class="chapter" data-chapter={chapter.id} data-state={i === 0 ? "current" : "open"}>
         <div class="learn">
-          <div class="top"><h3>{chapter.number}. <span class="name">{chapter.title}</span></h3> <span class="where"></span></div>
-          <p class="what">{chapterAbout[chapter.id]}</p>
+          <div class="top"><h3>{chapter.id}. <span class="name">{chapter.title}</span></h3> <span class="where"></span></div>
+          <p class="what">{chapter.about}</p>
           <div class="bar" aria-hidden="true" hidden><i></i></div>
         </div>
         <p class="milestone"><span class="kind">Milestone</span> <span class="name">{chapter.milestone.title}</span></p>

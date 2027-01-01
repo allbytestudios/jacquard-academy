@@ -1,13 +1,17 @@
 // Tries the built site in Microsoft Edge, under the same content security policy as the live one.
-// Usage: npm test (after npm run build). Screenshots go to the folder in SHOTS, if set.
+// Usage: npm test (after npm run build), or npm test -- "older lessons" for only the tests with that in their name. Screenshots go to the folder in SHOTS, if set.
 import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { createServer } from "node:http";
+import { registerHooks } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { chromium } from "playwright-core";
+
+// The engine's own files leave out the ".ts" when they import each other.
+registerHooks({ resolve: (name, context, next) => next(/^\.[./]*\/[^.]+$/.test(name) && context.parentURL?.endsWith(".ts") ? `${name}.ts` : name, context) });
 
 const policy = /"content-security-policy"\] = \{ value: "([^"]+)"/.exec(await readFile("infra/site.yaml", "utf8"))[1];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".otf": "font/otf", ".json": "application/json", ".txt": "text/plain", ".png": "image/png", ".xml": "application/xml" };
@@ -32,7 +36,8 @@ async function open(options = {}) {
   page.setDefaultTimeout(10_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  // The browser looks for an icon here on a page that only leads to another one.
+  page.on("console", (message) => message.type() === "error" && !message.location().url.endsWith("/favicon.ico") && errors.push(`${message.text()} ${message.location().url}`));
   page.on("request", (request) => {
     if (!request.url().startsWith(base) && !/^(data|blob|about):/.test(request.url())) errors.push(`Outside request: ${request.url()}`);
   });
@@ -42,6 +47,28 @@ async function open(options = {}) {
   const fits = (where) => page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, undefined, { timeout: 3000 })
     .catch(() => assert.fail(`${where} is wider than the screen`));
   return { page, errors, shot, go, fits };
+}
+
+/** The chapters of 101: their lessons, which are written if they have a path, and their milestones, which can be played if they have a link. */
+const chapters = books[0].project.files.map(({ number, files }) => ({
+  id: number.split(".")[1], lessons: files.filter(({ data }) => !data?.milestone), milestone: files.find(({ data }) => data?.milestone),
+}));
+const written = chapters.flatMap(({ lessons }) => lessons).filter(({ path }) => path);
+/** What someone did before, put straight into the browser as the older lessons and the games save it. */
+const save = (page, records) => page.evaluate((records) => new Promise((resolve, reject) => {
+  const opening = indexedDB.open("jacquard", 1);
+  opening.onerror = reject;
+  opening.onsuccess = () => {
+    const change = opening.result.transaction("records", "readwrite");
+    for (const [id, tasks] of Object.entries(records)) change.objectStore("records").put({ tasks, versions: [] }, `topic//${id}`);
+    change.oncomplete = () => { opening.result.close(); resolve(); };
+  };
+}), records);
+/** The solution of the first task in a lesson, and the name of its place. */
+async function firstTask(file) {
+  const source = await readFile(join("course", file), "utf8");
+  const start = source.search(/^```test/m);
+  return { name: [...source.slice(0, start).matchAll(/\{#([^ }]+)/g)].at(-1)[1], solution: /^```ts solution\r?\n([\s\S]*?)^```/m.exec(source.slice(start))[1] };
 }
 
 /** Solves each step of a milestone with its solution, and starts the game. Gives back the part of the page with the game. */
@@ -84,12 +111,7 @@ const parts = {
   },
   async "a new visitor sees everything that is written, and nothing is locked"() {
     const { page, errors, shot, go, fits } = await open();
-    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const { draftIds } = await import(pathToFileURL(join(dir, "packages/lessons/src/drafts.ts")));
-    const { programming101 } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
     const nothingHidden = async () => assert.equal(await page.getByText(/🔒|locked until|to continue|preview:|isn’t released/i).filter({ visible: true }).count(), 0, page.url());
-    const pathOf = (id) => `/lessons/${id.toLowerCase()}/`;
-    const chapterOf = (id) => programming101.chapters.find((chapter) => [...chapter.chapters.flatMap(({ topics }) => topics), chapter.milestone].some((topic) => topic.id === id)).id;
     await go("/");
     await page.locator('[data-chapter="3"] h3 a').waitFor();
     await nothingHidden();
@@ -97,114 +119,74 @@ const parts = {
     await fits("home");
     await shot("home-phone");
     await page.setViewportSize({ width: 1280, height: 850 });
-    // Also what the engine still lists as a draft.
-    for (const id of draftIds) {
-      await go(`/course/${chapterOf(id)}/`);
+    // Each chapter links to all that is written, and to nothing that isn't.
+    for (const { id, lessons, milestone } of chapters) {
+      await go(`/course/${id}/`);
       await nothingHidden();
-      await shot(`chapter-${chapterOf(id)}`);
-      await page.locator(`a[href="${pathOf(id)}"]`).click();
-      await page.locator(".jq-page").waitFor();
+      await shot(`chapter-${id}`);
+      const links = await page.locator(".panel a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+      assert.deepEqual(links, [...lessons.filter(({ path }) => path).map(({ id }) => `/book/#${id}`), ...(milestone.link ? [milestone.link] : [])]);
+      assert.equal(await page.getByText("Coming soon").count(), lessons.filter(({ path }) => !path).length + (milestone.link ? 0 : 1));
+      const first = lessons.find(({ path }) => path);
+      await page.getByRole("link", { name: `${first.number} ${first.title}` }).click();
+      await page.locator("section:visible h1", { hasText: first.title }).waitFor();
       assert.equal(await page.locator('meta[name="robots"]').count(), 0);
-      await shot(`lesson-${id}`, false);
     }
-    await page.setViewportSize({ width: 375, height: 800 });
-    await fits("a lesson");
+    assert.deepEqual(errors, []);
+  },
+  async "the addresses of the older lessons lead to the same lessons in the book"() {
+    const { page, errors, go } = await open();
+    const old = (await readdir("dist/lessons")).filter((id) => !chapters.some(({ milestone }) => milestone.id === id));
+    assert.ok(old.length >= 19);
+    for (const id of old) {
+      const lesson = written.find((one) => one.id.toLowerCase() === id);
+      assert.match(await readFile(`dist/lessons/${id}/index.html`, "utf8"), new RegExp(`content="0;url=/book/#${lesson.id}"`));
+    }
+    await go("/lessons/t3/#use");
+    await page.waitForURL("**/book/#T3");
+    await page.locator("section:visible h1", { hasText: "Enumerations" }).waitFor();
     assert.deepEqual(errors, []);
   },
   async "a lesson runs code and remembers progress"() {
     const { page, errors, shot, go, fits } = await open();
-    const task = (title) => page.locator("section", { has: page.getByRole("heading", { name: new RegExp(`^${title}`), level: 3 }) }).last();
-    const says = (box, text) => box.getByText(text).first().waitFor();
-    const runButton = page.getByRole("toolbar").getByRole("button", { name: "Run", exact: true });
-    const run = () => runButton.click();
-    // While one program runs, the notebook doesn't start another.
-    const idle = async () => { while (await runButton.isDisabled()) await page.waitForTimeout(50); };
-    const write = async (box, code) => {
-      await idle();
-      await box.locator(".cm-content").last().click();
-      await page.keyboard.press("ControlOrMeta+A");
-      await page.keyboard.insertText(code);
-    };
     await go("/");
-    // As if the first milestone was completed.
-    await page.evaluate(() => new Promise((resolve, reject) => {
-      const opening = indexedDB.open("jacquard", 1);
-      opening.onerror = reject;
-      opening.onsuccess = () => {
-        const change = opening.result.transaction("records", "readwrite");
-        change.objectStore("records").put({ tasks: { done: true } }, "topic//milestone:rock-paper-scissors");
-        change.oncomplete = () => { opening.result.close(); resolve(); };
-      };
-    }));
+    await save(page, { "milestone:rock-paper-scissors": { done: true } });
     await page.reload();
     await page.locator('[data-chapter="1"][data-state="completed"]').waitFor();
     await page.locator('[data-chapter="2"] h3 a').click();
-    await page.locator(".jq-page").waitFor();
+    await page.locator("section:visible h1", { hasText: "Strings" }).waitFor();
     assert.equal(await page.title(), "Strings · Jacquard Academy");
-    await go("/lessons/d2/");
-    await page.locator(".jq-page").waitFor();
-    assert.equal(await page.title(), "Arrays · Jacquard Academy");
-    await shot("lesson", false);
-
+    const { path } = written.find(({ id }) => id === "D2");
+    const { name, solution } = await firstTask(path);
+    await go(`/book/#D2/${name}`);
+    await page.locator("section:visible h1", { hasText: "Arrays" }).waitFor();
+    const test = page.locator("section:visible .nb-cell", { has: page.locator(".nb-test") }).first();
+    const write = async (code) => {
+      await test.locator(".cm-content").click();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.insertText(code);
+      await page.keyboard.press("ControlOrMeta+Enter");
+    };
     // The program runs under the site's security policy, and can't reach the page.
-    const total = task("Add them up");
-    await write(total, "console.log(typeof document, typeof localStorage, self.origin);");
-    await run();
-    await says(total, "undefined undefined null");
-
-    // Predictions may be written loosely. Then the program is changed, and checked.
-    const queue = task("Changing an array");
-    await queue.locator("textarea").fill("Dev, Ben, Cleo");
-    await idle();
-    await page.keyboard.press("ControlOrMeta+Enter");
-    await says(queue, "Right.");
-    assert.equal(await queue.locator("textarea").inputValue(), '["Dev", "Ben", "Cleo"]');
-
-    // By keyboard alone: write, run and go on to the next cell.
-    await write(total, "const prices = [4, 10, 6];\nlet total = 0;\nfor (const price of prices) total = total + price;\nconsole.log(total);");
-    await page.keyboard.press("Shift+Enter");
-    await says(total, "Right.");
-    await total.getByRole("heading", { name: /Cleared/ }).waitFor();
-    await page.getByText("Saved in this browser").waitFor();
-    await page.reload();
-    await total.getByText("total + price").waitFor();
-
-    // Back to the front page by the breadcrumb. The card leads to a step, and that step must be in view.
-    await page.getByRole("button", { name: "Jacquard Academy", exact: true }).click();
-    await page.waitForURL(`${base}/`);
-    const href = await page.locator('[data-chapter="2"] h3 a').getAttribute("href");
-    assert.match(href, /^\/lessons\/d2\//);
-    await go("/lessons/d2/#use");
-    await page.waitForFunction(() => {
-      const heading = [...document.querySelectorAll(".jq-page h2")].find((h2) => h2.textContent.trim().startsWith("Development"));
-      const { top } = heading?.getBoundingClientRect() ?? { top: -1 };
-      return top >= 0 && top < 300;
-    });
-
-    // Passing the last step completes the lesson, which must show on its card.
-    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const { lists } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/d2-lists.ts")));
-    for (const [i, [item]] of lists.test.entries()) {
-      const box = task(`Problem ${i + 1}`);
-      if (item.kind === "choice") await box.locator(".jq-option").nth(item.options.findIndex(({ best }) => best)).click();
-      else if (item.kind === "write") { await write(box, item.solution); await run(); }
-      else { await box.locator("textarea").fill(item.output.join(" ")); await run(); }
-      await says(box, "Right.");
-    }
-    await page.getByText("Arrays is complete!").waitFor();
-    const [folder] = /\d+%/.exec(await page.locator(".jq-folder", { hasText: "Lessons" }).textContent());
-    assert.notEqual(folder, "0%");
+    await write("console.log(typeof document, typeof localStorage, self.origin);");
+    await test.getByText("undefined undefined null").first().waitFor();
+    await write(solution);
+    await test.getByText("It does everything it should").waitFor();
+    await shot("lesson", false);
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("lesson");
     await shot("lesson-phone", false);
-    await go("/");
-    // The card and the notebook's folder must show the same number.
-    await page.locator('[data-chapter="2"] .where', { hasText: "You are here · 1 of 5 lessons completed" }).waitFor();
-    assert.equal(await page.locator('[data-chapter="2"] .bar i').evaluate((bar) => bar.style.width), folder);
+    await page.setViewportSize({ width: 1280, height: 850 });
+    // Out of the book by the first part of the path. The card and the chapter know what was done.
+    await page.getByRole("button", { name: "Jacquard Academy" }).click();
+    await page.waitForURL(`${base}/`);
+    await page.locator('[data-chapter="2"] .where', { hasText: "You are here · 0 of 5 lessons completed" }).waitFor();
+    assert.equal(await page.locator('[data-chapter="2"] h3 a').getAttribute("href"), "/book/#D2", "the lesson that was started");
+    assert.notEqual(await page.locator('[data-chapter="2"] .bar i').evaluate((bar) => bar.style.width), "0%");
     await shot("home-progress", false);
     await go("/course/2/");
-    await page.locator('.status[data-status="completed"]').waitFor();
-    await shot("book", false);
+    await page.locator('[data-topic="D2"] .status[data-status="in progress"]', { hasText: /^[1-9]\d?%$/ }).waitFor();
+    await shot("chapter", false);
     assert.deepEqual(errors, []);
   },
   async "the first two milestones can be built and played, and lead to the next chapter"() {
@@ -222,7 +204,18 @@ const parts = {
     await shot("played-rock-paper-scissors", false);
     await go("/");
     await page.locator('[data-chapter="1"][data-state="completed"]').waitFor();
-    assert.match(await page.locator("#go").getAttribute("href"), /^\/lessons\/d1\//, "the next chapter is suggested");
+    assert.equal(await page.locator("#go").getAttribute("href"), "/book/#D1", "the next chapter is suggested");
+    // The page of a game doesn't list the older lessons. Its links to lessons lead to the book.
+    await go("/lessons/rock-paper-scissors/");
+    await page.locator(".jq-page").waitFor();
+    assert.equal(await page.locator(".jq-notebook-side:visible, [aria-label='Files']:visible, [title*='the files']:visible").count(), 0);
+    await shot("game-page", false);
+    await page.getByRole("button", { name: "Continue to Strings" }).click();
+    await page.waitForURL("**/book/#D1");
+    await page.locator("section:visible h1", { hasText: "Strings" }).waitFor();
+    await go("/lessons/rock-paper-scissors/");
+    await page.getByRole("link", { name: "Back to the lessons" }).click();
+    await page.locator("section:visible h1").waitFor();
     await go("/lessons/guess-the-word/");
     await buildAndPlay(page, guessTheWord.steps, [..."etaoinshrdlucmfwypvbgkjqxz"]);
     await shot("played-guess-the-word", false);
@@ -252,24 +245,17 @@ const parts = {
     assert.deepEqual(errors, []);
   },
   async "only the lessons about types load the type checker"() {
-    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const texts = join(dir, "packages/lessons/src/texts");
-    const all = [];
-    for (const file of await readdir(texts)) {
-      const text = await readFile(join(texts, file), "utf8");
-      const id = /^  id: "([^"]+)",$/m.exec(text)?.[1];
-      if (id && !all.some((one) => one.id === id)) all.push({ id, typed: /^  typed: true,$/m.test(text) });
-    }
+    const all = await Promise.all(written.map(async ({ id, path }) => ({ id, typed: /^types: yes\r?$/m.test(await readFile(`course/${path}`, "utf8")) })));
     assert.ok(all.some(({ typed }) => typed) && all.some(({ typed }) => !typed));
-    // It is about 1 MB on its way to the browser. A few pages at a time, each with its own part of the lessons.
-    await Promise.all([0, 1, 2].map(async (part) => {
+    // It is about 1 MB on its way to the browser. Two pages at a time, each with its own part of the lessons.
+    await Promise.all([0, 1].map(async (part) => {
       const { page, errors, go } = await open();
       let loaded = 0;
       page.on("request", (request) => { if (/\/types[.-][^/]*\.js$/.test(request.url())) loaded++; });
-      for (const { id, typed } of all.filter((_, i) => i % 3 === part)) {
+      for (const { id, typed } of all.filter((_, i) => i % 2 === part)) {
         loaded = 0;
-        await go(`/lessons/${id.toLowerCase()}/`);
-        await page.locator(".jq-page .cm-content").first().click();
+        await go(`/notebooks/${id.toLowerCase()}/`);
+        await page.locator(".nb .cm-content").first().click();
         await page.keyboard.press("ControlOrMeta+Enter");
         for (let wait = 0; wait < (typed ? 50 : 10) && !loaded; wait++) await page.waitForTimeout(100);
         assert.equal(loaded > 0, typed, `${id} ${typed ? "must" : "must not"} load the type checker`);
@@ -301,11 +287,12 @@ const parts = {
     }
     assert.deepEqual(errors, []);
   },
-  async "the first lesson is the newest version"() {
+  async "the first lesson has its first program in view"() {
     const { page, errors, shot, go } = await open();
-    await go("/lessons/e1/");
-    await page.locator(".jq-page").getByText("Now make it yours.").waitFor();
-    const { y, height } = await page.locator(".jq-page .cm-editor").first().boundingBox();
+    await go("/");
+    await page.locator("#go", { hasText: "Start the first lesson" }).click();
+    await page.locator("section:visible h1", { hasText: "The editor" }).waitFor();
+    const { y, height } = await page.locator("section:visible .cm-editor").first().boundingBox();
     assert.ok(y > 0 && y + height < 850, "the first program is in view");
     await shot("lesson-E1", false);
     assert.deepEqual(errors, []);
@@ -318,9 +305,6 @@ const parts = {
   },
   async "the notebooks show, run and remember progress"() {
     const { page, errors, shot, go, fits } = await open();
-    await go("/course/4/");
-    await page.getByRole("link", { name: "Interfaces" }).click();
-    await page.locator(".nb h1", { hasText: "Interfaces" }).waitFor();
     await go("/notebooks/");
     await shot("notebooks");
     for (const file of books.flatMap(({ folder, lessons }) => lessons.map((name) => folder + name))) {
@@ -332,10 +316,7 @@ const parts = {
       // The first task: its solution is in a fold after it. Running that completes the task, also after a reload.
       const count = page.locator(".nb-count");
       const before = await count.textContent();
-      const source = await readFile(join("course", file), "utf8");
-      const start = source.search(/^```test/m);
-      const name = [...source.slice(0, start).matchAll(/\{#([^ }]+)/g)].at(-1)[1];
-      const solution = /^```ts solution\r?\n([\s\S]*?)^```/m.exec(source.slice(start))[1];
+      const { name, solution } = await firstTask(file);
       await go(`/notebooks/${id.toLowerCase()}/#${name}`);
       const test = page.locator(".nb-cell", { has: page.locator(".nb-test") }).first();
       await test.locator(".cm-content").click();
@@ -351,7 +332,7 @@ const parts = {
       await fits(file);
       await page.setViewportSize({ width: 1280, height: 850 });
     }
-    // The list, the chapter and the front page know about it.
+    // The list of those being reviewed, the chapter and the front page know about it.
     await go("/notebooks/");
     assert.equal(await page.locator("[data-topic] .status", { hasText: "Not started" }).count(), 0);
     await go("/course/4/");
@@ -360,29 +341,36 @@ const parts = {
     await page.locator('[data-chapter="4"] .where', { hasText: "0 of 8 lessons completed" }).waitFor();
     assert.deepEqual(errors, []);
   },
-  async "what was done in an older lesson counts in its notebook"() {
+  async "what was done in the older lessons counts in the same lessons of the book"() {
     const { page, errors, go } = await open();
-    await go("/lessons/q1/");
-    await page.locator(".jq-page").waitFor();
+    await go("/");
+    const facts = JSON.parse(await page.locator("#notebook-facts").textContent());
     const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const { variables } = await import(pathToFileURL(join(dir, "packages/lessons/src/texts/q1-variables.ts")));
-    // As if all of the older lesson was done, with one of the versions of each last problem.
-    const tasks = Object.fromEntries([...variables.examples, ...variables.use, ...variables.test.map(([first]) => first)].map(({ id }) => [id, true]));
-    await page.evaluate((tasks) => new Promise((resolve, reject) => {
-      const opening = indexedDB.open("jacquard", 1);
-      opening.onerror = reject;
-      opening.onsuccess = () => {
-        const change = opening.result.transaction("records", "readwrite");
-        change.objectStore("records").put({ tasks, versions: [] }, "topic//Q1");
-        change.oncomplete = () => { opening.result.close(); resolve(); };
-      };
-    }), tasks);
-    await go("/notebooks/q1/");
-    const [, passed, total] = /(\d+) of (\d+)/.exec(await page.locator(".nb-count").textContent());
-    assert.ok(Number(passed) >= Number(total) - 1, `${passed} of ${total}: only what is new may be left`);
-    await go("/notebooks/");
-    const label = passed === total ? "Completed" : `${Math.floor((100 * passed) / total)}%`;
-    await page.locator('[data-topic="Q1"] .status', { hasText: label }).waitFor();
+    const texts = join(dir, "packages/lessons/src/texts");
+    const all = await Promise.all((await readdir(texts)).filter((file) => file.endsWith(".ts")).map((file) => import(pathToFileURL(join(texts, file)))));
+    // As if all of each older lesson was done, in each of its versions, with one of the versions of each last problem.
+    const old = {}, known = {};
+    for (const { id, examples, use, test } of all.flatMap((file) => Object.values(file)).filter((one) => one?.examples && one.test)) {
+      for (const task of [...examples, ...use, ...test.map(([first]) => first)]) (old[id] ??= {})[task.id] = true;
+      for (const task of [...examples, ...use, ...test.flat()]) (known[id] ??= new Set()).add(task.id);
+    }
+    assert.ok(Object.keys(old).length >= 19);
+    await save(page, old);
+    for (const { id, lessons } of chapters) {
+      await go(`/course/${id}/`);
+      for (const lesson of lessons) if (old[lesson.id]) {
+        const status = page.locator(`[data-topic="${lesson.id}"] .status[data-status]`);
+        const shown = (await status.textContent()).trim();
+        // All that the older lesson had counts. What is new in the book is still to do.
+        const { tests } = facts[lesson.id];
+        const percent = Math.floor((100 * tests.filter((name) => known[lesson.id].has(name)).length) / tests.length);
+        assert.equal(shown, percent === 100 ? "Completed" : `${percent}%`, lesson.id);
+      }
+    }
+    // Inside the book too.
+    await go("/book/#Q1");
+    const { tests } = facts.Q1;
+    await page.locator("section:visible .nb-count", { hasText: `${tests.filter((name) => known.Q1.has(name)).length} of ${tests.length}` }).waitFor();
     assert.deepEqual(errors, []);
   },
   async "tic-tac-toe opens in the studio"() {
@@ -397,17 +385,8 @@ const parts = {
   async "home shows every class and the progress, and leads to the next step"() {
     const { page, errors, shot, go, fits } = await open();
     const button = page.locator("#go");
-    // Saves progress directly, as if lessons and games had been done.
-    const save = async (records) => {
-      await page.evaluate((records) => new Promise((resolve, reject) => {
-        const opening = indexedDB.open("jacquard", 1);
-        opening.onerror = reject;
-        opening.onsuccess = () => {
-          const change = opening.result.transaction("records", "readwrite");
-          for (const [id, tasks] of Object.entries(records)) change.objectStore("records").put({ tasks, versions: [] }, `topic//${id}`);
-          change.oncomplete = () => { opening.result.close(); resolve(); };
-        };
-      }), records);
+    const did = async (records) => {
+      await save(page, records);
       await page.reload({ waitUntil: "networkidle" });
     };
     const leadsTo = async (text, href) => {
@@ -416,19 +395,16 @@ const parts = {
       assert.match(await button.getAttribute("href"), href);
     };
     await go("/");
-    await leadsTo("Start the first lesson", /^\/lessons\/e1\/$/);
+    await leadsTo("Start the first lesson", /^\/book\/#E1$/);
     const states = () => page.locator(".chapter").evaluateAll((all) => all.map((box) => `${box.dataset.chapter} ${box.dataset.state}`).join(", "));
     const chapter = (number) => page.locator(`[data-chapter="${number}"]`);
     // The chapters after the third are open as soon as course/ has a lesson of theirs.
-    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
-    const { programming101, topicsOf } = await import(pathToFileURL(join(dir, "packages/lessons/src/course.ts")));
-    const inCourse = (await readdir("course")).filter((file) => file.endsWith(".jnote")).map((file) => file.split("-")[0]);
-    const firstOf = (number) => topicsOf(programming101.chapters[number - 1]).find(({ id }) => inCourse.includes(id))?.id;
+    const firstOf = (number) => chapters[number - 1].lessons.find(({ path }) => path)?.id;
     const later = [4, 5, 6].map((number) => `${number} ${firstOf(number) ? "open" : "soon"}`).join(", ");
     assert.equal(await states(), `1 current, 2 open, 3 open, ${later}`);
     await chapter(1).getByText("Start here").waitFor();
     // Anywhere in a card leads to its lesson, and anywhere in the milestone to the game, also further on.
-    for (const [part, address] of [[".learn", "/lessons/d1/"], [".milestone", "/lessons/guess-the-word/"]]) {
+    for (const [part, address] of [[".learn", "/book/#D1"], [".milestone", "/lessons/guess-the-word/"]]) {
       const { width, height } = await chapter(2).locator(part).boundingBox();
       await chapter(2).locator(part).click({ position: { x: width - 8, y: height - 8 } });
       await page.waitForURL(base + address);
@@ -436,10 +412,10 @@ const parts = {
     }
     for (const number of [4, 5, 6]) {
       const first = firstOf(number);
-      if (first) assert.equal(await chapter(number).getByRole("link").first().getAttribute("href"), `/notebooks/${first.toLowerCase()}/`);
+      if (first) assert.equal(await chapter(number).getByRole("link").first().getAttribute("href"), `/book/#${first}`);
       else assert.equal(await chapter(number).getByRole("link").count(), 0);
     }
-    assert.match(await chapter(1).getByRole("link", { name: "First steps" }).getAttribute("href"), /^\/lessons\/e1\//);
+    assert.match(await chapter(1).getByRole("link", { name: "First steps" }).getAttribute("href"), /^\/book\/#E1$/);
     await chapter(2).getByText("Not started").waitFor();
     await chapter(4).getByText("Coming soon").first().waitFor();
     await chapter(5).getByText("track down bugs").waitFor();
@@ -493,30 +469,35 @@ const parts = {
     assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1);
     await shot("about-page");
     await go("/");
-    await save({ E1: { "explain-1": true } });
-    await leadsTo("Continue: The editor", /^\/lessons\/e1\//);
+    await did({ E1: { [(await firstTask("E1-the-editor.jnote")).name]: true } });
+    await leadsTo("Continue: The editor", /^\/book\/#E1$/);
     // A game that was started comes before the lessons that were skipped.
-    await save({ "rock-paper-scissors": { draw: true } });
+    await did({ "rock-paper-scissors": { draw: true } });
     await leadsTo("Continue: Rock, paper, scissors", /^\/lessons\/rock-paper-scissors\/$/);
     // Its book is behind the learner now, also with lessons left in it.
-    await save({ "milestone:rock-paper-scissors": { done: true } });
-    await leadsTo(`Continue: ${programming101.chapters.flatMap(topicsOf).find(({ id }) => id === "D1").title}`, /^\/lessons\/d1\/$/);
+    await did({ "milestone:rock-paper-scissors": { done: true } });
+    await leadsTo(`Continue: ${written.find(({ id }) => id === "D1").title}`, /^\/book\/#D1$/);
     assert.equal(await states(), `1 completed, 2 current, 3 open, ${later}`);
     await page.getByText("Software Development Fundamentals: 1 of 6 chapters completed").waitFor();
     await chapter(2).getByText("You are here").waitFor();
-    assert.equal(await chapter(2).getByRole("link").first().getAttribute("href"), "/lessons/d1/");
+    assert.equal(await chapter(2).getByRole("link").first().getAttribute("href"), "/book/#D1");
     await chapter(1).getByText("✓ Completed").waitFor();
     await shot("home-progress-page");
     const marks = () => chapter(1).locator('[data-status="completed"]').evaluateAll((all) => all.map((row) => row.textContent.trim()));
     assert.deepEqual(await marks(), ["Milestone Rock, paper, scissors"]);
     assert.equal(await chapter(1).getByRole("link", { name: "Rock, paper, scissors" }).getAttribute("href"), "/lessons/rock-paper-scissors/");
-    await save({ "milestone:guess-the-word": { done: true } });
+    await did({ "milestone:guess-the-word": { done: true } });
     assert.equal(await states(), `1 completed, 2 completed, 3 current, ${later}`);
-    await save({ "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
-    await page.locator("#up-to-date:visible, #go:visible").first().waitFor();
+    await did({ "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
+    // Only chapters 5 and 6 are left, whose games aren't written. What is written there is suggested, and then nothing.
+    await leadsTo(`Continue: ${chapters[4].lessons[0].title}`, new RegExp(`^/book/#${firstOf(5)}$`));
+    const facts = JSON.parse(await page.locator("#notebook-facts").textContent());
+    await did(Object.fromEntries(written.map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
+    await page.locator("#up-to-date:visible").waitFor();
+    assert.ok(!(await button.isVisible()), "nothing that isn't written is suggested");
     assert.deepEqual(errors, []);
   },
-  async "every book in its folder has all of its lessons, and a page that isn't linked"() {
+  async "every book in its folder has all of its lessons, and only 101 is linked"() {
     const { page, errors, go } = await open();
     const home = await readFile("dist/index.html", "utf8");
     const ids = [];
@@ -524,7 +505,7 @@ const parts = {
       const files = project.files.flatMap((entry) => entry.files ?? [entry]);
       ids.push(...files.map(({ id }) => id));
       assert.deepEqual(files.flatMap(({ path }) => path ?? []).sort(), lessons, `course/${folder}`);
-      assert.ok(!home.includes(`/book/${folder}`), `course/${folder} is not linked until it is approved`);
+      if (folder) assert.ok(!home.includes(`/book/${folder}`), `course/${folder} is not linked until it is approved`);
       await go(`/book/${folder}`);
       await page.getByRole("navigation", { name: "Files" }).getByRole("heading", { name: project.title }).waitFor();
       await page.locator("section:visible h1").waitFor();
@@ -596,7 +577,8 @@ const parts = {
 };
 
 // Two at a time: more of them slow down the whole computer, and then pages load too slowly.
-const waiting = Object.entries(parts);
+const waiting = Object.entries(parts).filter(([name]) => name.includes(process.argv[2] ?? ""));
+assert.ok(waiting.length > 0, "no test has that in its name");
 let failed = 0;
 await Promise.all(Array.from({ length: 2 }, async () => {
   for (let part = waiting.shift(); part; part = waiting.shift()) {

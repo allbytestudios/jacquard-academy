@@ -1,10 +1,10 @@
-import { course, topicsOf } from "../lib/lessons";
 import { lessonPath } from "../lib/books";
+import { course } from "../lib/course";
 import type { Learner } from "./learner";
 
 /** Whether anything was done yet, in any lesson or game. */
 export const hasStarted = (learner: Learner): boolean =>
-  course.some((chapter) => [...topicsOf(chapter), chapter.milestone].some(({ id }) => learner.status(id) !== "not started"));
+  course.some((chapter) => [...chapter.topics, chapter.milestone].some(({ id }) => learner.status(id) !== "not started"));
 
 /**
  * Where to go on: in the first chapter whose game isn't finished, because whoever skipped lessons and finished the game
@@ -17,10 +17,10 @@ export function nextUp(learner: Learner): { title: string; href: string } | unde
   for (const chapter of course) {
     const { milestone } = chapter;
     if (progress.isMilestoneDone(milestone.id)) continue;
-    const game = milestone.ready ? { title: milestone.title, href: lessonPath(milestone.id) } : undefined;
+    const game = milestone.href ? { title: milestone.title, href: milestone.href } : undefined;
     if (game && progress.status(milestone.id) === "in progress") return game;
-    const lesson = learner.next(topicsOf(chapter));
-    if (lesson) return { title: lesson.title, href: learner.pathTo(lesson.id) };
+    const lesson = learner.next(chapter.topics);
+    if (lesson) return { title: lesson.title, href: lessonPath(lesson.id) };
     if (game) return game;
   }
   return undefined;

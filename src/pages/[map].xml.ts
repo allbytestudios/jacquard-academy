@@ -1,11 +1,13 @@
 /** The sitemap: the pages worth finding with a search engine. */
-import { bookPath, lessonPath } from "../lib/books";
-import { course, lessons, projects } from "../lib/lessons";
+import { chapterPath, notebookPath } from "../lib/books";
+import { course } from "../lib/course";
+import { notebooks } from "../lib/notebooks";
 
 export const getStaticPaths = () => [{ params: { map: "sitemap" } }];
 
 export function GET({ site }: { site: URL }) {
-  const paths = ["/", "/matrix/", "/about/", "/privacy/", ...course.map(({ id }) => bookPath(id)), ...[...Object.keys(lessons), ...Object.keys(projects)].map(lessonPath)];
+  const paths = ["/", "/matrix/", "/about/", "/privacy/", "/book/", ...course.map(({ id }) => chapterPath(id)), ...course.flatMap(({ milestone: { href } }) => href ?? []),
+    ...notebooks.filter(({ open }) => open).map(({ id }) => notebookPath(id))];
   const urls = paths.map((path) => `  <url><loc>${new URL(path, site)}</loc></url>`).join("\n");
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 }

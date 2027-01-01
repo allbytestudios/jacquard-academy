@@ -1,11 +1,12 @@
 ---
-/** A whole book in the engine's frame: chapters and lessons on the left, and a tab for each open one. Not linked yet. */
+/** A whole book in the engine's frame: chapters and lessons on the left, and a tab for each open one. Only 101 is open so far: nothing links to the others. */
 import NotebookFacts from "../../components/NotebookFacts.astro";
 import { notebookPath } from "../../lib/books";
 import { books, notebooks } from "../../lib/notebooks";
 // 101 is at /book/, and the others at /book/201/ and so on.
 export const getStaticPaths = () => books.map(({ number, folder, project }) => ({ params: { number: folder === "" ? undefined : number }, props: { number, folder, project } }));
 const { number, folder, project } = Astro.props;
+const open = number === "101";
 const paths = JSON.stringify(project);
 const lessons = notebooks.filter(({ file }) => paths.includes(JSON.stringify(file)));
 ---
@@ -16,7 +17,7 @@ const lessons = notebooks.filter(({ file }) => paths.includes(JSON.stringify(fil
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
-  <meta name="robots" content="noindex" />
+  {open ? <><link rel="canonical" href={new URL("/book/", Astro.site).href} /><meta name="description" content="Free lessons in JavaScript and TypeScript, from your first program to types, objects and debugging, with small games to build." /></> : <meta name="robots" content="noindex" />}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <title>{project.title} · Jacquard Academy</title>
   <style is:inline>

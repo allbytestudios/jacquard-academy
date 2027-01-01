@@ -1,4 +1,4 @@
-import { course } from "../lib/lessons";
+import { course } from "../lib/course";
 import { showChapters } from "./chapters";
 import { Learner } from "./learner";
 import { hasStarted, nextUp } from "./next-up";

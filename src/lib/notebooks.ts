@@ -9,9 +9,11 @@ export const notebooks = await Promise.all(Object.entries(texts).map(async ([pat
   const { notebook, mistakes } = readNotebook(source);
   const file = path.split("/").at(-1)!;
   if (!notebook || mistakes.length > 0) throw new Error(`${file} can't be read: ${JSON.stringify(mistakes)}`);
-  const { id, title, goal, released } = notebook.about;
+  const { id, title, goal } = notebook.about;
   const tests = (await Session.open(notebook)).items.filter(({ counts }) => counts).map(({ key }) => key);
-  return { file, source, id, title, goal, released, tests };
+  // The lessons of 101 are in course/ itself, and can be found. The other books are still being reviewed.
+  const open = path === `../../course/${file}`;
+  return { file, source, id, title, goal, open, tests };
 }));
 
 // Progress is saved under the id, so two lessons can't share one, whatever book they are in.
@@ -27,10 +29,8 @@ export interface NotebookFacts {
   file: string;
   /** The names of the tests that count. */
   tests: string[];
-  /** It is what the site links to. Until it is released, an older lesson with the same id stays in its place. */
-  shown: boolean;
   /** The test problems of the older lesson that stood in for each other. */
   versions: string[][];
 }
-export const facts: Record<string, NotebookFacts> = Object.fromEntries(notebooks.map(({ id, file, tests, released }) =>
-  [id, { file, tests, shown: released || !lessons[id], versions: lessons[id]?.test.map((group) => group.map((task) => task.id)) ?? [] }]));
+export const facts: Record<string, NotebookFacts> = Object.fromEntries(notebooks.map(({ id, file, tests }) =>
+  [id, { file, tests, versions: lessons[id]?.test.map((group) => group.map((task) => task.id)) ?? [] }]));

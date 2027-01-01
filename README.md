@@ -5,7 +5,8 @@ The website for [jacquardacademy.com](https://jacquardacademy.com): free coding 
 The site is live. Deploys are started by hand: the "Build and deploy" workflow on GitHub.
 
 - No accounts, tracking or ads. Progress stays in the learner's own browser.
-- The lessons, games and code editor come from [Lasse Engine](https://github.com/allbytestudios/lasse-engine). This repo holds the pages and the deploy.
+- The lessons are in `course/`: a list for each book (`project.json`) and a `.jnote` file for each lesson. Class 101 is in `course/` itself, and is what the front page and `/book/` show.
+- The games, the code editor and the frame that shows the lessons come from [Lasse Engine](https://github.com/allbytestudios/lasse-engine). This repo holds the lessons, the pages and the deploy.
 
 ## Working on it
 
@@ -18,4 +19,4 @@ npm test              # try the built site in Microsoft Edge
 
 The public site is built only from the engine commit in `ENGINE_COMMIT`, which must be on the engine's `main` branch.
 
-Everyone sees everything that is written in it, including what the engine still lists as a draft: `src/lib/lessons.ts` shows it all.
+The engine still has the older lessons. Their addresses lead to the book, and what someone did in them counts there.

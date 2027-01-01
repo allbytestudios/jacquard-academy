@@ -1,5 +1,5 @@
 import { lessonPath } from "../lib/books";
-import { programming101, projects, topicsOf, type Book } from "../lib/lessons";
+import { course, title, type Chapter } from "../lib/course";
 import type { Learner } from "./learner";
 import { hasStarted } from "./next-up";
 
@@ -16,14 +16,13 @@ function link(place: Element, href: string): void {
  */
 export function showChapters(learner: Learner): void {
   const { progress } = learner;
-  const { chapters } = programming101;
   const started = hasStarted(learner);
-  const isDone = ({ milestone }: Book) => progress.isMilestoneDone(milestone.id);
-  const here = chapters.find((chapter) => !isDone(chapter));
-  for (const chapter of chapters) {
+  const isDone = ({ milestone }: Chapter) => progress.isMilestoneDone(milestone.id);
+  const here = course.find((chapter) => !isDone(chapter));
+  for (const chapter of course) {
     const box = document.querySelector<HTMLElement>(`[data-chapter="${chapter.id}"]`)!;
-    const topics = topicsOf(chapter);
-    const written = topics.map(({ id }) => id).filter((id) => learner.isWritten(id));
+    const { topics, milestone: { id: game, href } } = chapter;
+    const written = topics.filter(({ ready }) => ready).map(({ id }) => id);
     const state = isDone(chapter) ? "completed" : written.length === 0 ? "soon" : chapter === here ? "current" : "open";
     box.dataset.state = state;
     if (state === "current") box.setAttribute("aria-current", "step");
@@ -44,18 +43,17 @@ export function showChapters(learner: Learner): void {
 
     // To the learner's next lesson in the chapter. The others are listed next to it there.
     const next = learner.next(topics)?.id ?? written[0];
-    if (next) link(box.querySelector("h3")!, learner.pathTo(next));
-    const { id: game } = chapter.milestone;
+    if (next) link(box.querySelector("h3")!, lessonPath(next));
     const row = box.querySelector<HTMLElement>(".milestone")!;
     row.dataset.status = progress.status(game);
-    if (projects[game]) link(row, lessonPath(game));
+    if (href) link(row, href);
     else if (!isDone(chapter)) {
       row.dataset.status = "soon"; // It isn't written yet.
       row.querySelector(".kind")!.textContent = "Milestone · Coming soon";
     }
   }
-  const completed = chapters.filter(isDone).length;
+  const completed = course.filter(isDone).length;
   const count = document.getElementById("chapters-done")!;
-  count.textContent = `${document.querySelector("[data-class='101'] .title")!.textContent}: ${completed} of ${chapters.length} chapters completed`;
+  count.textContent = `${title}: ${completed} of ${course.length} chapters completed`;
   count.hidden = !started;
 }

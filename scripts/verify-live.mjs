@@ -20,8 +20,8 @@ check("the live page is this commit", html.includes(`name="site-commit" content=
 check("the live page has this engine", html.includes(`name="engine-commit" content="${engine}"`));
 check("pages are always revalidated", /max-age=0/.test(home.headers.get("cache-control") ?? ""));
 for (const header of ["content-security-policy", "strict-transport-security", "x-content-type-options"]) check(header, home.headers.has(header));
-const lesson = /href="(\/lessons\/[^"]+)"/.exec(html)?.[1];
-for (const path of [lesson, "/games/tic-tac-toe/", "/privacy/"]) check(`${path} loads`, path && (await get(path)).status === 200);
+check("the front page leads to the book", html.includes('href="/book/#'));
+for (const path of ["/book/", "/notebooks/e1/", "/lessons/rock-paper-scissors/", "/games/tic-tac-toe/", "/privacy/"]) check(`${path} loads`, path && (await get(path)).status === 200);
 const studio = await get(`/engine/${engine}/studio.js`);
 check("the studio loads and is kept", studio.status === 200 && /immutable/.test(studio.headers.get("cache-control") ?? ""), studio.status);
 check("a missing page is a real 404", (await get(`/missing-${Date.now()}/`)).status === 404);
