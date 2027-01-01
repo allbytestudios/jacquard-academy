@@ -541,7 +541,7 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     const next = books.find(({ folder }) => folder === "201/").project.files.flatMap(({ files }) => files).filter(({ path, link }) => path || link);
     await leadsTo(`Continue: ${next[0].title}`, /^\/book\/201\/#one-job$/);
     assert.equal(await chapter("201-1").getAttribute("data-state"), "current");
-    await page.getByText("Object-Oriented Design: 0 of 6 chapters completed").waitFor();
+    await page.getByText("Object-Oriented Design: 0 of 7 chapters completed").waitFor();
     await did(Object.fromEntries(next.map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
     assert.equal(await chapter("201-1").getAttribute("data-state"), "completed");
     await page.locator("#up-to-date:visible").waitFor();
@@ -688,6 +688,46 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     for (const path of addresses) assert.equal((await fetch(base + path)).status, 200, path);
     assert.match(home, /<title>Jacquard Academy: Free/);
     assert.equal((await fetch(`${base}/art/share.png`)).status, 200);
+  },
+  async "only totals are counted"() {
+    const { page } = await open();
+    const context = page.context(), sent = [];
+    // The counter only works on the real address, and not for a browser that says it is automatic.
+    await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
+    await context.route("https://jacquardacademy.com/**", async (route) => {
+      const { pathname } = new URL(route.request().url());
+      if (!pathname.startsWith("/count/")) return route.fulfill({ response: await route.fetch({ url: base + pathname }) });
+      sent.push(pathname.slice("/count/".length).split("/"));
+      return route.fulfill({ status: 204 });
+    });
+    const visit = async (path) => { sent.length = 0; await page.goto(`https://jacquardacademy.com${path}`, { waitUntil: "networkidle" }); return sent.flat().sort(); };
+    const later = (change) => page.evaluate((change) => localStorage.setItem("academy:counted", JSON.stringify({ ...JSON.parse(localStorage.getItem("academy:counted")), ...change })), change);
+    assert.deepEqual(await visit("/"), ["monthly", "new", "visitor"]);
+    assert.deepEqual(await visit("/about/"), []);
+    await save(page, { "milestone:rock-paper-scissors": { done: true } });
+    assert.deepEqual(await visit("/"), ["finished.rock-paper-scissors", "learner", "started.rock-paper-scissors"]);
+    assert.deepEqual(await visit("/book/"), []);
+    await later({ day: "2000-01-01" });
+    assert.deepEqual(await visit("/"), ["visitor"]);
+    await later({ day: "2000-01-01", month: "2000-01" });
+    assert.deepEqual(await visit("/book/"), ["monthly", "visitor"]);
+    // Minutes in a lesson: one for a minute, none for a page that isn't a lesson, and the session goes on in the next lesson.
+    await visit("/about/");
+    await page.clock.install();
+    await visit("/book/#Q4");
+    const minutes = async (count) => { sent.length = 0; for (let i = 0; i < count; i++) { await page.mouse.move(50 + i, 50); await page.clock.runFor(60_000); } await page.waitForTimeout(300); return sent.flat(); };
+    assert.deepEqual(await minutes(2), ["minute.q4", "session.1", "minute.q4"]);
+    await page.evaluate(() => { location.hash = "#Q1"; });
+    assert.deepEqual(await minutes(3), ["minute.q1", "minute.q1", "minute.q1", "session.5"]);
+    sent.length = 0;
+    await page.clock.runFor(20 * 60_000);
+    assert.ok(sent.flat().length <= 5, "nobody is there");
+    await visit("/about/");
+    assert.deepEqual(await minutes(2), []);
+    // Someone who asks not to be counted.
+    await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true }));
+    await later({ day: "2000-01-01" });
+    assert.deepEqual(await visit("/"), []);
   },
   async "dark, privacy and not found"() {
     const { page, shot, go } = await open({ colorScheme: "dark" });

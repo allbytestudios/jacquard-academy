@@ -34,7 +34,7 @@ const lessons = notebooks.filter(({ project }) => project === `${number}/${name}
     import { browserKeep } from "@lasse-engine/notebook/src/store";
     import { wordsFrom } from "@lasse-engine/notebook/src/view";
     import { Files } from "@lasse-engine/player";
-    import { Bench, code, mountWorkspace, notebooks, placesIn, readProject, scenes, startAgain } from "@lasse-engine/workspace";
+    import { Bench, code, givenIn, mountWorkspace, notebooks, placesIn, readProject, scenes, startAgain } from "@lasse-engine/workspace";
     import books from "../../../../course/books.json";
     import wordList from "../../../../course/words.json";
     import { Learner, notebookStore } from "../../../scripts/learner";
@@ -53,6 +53,7 @@ const lessons = notebooks.filter(({ project }) => project === `${number}/${name}
       const files = await Files.start({
         paths, load: (path) => texts[`../../../../projects/${number}/${name}/project/${path}`]!(),
         store: await browserKeep<string>(`files/${number}/${name}/${person}`),
+        given: givenIn(project),
       });
       const bench = new Bench(files), words = wordsFrom(wordList);
       const { id: open, at } = asked();
@@ -83,5 +84,6 @@ const lessons = notebooks.filter(({ project }) => project === `${number}/${name}
       parent.replaceChildren(Object.assign(document.createElement("p"), { className: "notice", textContent: "The project could not load. Check your connection, then reload the page." }));
     }
   </script>
+  <script>import "../../../scripts/count";</script>
 </body>
 </html>

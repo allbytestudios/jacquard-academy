@@ -79,5 +79,6 @@ const lessons = notebooks.filter(({ file }) => paths.includes(JSON.stringify(fil
       parent.replaceChildren(Object.assign(document.createElement("p"), { className: "notice", textContent: "The book could not load. Check your connection, then reload the page." }));
     }
   </script>
+  <script>import "../../scripts/count";</script>
 </body>
 </html>
