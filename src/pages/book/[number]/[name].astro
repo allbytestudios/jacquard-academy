@@ -1,0 +1,87 @@
+---
+/** Lessons that are a project: notebooks with the files and the scenes they are about, in the engine's frame. Each folder in projects/ is one, and a link in its book leads here. */
+import NotebookFacts from "../../../components/NotebookFacts.astro";
+import { bookPath, projectPath } from "../../../lib/books";
+import { classes } from "../../../lib/course";
+import { notebooks, projects } from "../../../lib/notebooks";
+export const getStaticPaths = () => projects.map((one) => ({ params: { number: one.number, name: one.name }, props: one }));
+const { number, name, project } = Astro.props;
+const book = classes.find((one) => one.number === number)!.title;
+const lessons = notebooks.filter(({ project }) => project === `${number}/${name}`);
+---
+{/* Like the page of a book, this one is dark and doesn't use the site's layout. */}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
+  <link rel="canonical" href={new URL(projectPath(number, name), Astro.site).href} />
+  <meta name="description" content={lessons[0]!.goal} />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <title>{project.title} · Jacquard Academy</title>
+  <style is:inline>
+    html, body { height: 100%; margin: 0; background: #1e222a; color: #d7dae0; font-family: system-ui, sans-serif; }
+    #project-frame { height: 100vh; height: 100dvh; } .notice { padding: 20px; } .notice a { color: #8ab8ff; } pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <main id="project-frame"></main>
+  <noscript><div class="notice"><p>Running programs needs JavaScript turned on. These are the lessons as text:</p>{lessons.map(({ source }) => <pre>{source}</pre>)}</div></noscript>
+  <script is:inline type="application/json" id="project" set:html={JSON.stringify({ number, name, project, book, back: bookPath(number) }).replaceAll("<", "\\u003c")}></script>
+  <NotebookFacts />
+  <script>
+    import { browserKeep } from "@lasse-engine/notebook/src/store";
+    import { wordsFrom } from "@lasse-engine/notebook/src/view";
+    import { Files } from "@lasse-engine/player";
+    import { Bench, code, mountWorkspace, notebooks, placesIn, readProject, scenes, startAgain } from "@lasse-engine/workspace";
+    import books from "../../../../course/books.json";
+    import wordList from "../../../../course/words.json";
+    import { Learner, notebookStore } from "../../../scripts/learner";
+    const texts = import.meta.glob<string>("../../../../projects/*/*/project/**/*", { query: "?raw", import: "default" });
+    const { number, name, project: list, book, back } = JSON.parse(document.getElementById("project")!.textContent!);
+    const parent = document.getElementById("project-frame")!;
+    // The address says which file is in front, and which place in it, as in the book.
+    const asked = () => {
+      const [id, ...at] = location.hash.slice(1).split("/");
+      return { id: id || undefined, at: at.join("/") || undefined };
+    };
+    try {
+      const learner = await Learner.open(), person = learner.device.person?.id ?? "";
+      const project = readProject(list), paths = placesIn(project).flatMap(({ file: { path } }) => path ?? []);
+      // What the learner changes in the files stays in this browser, apart from other projects.
+      const files = await Files.start({
+        paths, load: (path) => texts[`../../../../projects/${number}/${name}/project/${path}`]!(),
+        store: await browserKeep<string>(`files/${number}/${name}/${person}`),
+      });
+      const bench = new Bench(files), words = wordsFrom(wordList);
+      const { id: open, at } = asked();
+      let ready = false;
+      const workspace = mountWorkspace(parent, {
+        project, files, open, at,
+        load: ({ path }) => files.open(path!),
+        kinds: [notebooks({ store: await notebookStore(learner.device), words, books, bench }), ...code(bench, { words }), scenes(bench, { words })],
+        actions: [startAgain(bench)],
+        progress: learner.done(),
+        home: { label: book, onClick: () => location.assign(back) },
+        remember: `project-${number}-${name}/${person}`,
+        onShow: ({ file, at }) => {
+          document.title = `${file.title} · Jacquard Academy`;
+          const hash = `#${file.id}${at ? `/${at}` : ""}`;
+          // After Back, the address is already right.
+          if (asked().id === file.id && asked().at === at) return;
+          history[ready ? "pushState" : "replaceState"](null, "", hash);
+        },
+      });
+      ready = true;
+      addEventListener("popstate", () => {
+        const { id, at } = asked();
+        if (id) workspace.show(id, at);
+      });
+    } catch (error) {
+      console.error(error);
+      parent.replaceChildren(Object.assign(document.createElement("p"), { className: "notice", textContent: "The project could not load. Check your connection, then reload the page." }));
+    }
+  </script>
+</body>
+</html>

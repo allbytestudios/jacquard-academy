@@ -14,7 +14,6 @@ function link(place: Element, href: string): void {
  * to go on with is where the button at the top leads.
  */
 export function showChapters(learner: Learner): void {
-  const { progress } = learner;
   const started = hasStarted(learner);
   const here = nextUp(learner)?.chapter;
   for (const chapter of course) {
@@ -45,7 +44,7 @@ export function showChapters(learner: Learner): void {
     if (next) link(box.querySelector("h3")!, next.href);
     if (!milestone) continue;
     const row = box.querySelector<HTMLElement>(".milestone")!;
-    row.dataset.status = progress.status(milestone.id);
+    row.dataset.status = learner.status(milestone.id);
     if (milestone.href) link(row, milestone.href);
     else if (!done) {
       row.dataset.status = "soon"; // It isn't written yet.

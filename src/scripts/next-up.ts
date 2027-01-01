@@ -7,7 +7,7 @@ export const hasStarted = (learner: Learner): boolean =>
 
 /** A chapter is completed with its game, or with its lessons if it has no game. */
 export const isDone = (learner: Learner, { topics, milestone }: Chapter): boolean =>
-  milestone ? learner.progress.isMilestoneDone(milestone.id) : topics.every(({ id, ready }) => ready && learner.status(id) === "completed");
+  milestone ? learner.isMilestoneDone(milestone.id) : topics.every(({ id, ready }) => ready && learner.status(id) === "completed");
 
 /**
  * Where to go on: in the first chapter whose game isn't finished, because whoever skipped lessons and finished the game

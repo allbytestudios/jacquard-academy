@@ -40,13 +40,18 @@ export class Learner {
     return this.notebooks[id]?.status ?? this.progress.status(id);
   }
 
+  /** A milestone is a game from the engine's lessons, or a notebook in a project. */
+  isMilestoneDone(id: string): boolean {
+    return this.notebooks[id] ? this.status(id) === "completed" : this.progress.isMilestoneDone(id);
+  }
+
   percent(id: string): number {
     return this.notebooks[id]?.percent ?? 0;
   }
 
   /** For the book in one frame: the tests of each notebook, and the milestones. */
   done(): Record<string, { passed: number; total: number }> {
-    const games = course.flatMap(({ milestone }) => milestone ? [[milestone.id, { passed: this.progress.isMilestoneDone(milestone.id) ? 1 : 0, total: 1 }]] : []);
+    const games = course.flatMap(({ milestone }) => milestone ? [[milestone.id, { passed: this.isMilestoneDone(milestone.id) ? 1 : 0, total: 1 }]] : []);
     return { ...Object.fromEntries(games), ...this.notebooks };
   }
 

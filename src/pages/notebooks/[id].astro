@@ -3,7 +3,7 @@ import NotebookFacts from "../../components/NotebookFacts.astro";
 import { lessonPath, notebookPath } from "../../lib/books";
 import { classes } from "../../lib/course";
 import { notebooks } from "../../lib/notebooks";
-export const getStaticPaths = () => notebooks.map((notebook) => ({ params: { id: notebook.id.toLowerCase() }, props: { notebook } }));
+export const getStaticPaths = () => notebooks.filter(({ project }) => project === undefined).map((notebook) => ({ params: { id: notebook.id.toLowerCase() }, props: { notebook } }));
 const { notebook: { id, title, goal, source, book } } = Astro.props;
 const { title: bookTitle } = classes.find(({ number }) => number === book)!;
 ---

@@ -9,7 +9,7 @@ Some chapters are small programs with several files. Their lessons lie in the pr
 
 In each of them, `project/` is what the learner gets, and `finished/` has the files as they are when all tasks are done.
 
-They aren't on the website yet. They need a newer version of [Lasse Engine](https://github.com/allbytestudios/lasse-engine) than the one it uses, so they aren't in `course/`, which the website reads.
+On the website, each one has its own page, such as `/book/201/battle/`. In the list of its book, `course/201/project.json`, its lessons have a `link` to it instead of a `path`, such as `/book/201/larger/#into-files`. Their ids are the same in both lists.
 To check them, from a folder of lasse-engine: `node scripts/check-notebooks.mjs --project <folder>/project/project.json --finished <folder>/finished`.
 
 Everything in this folder is licensed under the [Creative Commons Attribution-ShareAlike 4.0 International license](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0), like the course.

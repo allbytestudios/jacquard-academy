@@ -36,6 +36,15 @@
           "title": "Improving code without changing what it does",
           "number": "2.1.4",
           "path": "improve-code.jnote"
+        },
+        {
+          "id": "battle-rules",
+          "title": "The battle",
+          "number": "2.1.5",
+          "data": {
+            "milestone": true
+          },
+          "link": "/book/201/battle/"
         }
       ]
     },
@@ -147,25 +156,25 @@
           "id": "into-files",
           "title": "Splitting a program into files",
           "number": "2.5.1",
-          "note": "Coming soon"
+          "link": "/book/201/larger/#into-files"
         },
         {
           "id": "when-it-fails",
           "title": "When something fails",
           "number": "2.5.2",
-          "note": "Coming soon"
+          "link": "/book/201/larger/#when-it-fails"
         },
         {
           "id": "test-tables",
           "title": "Table-driven tests",
           "number": "2.5.3",
-          "note": "Coming soon"
+          "link": "/book/201/larger/#test-tables"
         },
         {
           "id": "stand-ins",
           "title": "Stand-ins for chance and time",
           "number": "2.5.4",
-          "note": "Coming soon"
+          "link": "/book/201/larger/#stand-ins"
         }
       ]
     },

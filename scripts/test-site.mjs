@@ -499,7 +499,7 @@ const parts = {
     const facts = JSON.parse(await page.locator("#notebook-facts").textContent());
     await did(Object.fromEntries(written.map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
     // Then the next class, which doesn't wait for those two games, and nothing after it.
-    const next = books.find(({ folder }) => folder === "201/").project.files.flatMap(({ files }) => files).filter(({ path }) => path);
+    const next = books.find(({ folder }) => folder === "201/").project.files.flatMap(({ files }) => files).filter(({ path, link }) => path || link);
     await leadsTo(`Continue: ${next[0].title}`, /^\/book\/201\/#one-job$/);
     assert.equal(await chapter("201-1").getAttribute("data-state"), "current");
     await page.getByText("Object-Oriented Design: 0 of 6 chapters completed").waitFor();
@@ -524,7 +524,7 @@ const parts = {
         const chapter = `${number}-${full.split(".")[1]}`;
         assert.ok(home.includes(`data-chapter="${chapter}"`));
         await go(`/course/${chapter}/`);
-        assert.deepEqual(await page.locator(".panel .topics a").evaluateAll((all) => all.map((a) => a.getAttribute("href"))), files.filter(({ path }) => path).map(({ id }) => `/book/${folder}#${id}`));
+        assert.deepEqual(await page.locator(".panel .topics a").evaluateAll((all) => all.map((a) => a.getAttribute("href"))), files.filter(({ data, path, link }) => !data?.milestone && (path || link)).map(({ id, link }) => link ?? `/book/${folder}#${id}`));
       }
       await go(`/book/${folder}`);
       assert.equal(await page.locator('meta[name="robots"]').count(), 0);
@@ -534,6 +534,63 @@ const parts = {
     }
     // Progress is saved under the id.
     assert.equal(new Set(ids).size, ids.length, "no id is used by two books");
+    assert.deepEqual(errors, []);
+  },
+  async "the lessons in projects have their files and scenes, and count in their book"() {
+    const { page, errors, shot, go, fits } = await open({ viewport: { width: 1500, height: 900 } });
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const list = (await readdir("projects", { recursive: true })).map((path) => path.replaceAll("\\", "/")).filter((path) => path.endsWith("/project/project.json"));
+    assert.ok(list.length >= 2);
+    await Promise.all(list.map(async (path) => {
+      const folder = resolve("projects", path, "../..");
+      await promisify(execFile)(process.execPath, ["scripts/check-notebooks.mjs", "--books", resolve("course/books.json"), "--project", join(folder, "project/project.json"), "--finished", join(folder, "finished")], { cwd: dir });
+      // Each of its lessons has the same id and title in the book, with a link to it.
+      const [number, name] = path.split("/");
+      const inBook = books.find((book) => book.folder === `${number}/`).project.files.flatMap(({ files }) => files);
+      for (const { id, title, path: file } of JSON.parse(await readFile(join("projects", path), "utf8")).files.filter(({ path }) => path.endsWith(".jnote"))) {
+        const entry = inBook.find((one) => one.id === id);
+        assert.equal(entry?.title, title, file);
+        assert.ok([`/book/${number}/${name}/`, `/book/${number}/${name}/#${id}`].includes(entry.link), entry.link);
+      }
+    }));
+    // From the book to the game, which runs under the site's security policy.
+    await go("/book/201/");
+    await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: /The battle/ }).click();
+    await page.waitForURL("**/book/201/battle/**");
+    await page.locator("section:visible h1", { hasText: "The battle" }).waitFor();
+    const run = page.locator("section:visible").getByRole("button", { name: "Run", exact: true }).last();
+    await run.click();
+    await page.frameLocator("section:visible iframe").locator("canvas").waitFor();
+    await page.getByText(/fight · build 1/).waitFor();
+    assert.equal(await page.locator("section:visible .ws-mistake").evaluateAll((all) => all.map((one) => one.textContent).join("")), "");
+    await page.waitForTimeout(500);
+    await shot("project-battle", false);
+    // With the finished file, every test passes. The book and the front page know it, and a reload keeps the file.
+    await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: /^rules\.ts/ }).click();
+    const rules = page.getByLabel("Code: rules.ts");
+    await rules.click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.insertText((await readFile("projects/201/battle/finished/rules.ts", "utf8")).replaceAll("\r\n", "\n"));
+    await go("/book/201/battle/#battle-rules");
+    await page.reload({ waitUntil: "networkidle" });
+    await page.locator("section:visible h1", { hasText: "The battle" }).waitFor();
+    const tests = page.locator("section:visible .nb-cell", { has: page.locator(".nb-test") });
+    for (let i = 0; i < await tests.count(); i++) {
+      await tests.nth(i).getByRole("button", { name: /test|check|run/i }).first().click();
+      await tests.nth(i).getByText("It does everything it should").waitFor();
+    }
+    await shot("project-battle-done", false);
+    await page.getByRole("button", { name: "Object-Oriented Design" }).click();
+    await page.waitForURL("**/book/201/**");
+    await go("/");
+    await page.locator('[data-chapter="201-1"][data-state="completed"] .milestone[data-status="completed"]').waitFor({ state: "attached" });
+    assert.equal(await page.locator('[data-chapter="201-1"] .milestone a').getAttribute("href"), "/book/201/battle/");
+    // A lesson further on opens by its address.
+    await go("/book/201/larger/#test-tables");
+    await page.locator("section:visible h1", { hasText: "Table-driven tests" }).waitFor();
+    await shot("project-larger", false);
+    await page.setViewportSize({ width: 375, height: 800 });
+    await fits("a project on a phone");
     assert.deepEqual(errors, []);
   },
   async "the whole book in one frame, with every lesson opening in a tab"() {
@@ -579,7 +636,7 @@ const parts = {
     assert.equal(map.status, 200);
     const addresses = [...(await map.text()).matchAll(/<loc>https:\/\/jacquardacademy\.com([^<]+)/g)].map(([, path]) => path);
     assert.ok(addresses.length > 10);
-    for (const path of ["/matrix/", "/book/", "/book/201/", "/notebooks/one-job/"]) assert.ok(addresses.includes(path), path);
+    for (const path of ["/matrix/", "/book/", "/book/201/", "/book/201/battle/", "/notebooks/one-job/"]) assert.ok(addresses.includes(path), path);
     for (const path of addresses) assert.equal((await fetch(base + path)).status, 200, path);
     assert.match(home, /<title>Jacquard Academy: Free/);
     assert.equal((await fetch(`${base}/art/share.png`)).status, 200);

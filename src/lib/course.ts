@@ -9,7 +9,7 @@ export interface Topic {
   id: string;
   title: string;
   number: string;
-  /** Its place in its book. */
+  /** Its place in its book, or in a project of its own. */
   href: string;
   /** Otherwise it is coming soon. */
   ready: boolean;
@@ -39,7 +39,7 @@ export const classes: Class[] = Object.entries(projects).map(([path, project]) =
     const number = full.split(".").at(-1)!;
     return {
       id: book === "101" ? number : `${book}-${number}`, number, title, about: data.about,
-      topics: files.filter((entry) => entry !== game).map(({ id, title, number, path }) => ({ id, title, number, href: lessonPath(id, book), ready: path !== undefined })),
+      topics: files.filter((entry) => entry !== game).map(({ id, title, number, path, link }) => ({ id, title, number, href: link ?? lessonPath(id, book), ready: (path ?? link) !== undefined })),
       ...(game && { milestone: { id: game.id, title: game.title, ...(game.link && { href: game.link }) } }),
     };
   });
