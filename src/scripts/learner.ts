@@ -46,7 +46,7 @@ export class Learner {
 
   /** For the book in one frame: the tests of each notebook, and the milestones. */
   done(): Record<string, { passed: number; total: number }> {
-    const games = course.map(({ milestone: { id } }) => [id, { passed: this.progress.isMilestoneDone(id) ? 1 : 0, total: 1 }]);
+    const games = course.flatMap(({ milestone }) => milestone ? [[milestone.id, { passed: this.progress.isMilestoneDone(milestone.id) ? 1 : 0, total: 1 }]] : []);
     return { ...Object.fromEntries(games), ...this.notebooks };
   }
 

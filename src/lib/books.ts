@@ -1,8 +1,11 @@
-/** A lesson of class 101, in its book. */
-export const lessonPath = (id: string) => `/book/#${id}`;
+/** The page of a whole book: 101 is at /book/, and the others at /book/201/ and so on. */
+export const bookPath = (number: string) => (number === "101" ? "/book/" : `/book/${number}/`);
+
+/** A lesson in its book. */
+export const lessonPath = (id: string, number = "101") => `${bookPath(number)}#${id}`;
 
 /** A page that only has this lesson, of any class. */
 export const notebookPath = (id: string) => `/notebooks/${id.toLowerCase()}/`;
 
-/** The page with everything in a chapter of class 101. */
+/** The page with everything in a chapter. */
 export const chapterPath = (id: string) => `/course/${id}/`;

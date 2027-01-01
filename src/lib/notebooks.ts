@@ -11,9 +11,9 @@ export const notebooks = await Promise.all(Object.entries(texts).map(async ([pat
   if (!notebook || mistakes.length > 0) throw new Error(`${file} can't be read: ${JSON.stringify(mistakes)}`);
   const { id, title, goal } = notebook.about;
   const tests = (await Session.open(notebook)).items.filter(({ counts }) => counts).map(({ key }) => key);
-  // The lessons of 101 are in course/ itself, and can be found. The other books are still being reviewed.
-  const open = path === `../../course/${file}`;
-  return { file, source, id, title, goal, open, tests };
+  // The lessons of 101 are in course/ itself, and the others in a folder with the number of their class.
+  const book = /(\d+)\/[^/]+$/.exec(path)?.[1] ?? "101";
+  return { file, source, id, title, goal, book, tests };
 }));
 
 // Progress is saved under the id, so two lessons can't share one, whatever book they are in.

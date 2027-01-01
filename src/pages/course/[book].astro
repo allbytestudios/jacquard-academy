@@ -2,14 +2,14 @@
 import Contents from "../../components/Book.astro";
 import NotebookFacts from "../../components/NotebookFacts.astro";
 import Page from "../../layouts/Page.astro";
-import { course } from "../../lib/course";
+import { classes } from "../../lib/course";
 export function getStaticPaths() {
-  return course.map((chapter) => ({ params: { book: chapter.id }, props: { chapter } }));
+  return classes.flatMap(({ number, title, chapters }) => chapters.map((chapter) => ({ params: { book: chapter.id }, props: { chapter, name: `${number} ${title}` } })));
 }
-const { chapter } = Astro.props;
+const { chapter, name } = Astro.props;
 ---
 <Page title={chapter.title} description={chapter.about}>
-  <p class="soft"><a href="/#curriculum">Curriculum</a> / Chapter {chapter.id}</p>
+  <p class="soft"><a href="/#curriculum">Curriculum</a> / {name} / Chapter {chapter.number}</p>
   <h1>{chapter.title}</h1>
   <div class="panel"><Contents chapter={chapter} /></div>
   <NotebookFacts />

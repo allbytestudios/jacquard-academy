@@ -6,8 +6,8 @@ import titles from "../../course/books.json" with { type: "json" };
 type Plan = Record<number, [about: string, buildsOn: number[], test: string]>;
 type Classes = Record<number, [title: string, about: string, buildsOn: number[], test: string]>;
 
-/** The classes that are open. When a class is built, change only this: every other class isn't built yet. */
-export const state: Record<number, "built"> = { 101: "built" };
+/** The classes that are open. Each has its book in course/. Every other class isn't built yet. */
+export const state: Record<number, "built"> = { 101: "built", 201: "built" };
 
 /** A proposed order for taking the classes: each comes after the ones it builds on. */
 export const order: number[] = [101, 201, 208, 218, 103, 202, 212, 308, 104, 204, 206, 214, 203, 304, 314, 306, 301, 205, 318, 316, 210, 315, 207, 305, 302, 303, 320, 310, 401, 307, 405, 418, 408, 317, 404, 417, 407, 311, 410, 420, 406, 402];

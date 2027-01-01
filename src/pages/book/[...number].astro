@@ -1,12 +1,15 @@
 ---
-/** A whole book in the engine's frame: chapters and lessons on the left, and a tab for each open one. Only 101 is open so far: nothing links to the others. */
+/** A whole book in the engine's frame: chapters and lessons on the left, and a tab for each open one. */
 import NotebookFacts from "../../components/NotebookFacts.astro";
-import { notebookPath } from "../../lib/books";
+import { bookPath, notebookPath } from "../../lib/books";
+import { subjects } from "../../lib/matrix";
 import { books, notebooks } from "../../lib/notebooks";
 // 101 is at /book/, and the others at /book/201/ and so on.
 export const getStaticPaths = () => books.map(({ number, folder, project }) => ({ params: { number: folder === "" ? undefined : number }, props: { number, folder, project } }));
 const { number, folder, project } = Astro.props;
-const open = number === "101";
+const about = number === "101"
+  ? "Free lessons in JavaScript and TypeScript, from your first program to types, objects and debugging, with small games to build."
+  : `Free lessons in TypeScript. ${subjects.flatMap(([, , , classes]) => classes[Number(number)] ?? [])[1]}`;
 const paths = JSON.stringify(project);
 const lessons = notebooks.filter(({ file }) => paths.includes(JSON.stringify(file)));
 ---
@@ -17,7 +20,8 @@ const lessons = notebooks.filter(({ file }) => paths.includes(JSON.stringify(fil
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
-  {open ? <><link rel="canonical" href={new URL("/book/", Astro.site).href} /><meta name="description" content="Free lessons in JavaScript and TypeScript, from your first program to types, objects and debugging, with small games to build." /></> : <meta name="robots" content="noindex" />}
+  <link rel="canonical" href={new URL(bookPath(number), Astro.site).href} />
+  <meta name="description" content={about} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <title>{project.title} · Jacquard Academy</title>
   <style is:inline>

@@ -1,10 +1,11 @@
 ---
 import NotebookFacts from "../../components/NotebookFacts.astro";
 import { lessonPath, notebookPath } from "../../lib/books";
-import { title as book } from "../../lib/course";
+import { classes } from "../../lib/course";
 import { notebooks } from "../../lib/notebooks";
 export const getStaticPaths = () => notebooks.map((notebook) => ({ params: { id: notebook.id.toLowerCase() }, props: { notebook } }));
-const { notebook: { id, title, goal, source, open } } = Astro.props;
+const { notebook: { id, title, goal, source, book } } = Astro.props;
+const { title: bookTitle } = classes.find(({ number }) => number === book)!;
 ---
 {/* Like the page of a lesson, this one is dark and doesn't use the site's layout. */}
 <!doctype html>
@@ -14,7 +15,7 @@ const { notebook: { id, title, goal, source, open } } = Astro.props;
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="site-commit" content={process.env.SITE_COMMIT ?? "local"} />
   <meta name="description" content={goal} />
-  {open ? <link rel="canonical" href={new URL(notebookPath(id), Astro.site).href} /> : <meta name="robots" content="noindex" />}
+  <link rel="canonical" href={new URL(notebookPath(id), Astro.site).href} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <title>{title} · Jacquard Academy</title>
   <style is:inline>
@@ -24,7 +25,7 @@ const { notebook: { id, title, goal, source, open } } = Astro.props;
   </style>
 </head>
 <body>
-  <nav aria-label="Breadcrumbs"><a href="/">Jacquard Academy</a> / {open ? <a href={lessonPath(id)}>{book}</a> : <a href="/notebooks/">New lessons</a>}</nav>
+  <nav aria-label="Breadcrumbs"><a href="/">Jacquard Academy</a> / <a href={lessonPath(id, book)}>{bookTitle}</a></nav>
   <main id="notebook"></main>
   <noscript><div class="notice"><p>Running programs needs JavaScript turned on. This is the lesson as text:</p><pre>{source}</pre></div></noscript>
   <script is:inline type="application/json" id="source" set:html={JSON.stringify(source).replaceAll("<", "\\u003c")}></script>

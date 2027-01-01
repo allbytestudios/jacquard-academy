@@ -305,8 +305,9 @@ const parts = {
   },
   async "the notebooks show, run and remember progress"() {
     const { page, errors, shot, go, fits } = await open();
+    // The list of new lessons is gone: they are all in their books.
     await go("/notebooks/");
-    await shot("notebooks");
+    await page.waitForURL(`${base}/`);
     for (const file of books.flatMap(({ folder, lessons }) => lessons.map((name) => folder + name))) {
       const id = /^id: (.+?)\r?$/m.exec(await readFile(join("course", file), "utf8"))[1];
       await go(`/notebooks/${id.toLowerCase()}/`);
@@ -332,9 +333,9 @@ const parts = {
       await fits(file);
       await page.setViewportSize({ width: 1280, height: 850 });
     }
-    // The list of those being reviewed, the chapter and the front page know about it.
-    await go("/notebooks/");
-    assert.equal(await page.locator("[data-topic] .status", { hasText: "Not started" }).count(), 0);
+    // The chapters and the front page know about it.
+    await go("/course/201-1/");
+    await page.locator('[data-topic="one-job"] .status', { hasText: "%" }).waitFor();
     await go("/course/4/");
     await page.locator('[data-topic="O1"] .status', { hasText: "%" }).waitFor();
     await go("/");
@@ -396,7 +397,7 @@ const parts = {
     };
     await go("/");
     await leadsTo("Start the first lesson", /^\/book\/#E1$/);
-    const states = () => page.locator(".chapter").evaluateAll((all) => all.map((box) => `${box.dataset.chapter} ${box.dataset.state}`).join(", "));
+    const states = () => page.locator('[data-class="101"] .chapter').evaluateAll((all) => all.map((box) => `${box.dataset.chapter} ${box.dataset.state}`).join(", "));
     const chapter = (number) => page.locator(`[data-chapter="${number}"]`);
     // The chapters after the third are open as soon as course/ has a lesson of theirs.
     const firstOf = (number) => chapters[number - 1].lessons.find(({ path }) => path)?.id;
@@ -431,17 +432,21 @@ const parts = {
     assert.equal(await page.locator("section.class > details[open]").count(), 1);
     for (const [hue, , , list] of subjects) for (const number of Object.keys(list)) assert.equal(await page.locator(`section[data-class="${number}"]`).evaluate((box) => box.style.getPropertyValue("--h")), String(hue));
     // Only a dotted line tells a class that isn't built from one that is. What is being built next is nobody's business.
-    assert.deepEqual(await boxes.evaluateAll((all) => all.filter((box) => getComputedStyle(box).borderTopStyle !== "dotted").map((box) => box.dataset.class)), ["101"]);
+    assert.deepEqual(await boxes.evaluateAll((all) => all.filter((box) => getComputedStyle(box).borderTopStyle !== "dotted").map((box) => box.dataset.class)), ["101", "201"]);
     assert.equal(await page.locator("section.class > details > summary").evaluateAll((all) => all.filter((bar) => getComputedStyle(bar).backgroundColor === "rgba(0, 0, 0, 0)").length), 0);
     assert.equal(await page.getByText(/built next/i).count(), 0);
     await page.getByRole("heading", { name: "201 Object-Oriented Design" }).click();
-    await page.getByText(classes[201][1]).waitFor();
+    await page.locator('[data-chapter="201-1"] h3 a').waitFor();
+    await shot("home-201");
+    await page.getByRole("heading", { name: "201 Object-Oriented Design" }).click();
+    await page.getByRole("heading", { name: `208 ${classes[208][0]}` }).click();
+    await page.getByText(classes[208][1]).waitFor();
     assert.equal(await page.locator(".matrix, .map").count(), 0);
     assert.equal(await page.getByRole("link", { name: "View as a grid" }).getAttribute("href"), "/matrix/");
     // One card below the other, each described in two lines at most. The book folds up, and the way to the matrix is there.
-    const tops = await page.locator(".chapter").evaluateAll((all) => all.map((box) => box.getBoundingClientRect().top));
+    const tops = await page.locator(".chapter:visible").evaluateAll((all) => all.map((box) => box.getBoundingClientRect().top));
     assert.ok(tops.every((top, i) => i === 0 || top > tops[i - 1]), "the chapters are stacked");
-    for (const lines of await page.locator(".what").evaluateAll((all) => all.map((p) => p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)))) assert.ok(lines < 2.1, `${lines} lines`);
+    for (const lines of await page.locator(".what:visible").evaluateAll((all) => all.map((p) => p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)))) assert.ok(lines < 2.1, `${lines} lines`);
     const book = page.locator("summary", { hasText: "Software Development Fundamentals" });
     await book.click();
     assert.equal(await page.locator(".chapter:visible").count(), 0);
@@ -493,20 +498,37 @@ const parts = {
     await leadsTo(`Continue: ${chapters[4].lessons[0].title}`, new RegExp(`^/book/#${firstOf(5)}$`));
     const facts = JSON.parse(await page.locator("#notebook-facts").textContent());
     await did(Object.fromEntries(written.map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
+    // Then the next class, which doesn't wait for those two games, and nothing after it.
+    const next = books.find(({ folder }) => folder === "201/").project.files.flatMap(({ files }) => files).filter(({ path }) => path);
+    await leadsTo(`Continue: ${next[0].title}`, /^\/book\/201\/#one-job$/);
+    assert.equal(await chapter("201-1").getAttribute("data-state"), "current");
+    await page.getByText("Object-Oriented Design: 0 of 6 chapters completed").waitFor();
+    await did(Object.fromEntries(next.map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
+    assert.equal(await chapter("201-1").getAttribute("data-state"), "completed");
     await page.locator("#up-to-date:visible").waitFor();
     assert.ok(!(await button.isVisible()), "nothing that isn't written is suggested");
     assert.deepEqual(errors, []);
   },
-  async "every book in its folder has all of its lessons, and only 101 is linked"() {
+  async "every book in its folder has all of its lessons, and is linked"() {
     const { page, errors, go } = await open();
     const home = await readFile("dist/index.html", "utf8");
+    const { state } = await import(pathToFileURL("src/lib/matrix.ts"));
+    assert.deepEqual(books.map(({ folder }) => folder.slice(0, -1) || "101").sort(), Object.keys(state).sort(), "the open classes are those with a book");
     const ids = [];
     for (const { folder, lessons, project } of books) {
       const files = project.files.flatMap((entry) => entry.files ?? [entry]);
       ids.push(...files.map(({ id }) => id));
       assert.deepEqual(files.flatMap(({ path }) => path ?? []).sort(), lessons, `course/${folder}`);
-      if (folder) assert.ok(!home.includes(`/book/${folder}`), `course/${folder} is not linked until it is approved`);
+      const number = folder.slice(0, -1);
+      if (folder) for (const { number: full, files } of project.files) {
+        const chapter = `${number}-${full.split(".")[1]}`;
+        assert.ok(home.includes(`data-chapter="${chapter}"`));
+        await go(`/course/${chapter}/`);
+        assert.deepEqual(await page.locator(".panel .topics a").evaluateAll((all) => all.map((a) => a.getAttribute("href"))), files.filter(({ path }) => path).map(({ id }) => `/book/${folder}#${id}`));
+      }
       await go(`/book/${folder}`);
+      assert.equal(await page.locator('meta[name="robots"]').count(), 0);
+      assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), `https://jacquardacademy.com/book/${folder}`);
       await page.getByRole("navigation", { name: "Files" }).getByRole("heading", { name: project.title }).waitFor();
       await page.locator("section:visible h1").waitFor();
     }
@@ -557,7 +579,7 @@ const parts = {
     assert.equal(map.status, 200);
     const addresses = [...(await map.text()).matchAll(/<loc>https:\/\/jacquardacademy\.com([^<]+)/g)].map(([, path]) => path);
     assert.ok(addresses.length > 10);
-    assert.ok(addresses.includes("/matrix/"));
+    for (const path of ["/matrix/", "/book/", "/book/201/", "/notebooks/one-job/"]) assert.ok(addresses.includes(path), path);
     for (const path of addresses) assert.equal((await fetch(base + path)).status, 200, path);
     assert.match(home, /<title>Jacquard Academy: Free/);
     assert.equal((await fetch(`${base}/art/share.png`)).status, 200);

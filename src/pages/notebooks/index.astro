@@ -1,21 +1,4 @@
 ---
-import NotebookFacts from "../../components/NotebookFacts.astro";
-import Page from "../../layouts/Page.astro";
-import { notebookPath } from "../../lib/books";
-import { notebooks } from "../../lib/notebooks";
+/** This was the list of lessons that were being reviewed. They are all in their books now. */
+return Astro.redirect("/", 301);
 ---
-<Page title="New lessons" description="Lessons that are still being reviewed.">
-  <h1>New lessons</h1>
-  <p>These lessons are still being reviewed. Your progress is saved in this browser.</p>
-  <ul class="panel">
-    {notebooks.filter(({ open }) => !open).map(({ id, title, goal }) => <li data-topic={id}><a href={notebookPath(id)}>{title}</a> <span class="status">Not started</span><br />{goal}</li>)}
-  </ul>
-  <NotebookFacts />
-</Page>
-<script>
-  import { Learner } from "../../scripts/learner";
-  import { showTopics } from "../../scripts/topics";
-  const learner = await Learner.open();
-  showTopics((id) => ({ status: learner.status(id), percent: learner.percent(id) }));
-</script>
-<style>h1 { margin-bottom: 1rem; } ul { list-style: none; margin: 0; } li + li { margin-top: 1rem; } a { font-weight: 700; } .status { margin-left: .8rem; color: var(--soft); font-size: .92rem; }</style>

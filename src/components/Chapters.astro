@@ -1,30 +1,31 @@
 ---
-/** The classes, one below the other in the order to take them. The first has its chapters in it; src/scripts/chapters.ts adds how far the learner is. */
-import { course } from "../lib/course";
+/** The classes, one below the other in the order to take them. Those that are open have their chapters in them; src/scripts/chapters.ts adds how far the learner is. */
+import { classes, course } from "../lib/course";
 import { order } from "../lib/matrix";
 import ClassBox from "./ClassBox.astro";
 ---
 <p class="key"><span>Open now</span> <span class="later">Not built yet</span></p>
-<ClassBox number={101} open>
-  <ol>
-    {course.map((chapter, i) => (
-      <li class="chapter" data-chapter={chapter.id} data-state={i === 0 ? "current" : "open"}>
+{order.map((number) => {
+  const open = classes.find((one) => one.number === String(number));
+  return open ? <ClassBox number={number} open={number === order[0]}><ol>
+    {open.chapters.map((chapter) => (
+      <li class="chapter" data-chapter={chapter.id} data-state={chapter === course[0] ? "current" : "open"}>
         <div class="learn">
-          <div class="top"><h3>{chapter.id}. <span class="name">{chapter.title}</span></h3> <span class="where"></span></div>
+          <div class="top"><h3>{chapter.number}. <span class="name">{chapter.title}</span></h3> <span class="where"></span></div>
           <p class="what">{chapter.about}</p>
           <div class="bar" aria-hidden="true" hidden><i></i></div>
         </div>
-        <p class="milestone"><span class="kind">Milestone</span> <span class="name">{chapter.milestone.title}</span></p>
+        {chapter.milestone && <p class="milestone"><span class="kind">Milestone</span> <span class="name">{chapter.milestone.title}</span></p>}
       </li>
     ))}
-  </ol>
-</ClassBox>
-{order.filter((number) => number !== 101).map((number) => <ClassBox number={number} />)}
+  </ol></ClassBox> : <ClassBox number={number} />;
+})}
 <style>
   .key { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1rem; margin: 0 0 1rem; font-size: .85rem; } .key span { padding: .1rem .7rem; border: 2px solid var(--soft); border-radius: 4px; }
   .key .later { border: 3px dotted var(--soft); }
   ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
   .chapter { display: grid; grid-template-columns: 1fr 17rem; overflow: hidden; border: 1px solid var(--rule); border-radius: 4px; }
+  .chapter:not(:has(.milestone)) { grid-template-columns: 1fr; }
   .learn { position: relative; min-width: 0; padding: .9rem 1.2rem 1rem; }
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; } .where { color: var(--soft); font-size: .92rem; white-space: nowrap; }
   h3 { margin: 0 0 .3rem; font-size: 1.2rem; color: var(--crimson); }

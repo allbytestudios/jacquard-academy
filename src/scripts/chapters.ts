@@ -1,7 +1,6 @@
-import { lessonPath } from "../lib/books";
-import { course, title, type Chapter } from "../lib/course";
+import { classes, course } from "../lib/course";
 import type { Learner } from "./learner";
-import { hasStarted } from "./next-up";
+import { hasStarted, isDone, nextUp } from "./next-up";
 
 /** Puts a link where the page has only a name, or only a new address on a link that is there. */
 function link(place: Element, href: string): void {
@@ -12,24 +11,24 @@ function link(place: Element, href: string): void {
 
 /**
  * Shows how far the learner is in each chapter. Nothing is locked, so everything that is written gets its link. The one
- * to go on with is the first whose milestone isn't completed.
+ * to go on with is where the button at the top leads.
  */
 export function showChapters(learner: Learner): void {
   const { progress } = learner;
   const started = hasStarted(learner);
-  const isDone = ({ milestone }: Chapter) => progress.isMilestoneDone(milestone.id);
-  const here = course.find((chapter) => !isDone(chapter));
+  const here = nextUp(learner)?.chapter;
   for (const chapter of course) {
     const box = document.querySelector<HTMLElement>(`[data-chapter="${chapter.id}"]`)!;
-    const { topics, milestone: { id: game, href } } = chapter;
-    const written = topics.filter(({ ready }) => ready).map(({ id }) => id);
-    const state = isDone(chapter) ? "completed" : written.length === 0 ? "soon" : chapter === here ? "current" : "open";
+    const { topics, milestone } = chapter;
+    const done = isDone(learner, chapter);
+    const written = topics.filter(({ ready }) => ready);
+    const state = done ? "completed" : written.length === 0 ? "soon" : chapter === here ? "current" : "open";
     box.dataset.state = state;
     if (state === "current") box.setAttribute("aria-current", "step");
     else box.removeAttribute("aria-current");
 
     const percent = learner.percentOf(topics);
-    const lessonsDone = written.filter((id) => learner.status(id) === "completed").length;
+    const lessonsDone = written.filter(({ id }) => learner.status(id) === "completed").length;
     const far = `${lessonsDone} of ${topics.length} lessons completed`;
     box.querySelector(".where")!.textContent =
       state === "completed" ? "✓ Completed"
@@ -42,18 +41,21 @@ export function showChapters(learner: Learner): void {
     bar.querySelector("i")!.style.width = `${percent}%`;
 
     // To the learner's next lesson in the chapter. The others are listed next to it there.
-    const next = learner.next(topics)?.id ?? written[0];
-    if (next) link(box.querySelector("h3")!, lessonPath(next));
+    const next = learner.next(topics) ?? written[0];
+    if (next) link(box.querySelector("h3")!, next.href);
+    if (!milestone) continue;
     const row = box.querySelector<HTMLElement>(".milestone")!;
-    row.dataset.status = progress.status(game);
-    if (href) link(row, href);
-    else if (!isDone(chapter)) {
+    row.dataset.status = progress.status(milestone.id);
+    if (milestone.href) link(row, milestone.href);
+    else if (!done) {
       row.dataset.status = "soon"; // It isn't written yet.
       row.querySelector(".kind")!.textContent = "Milestone · Coming soon";
     }
   }
-  const completed = course.filter(isDone).length;
+  // Of the class they are in, or the last one when nothing is left to do.
+  const { title, chapters } = classes.find(({ chapters }) => here && chapters.includes(here)) ?? classes.at(-1)!;
+  const completed = chapters.filter((chapter) => isDone(learner, chapter)).length;
   const count = document.getElementById("chapters-done")!;
-  count.textContent = `${title}: ${completed} of ${course.length} chapters completed`;
+  count.textContent = `${title}: ${completed} of ${chapters.length} chapters completed`;
   count.hidden = !started;
 }

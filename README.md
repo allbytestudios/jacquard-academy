@@ -5,7 +5,7 @@ The website for [jacquardacademy.com](https://jacquardacademy.com): free coding 
 The site is live. Deploys are started by hand: the "Build and deploy" workflow on GitHub.
 
 - No accounts, tracking or ads. Progress stays in the learner's own browser.
-- The lessons are in `course/`: a list for each book (`project.json`) and a `.jnote` file for each lesson. Class 101 is in `course/` itself, and is what the front page and `/book/` show.
+- The lessons are in `course/`: a list for each book (`project.json`) and a `.jnote` file for each lesson. Class 101 is in `course/` itself, at `/book/`. The others are in a folder with their number, at `/book/201/` and so on. Every book there is on the front page; `state` in `src/lib/matrix.ts` must name it too.
 - The games, the code editor and the frame that shows the lessons come from [Lasse Engine](https://github.com/allbytestudios/lasse-engine). This repo holds the lessons, the pages and the deploy.
 
 ## Working on it

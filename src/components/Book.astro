@@ -1,6 +1,5 @@
 ---
 /** What a chapter of the class teaches, and its lessons, with the status of each. */
-import { lessonPath } from "../lib/books";
 import type { Chapter } from "../lib/course";
 interface Props { chapter: Chapter }
 const { chapter: { about, topics, milestone } } = Astro.props;
@@ -8,12 +7,12 @@ const { chapter: { about, topics, milestone } } = Astro.props;
 <p class="about">{about}</p>
 <h2>Lessons</h2>
 <ul class="topics">
-  {topics.map(({ id, title, number, ready }) => ready
-    ? <li data-topic={id}><a href={lessonPath(id)}>{number} {title}</a><span class="status">Not started</span></li>
+  {topics.map(({ id, title, number, href, ready }) => ready
+    ? <li data-topic={id}><a href={href}>{number} {title}</a><span class="status">Not started</span></li>
     : <li class="later"><span class="name">{number} {title}</span><span class="status">Coming soon</span></li>)}
 </ul>
-<h2 class="game"><span>Milestone</span> {milestone.href ? <a href={milestone.href}>{milestone.title}</a> : <b class="name">{milestone.title}</b>}</h2>
-{!milestone.href && <p class="later">Coming soon</p>}
+{milestone && <h2 class="game"><span>Milestone</span> {milestone.href ? <a href={milestone.href}>{milestone.title}</a> : <b class="name">{milestone.title}</b>}</h2>}
+{milestone && !milestone.href && <p class="later">Coming soon</p>}
 <style>
   .about { margin: 0 0 .75rem; }
   .topics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0 2rem; }

@@ -20,11 +20,12 @@ show();
 document.getElementById("unsaved")!.hidden = device.lasting;
 // Only in a local draft, for looking at the page of someone who has finished everything.
 const complete = document.getElementById("complete");
-const allDone = () => course.every(({ milestone }) => progress.isMilestoneDone(milestone.id));
+const milestones = course.flatMap(({ milestone }) => milestone ?? []);
+const allDone = () => milestones.every((milestone) => progress.isMilestoneDone(milestone.id));
 const label = () => { if (complete) complete.textContent = `Draft only: ${allDone() ? "forget" : "complete"} every milestone`; };
 complete?.addEventListener("click", () => {
   const done = allDone();
-  for (const { milestone } of course) done ? progress.forgetMilestone(milestone.id) : progress.completeMilestone(milestone.id);
+  for (const milestone of milestones) done ? progress.forgetMilestone(milestone.id) : progress.completeMilestone(milestone.id);
   show();
   label();
 });

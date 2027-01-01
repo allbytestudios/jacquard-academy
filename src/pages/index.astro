@@ -3,7 +3,6 @@ import Chapters from "../components/Chapters.astro";
 import NotebookFacts from "../components/NotebookFacts.astro";
 import Page from "../layouts/Page.astro";
 import engine from "../engine.json";
-import { lessonPath } from "../lib/books";
 import { course } from "../lib/course";
 ---
 <Page title="Jacquard Academy">
@@ -13,7 +12,7 @@ import { course } from "../lib/course";
     <p class="lede">Write real code from your first lesson. Learn to design, build, test, and organize software, starting with simple games and working toward complex systems. Every lesson follows <a href="/about/#steps">industry standards</a>: review the spec, confirm the tests and edge cases, develop the code, and verify the delivery. These are the foundations of software development, whether you write the code yourself or work with AI.</p>
     <p class="free">Free and open to everyone. No account or installation required.</p>
     <p id="chapters-done" class="count" hidden></p>
-    <p class="go"><a id="go" class="button primary" href={lessonPath(course[0]!.topics[0]!.id)}>Start the first lesson</a> <a class="button" href="/matrix/">View as a grid</a></p>
+    <p class="go"><a id="go" class="button primary" href={course[0]!.topics[0]!.href}>Start the first lesson</a> <a class="button" href="/matrix/">View as a grid</a></p>
     <p id="up-to-date" hidden>You’ve reached the end of what’s here so far. The next part is on its way.</p>
   </div>
   <p id="unsaved" class="panel" hidden>This browser is blocking storage, so your progress will be lost when you close the page.</p>
