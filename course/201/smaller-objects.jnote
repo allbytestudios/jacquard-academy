@@ -1,0 +1,747 @@
+---
+jnote: 1
+id: smaller-objects
+title: Building objects from smaller ones
+goal: Put a large object together from small ones that each do one thing, and exchange them when you need to.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The fox can attack, wear armor, drink potions and carry a bag. If all of that is in one class, it gets longer and longer. And when the bear should wear armor, too, you'd have to copy that part.
+
+You already know what to do with a function that does too much: split it. Objects can be split in the same way.
+
+```ts
+class Weapon {
+  name: string;
+  strength: number;
+
+  constructor(name: string, strength: number) {
+    this.name = name;
+    this.strength = strength;
+  }
+}
+
+class Fighter {
+  name: string;
+  private weapon: Weapon;
+
+  constructor(name: string, weapon: Weapon) {
+    this.name = name;
+    this.weapon = weapon;
+  }
+
+  attack(): number {
+    return this.weapon.strength;
+  }
+
+  take(weapon: Weapon): void {
+    this.weapon = weapon;
+  }
+}
+
+const fox = new Fighter("Fox", new Weapon("stick", 2));
+console.log(fox.attack());
+
+fox.take(new Weapon("sword", 6));
+console.log(fox.attack());
+```
+
+The fighter **has** a weapon. It doesn't know how strong it is. When it attacks, it asks the weapon. Building an object from other objects is called **composition**.
+
+It has three advantages:
+
+- **Small parts are easy to understand and to test.** You can test a weapon without a fighter.
+- **You can use them again.** The bear can have a weapon as well, without copying anything.
+- **You can exchange them while the program is running.** The fox got a better weapon in the middle of the program.
+
+### Let the part do the work {#armor-part}
+
+The best parts aren't only data. They also have the methods that belong to that data. Then the large object just passes the question on.
+
+Write the body of `damageTaken` in `Armor`. It takes the strength of a hit and gives back the damage that's left, a **number** that's never less than 0. The armor takes away its `thickness`. Then let `Fighter` use it in `receive`.
+
+```ts
+class Armor {
+  private thickness: number;
+
+  constructor(thickness: number) {
+    this.thickness = thickness;
+  }
+
+  damageTaken(strength: number): number {
+    return strength;
+  }
+}
+
+class Fighter {
+  health = 20;
+  private armor: Armor;
+
+  constructor(armor: Armor) {
+    this.armor = armor;
+  }
+
+  receive(strength: number): void {
+    this.health = this.health - strength;
+  }
+}
+
+const bear = new Fighter(new Armor(3));
+bear.receive(5);
+```
+
+```test
+the armor takes away 3
+  expect bear.health === 18
+thick armor stops everything
+  expect new Armor(9).damageTaken(4) === 0
+no armor at all
+  expect new Armor(0).damageTaken(4) === 4
+```
+
+::: Hint
+In `receive`, take away `this.armor.damageTaken(strength)`.
+:::
+
+::: One way to do it
+```ts solution
+class Armor {
+  private thickness: number;
+
+  constructor(thickness: number) {
+    this.thickness = thickness;
+  }
+
+  damageTaken(strength: number): number {
+    return this.thickness > strength ? 0 : strength - this.thickness;
+  }
+}
+
+class Fighter {
+  health = 20;
+  private armor: Armor;
+
+  constructor(armor: Armor) {
+    this.armor = armor;
+  }
+
+  receive(strength: number): void {
+    this.health = this.health - this.armor.damageTaken(strength);
+  }
+}
+
+const bear = new Fighter(new Armor(3));
+bear.receive(5);
+```
+:::
+
+### Parts with an interface
+
+It gets really useful together with the last lesson. If the part is described by an interface, the large object works with every kind of it, even with kinds that nobody has thought of yet:
+
+```ts
+interface Weapon {
+  hit(): number;
+}
+
+class Sword implements Weapon {
+  hit(): number {
+    return 6;
+  }
+}
+
+class Bow implements Weapon {
+  private arrows = 1;
+
+  hit(): number {
+    if (this.arrows === 0) {
+      return 0;
+    }
+    this.arrows = this.arrows - 1;
+    return 9;
+  }
+}
+
+class Fighter {
+  private weapon: Weapon;
+
+  constructor(weapon: Weapon) {
+    this.weapon = weapon;
+  }
+
+  attack(): number {
+    return this.weapon.hit();
+  }
+}
+
+const archer = new Fighter(new Bow());
+console.log(archer.attack());
+console.log(archer.attack());
+```
+
+The fighter doesn't know anything about arrows. That's the bow's business.
+
+### Who owns the part?
+
+A part is an object, so two others can share it. Sometimes that's right: two players look at the same map. But if two archers get the same bow, they also share its arrows. Decide which one you want, as you did in Two names for the same object.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### One bow for two {#one-bow}
+
+What does this print?
+
+```ts
+class Bow {
+  arrows = 2;
+
+  shoot(): void {
+    this.arrows = this.arrows - 1;
+  }
+}
+
+class Archer {
+  bow: Bow;
+
+  constructor(bow: Bow) {
+    this.bow = bow;
+  }
+}
+
+const bow = new Bow();
+const ana = new Archer(bow);
+const ben = new Archer(bow);
+
+ana.bow.shoot();
+
+console.log(ana.bow.arrows);
+console.log(ben.bow.arrows);
+```
+
+::: Why does it print that?
+There's only one bow, and both archers refer to it. When Ana shoots, Ben has one arrow less, too.
+:::
+
+Give each archer a bow of their own, so that it prints `1` and `2`.
+
+```test
+only Ana has used an arrow
+  prints "1"
+  prints "2"
+```
+
+::: One way to do it
+```ts solution
+class Bow {
+  arrows = 2;
+
+  shoot(): void {
+    this.arrows = this.arrows - 1;
+  }
+}
+
+class Archer {
+  bow: Bow;
+
+  constructor(bow: Bow) {
+    this.bow = bow;
+  }
+}
+
+const ana = new Archer(new Bow());
+const ben = new Archer(new Bow());
+
+ana.bow.shoot();
+
+console.log(ana.bow.arrows);
+console.log(ben.bow.arrows);
+```
+:::
+
+### Exchanged in the middle {#exchanged-part}
+
+What does this print?
+
+```ts
+class Engine {
+  speed: number;
+
+  constructor(speed: number) {
+    this.speed = speed;
+  }
+}
+
+class Car {
+  engine: Engine;
+
+  constructor(engine: Engine) {
+    this.engine = engine;
+  }
+
+  drive(hours: number): number {
+    return this.engine.speed * hours;
+  }
+}
+
+const slow = new Engine(50);
+const car = new Car(slow);
+car.engine = new Engine(80);
+
+console.log(car.drive(2));
+console.log(slow.speed);
+```
+
+::: Why does it print that?
+The car has a new engine, so it drives 160. The old engine still exists, and nothing about it has changed.
+:::
+
+Change one number, so that the car drives `200` in two hours.
+
+```test
+the new engine is faster
+  prints "200"
+  prints "50"
+```
+
+::: One way to do it
+```ts solution
+class Engine {
+  speed: number;
+
+  constructor(speed: number) {
+    this.speed = speed;
+  }
+}
+
+class Car {
+  engine: Engine;
+
+  constructor(engine: Engine) {
+    this.engine = engine;
+  }
+
+  drive(hours: number): number {
+    return this.engine.speed * hours;
+  }
+}
+
+const slow = new Engine(50);
+const car = new Car(slow);
+car.engine = new Engine(100);
+
+console.log(car.drive(2));
+console.log(slow.speed);
+```
+:::
+
+## Development
+
+### Take the bag out {#split-bag}
+
+`Hero` does two things: it has health, and it manages what's in the bag. Move everything about the bag into a class `Bag` with these methods:
+
+- `add(item)` puts something in, if there are fewer than 3 things in the bag. It gives back whether it worked.
+- `count()` gives back how many things are in it.
+
+The hero gets a property `bag` with a new `Bag`, and keeps only its health.
+
+```ts
+class Hero {
+  health = 12;
+  private items: string[] = [];
+
+  addItem(item: string): boolean {
+    if (this.items.length >= 3) {
+      return false;
+    }
+    this.items.push(item);
+    return true;
+  }
+
+  countItems(): number {
+    return this.items.length;
+  }
+}
+
+const hero = new Hero();
+```
+
+```test
+a new bag is empty
+  expect hero.bag.count() === 0
+it takes three things, but not four
+  expect [hero.bag.add("map"), hero.bag.add("key"), hero.bag.add("rope"), hero.bag.add("lamp")].join(" ") === "true true true false"
+a bag works without a hero
+  expect new Bag().add("map") === true
+the hero still has health
+  expect hero.health === 12
+```
+
+::: Hint
+The body of `addItem` can move into `Bag` as it is. In `Hero`, one line takes its place: `bag = new Bag();`.
+:::
+
+::: One way to do it
+```ts solution
+class Bag {
+  private items: string[] = [];
+
+  add(item: string): boolean {
+    if (this.items.length >= 3) {
+      return false;
+    }
+    this.items.push(item);
+    return true;
+  }
+
+  count(): number {
+    return this.items.length;
+  }
+}
+
+class Hero {
+  health = 12;
+  bag = new Bag();
+}
+
+const hero = new Hero();
+```
+:::
+
+### A weapon around a weapon {#poisoned-weapon}
+
+Any weapon can be poisoned. It then does 2 more damage with each hit, but only if it does any damage at all. Write the class `Poisoned`. It's a weapon itself, and it gets another weapon in its constructor.
+
+```ts
+interface Weapon {
+  hit(): number;
+}
+
+class Sword implements Weapon {
+  hit(): number {
+    return 6;
+  }
+}
+
+class BrokenSword implements Weapon {
+  hit(): number {
+    return 0;
+  }
+}
+
+const sword = new Sword();
+```
+
+```test
+a poisoned sword
+  expect new Poisoned(sword).hit() === 8
+a broken sword stays harmless
+  expect new Poisoned(new BrokenSword()).hit() === 0
+the sword itself hasn't changed
+  expect sword.hit() === 6
+you can even do it twice
+  expect new Poisoned(new Poisoned(sword)).hit() === 10
+```
+
+::: Hint 1
+`Poisoned` has one private property, the other weapon.
+:::
+
+::: Hint 2
+In `hit`, ask the other weapon first, and store its damage.
+:::
+
+::: One way to do it
+```ts solution
+interface Weapon {
+  hit(): number;
+}
+
+class Sword implements Weapon {
+  hit(): number {
+    return 6;
+  }
+}
+
+class BrokenSword implements Weapon {
+  hit(): number {
+    return 0;
+  }
+}
+
+class Poisoned implements Weapon {
+  private weapon: Weapon;
+
+  constructor(weapon: Weapon) {
+    this.weapon = weapon;
+  }
+
+  hit(): number {
+    const damage = this.weapon.hit();
+    return damage > 0 ? damage + 2 : 0;
+  }
+}
+
+const sword = new Sword();
+```
+:::
+
+::: Decorators {later 301}
+An object that wraps another one, has the same interface and adds something is called a **decorator**. You've just written one.
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#shared-default}
+
+Every guard should start with a lamp of its own. But if one guard switches the lamp on, it's on for all of them. Fix it.
+
+```ts
+class Lamp {
+  on = false;
+}
+
+const lamp = new Lamp();
+
+class Guard {
+  lamp = lamp;
+}
+
+const first = new Guard();
+const second = new Guard();
+first.lamp.on = true;
+
+const secondIsOn = second.lamp.on;
+```
+
+```test
+only the first lamp is on
+  expect secondIsOn is false
+  expect first.lamp.on === true
+```
+
+::: Hint
+How many times does `new Lamp()` run?
+:::
+
+::: One way to do it
+```ts solution
+class Lamp {
+  on = false;
+}
+
+class Guard {
+  lamp = new Lamp();
+}
+
+const first = new Guard();
+const second = new Guard();
+first.lamp.on = true;
+
+const secondIsOn = second.lamp.on;
+```
+:::
+
+### Everything at once {#fighter-with-parts}
+
+Write the body of `attack` in `Fighter`. It hits the other fighter with its own weapon, and the other one loses what its armor doesn't stop. The health is never less than 0.
+
+```ts
+interface Weapon {
+  hit(): number;
+}
+
+interface Armor {
+  damageTaken(strength: number): number;
+}
+
+class Fighter {
+  health: number;
+  private weapon: Weapon;
+  private armor: Armor;
+
+  constructor(health: number, weapon: Weapon, armor: Armor) {
+    this.health = health;
+    this.weapon = weapon;
+    this.armor = armor;
+  }
+
+  attack(other: Fighter): void {
+  }
+}
+
+const sword: Weapon = { hit: () => 6 };
+const leather: Armor = { damageTaken: (strength) => strength - 1 };
+
+const fox = new Fighter(12, sword, leather);
+const bear = new Fighter(8, sword, leather);
+
+fox.attack(bear);
+const afterOne = bear.health;
+fox.attack(bear);
+const afterTwo = bear.health;
+```
+
+```test
+the bear loses 5
+  expect afterOne is 3
+then it has nothing left
+  expect afterTwo is 0
+the fox hasn't lost anything
+  expect fox.health === 12
+```
+
+::: Hint
+You need the weapon of `this` and the armor of `other`. Inside the class, you can use the private parts of both.
+:::
+
+::: One way to do it
+```ts solution
+interface Weapon {
+  hit(): number;
+}
+
+interface Armor {
+  damageTaken(strength: number): number;
+}
+
+class Fighter {
+  health: number;
+  private weapon: Weapon;
+  private armor: Armor;
+
+  constructor(health: number, weapon: Weapon, armor: Armor) {
+    this.health = health;
+    this.weapon = weapon;
+    this.armor = armor;
+  }
+
+  attack(other: Fighter): void {
+    const damage = other.armor.damageTaken(this.weapon.hit());
+    other.health = damage > other.health ? 0 : other.health - damage;
+  }
+}
+
+const sword: Weapon = { hit: () => 6 };
+const leather: Armor = { damageTaken: (strength) => strength - 1 };
+
+const fox = new Fighter(12, sword, leather);
+const bear = new Fighter(8, sword, leather);
+
+fox.attack(bear);
+const afterOne = bear.health;
+fox.attack(bear);
+const afterTwo = bear.health;
+```
+:::
+
+### Is it worth its own class? {#worth-a-class}
+
+A `Player` has a first name and a last name, and a method that puts them together. Someone suggests a class `FullName` with both of them. What do you think?
+
+Decide first, and then open the answers.
+
+::: Yes, small parts are always better
+Every part has a price, too: one more class to find, to read and to create. Here, it would hold two strings.
+:::
+
+::: Not yet
+**This is the best choice.** Two properties and one short method are easy to understand where they are. If names get rules of their own, or if other objects need them, too, it's time for a class.
+:::
+
+## More practice {optional}
+
+### A clock with parts {#alarm-clock}
+
+Write the body of `tick` and `isRinging` in `AlarmClock`. The clock has a counter for the minutes. With each `tick`, one minute goes by. It rings as soon as the minutes have reached the time that was set.
+
+```ts
+class Counter {
+  private value = 0;
+
+  increase(): void {
+    this.value = this.value + 1;
+  }
+
+  current(): number {
+    return this.value;
+  }
+}
+
+class AlarmClock {
+  private minutes = new Counter();
+  private ringsAt: number;
+
+  constructor(ringsAt: number) {
+    this.ringsAt = ringsAt;
+  }
+
+  tick(): void {
+  }
+
+  isRinging(): boolean {
+    return false;
+  }
+}
+
+const clock = new AlarmClock(2);
+clock.tick();
+const afterOne = clock.isRinging();
+clock.tick();
+const afterTwo = clock.isRinging();
+```
+
+```test
+it rings after two minutes
+  expect afterOne is false
+  expect afterTwo is true
+one that rings right away
+  expect new AlarmClock(0).isRinging() === true
+```
+
+::: One way to do it
+```ts solution
+class Counter {
+  private value = 0;
+
+  increase(): void {
+    this.value = this.value + 1;
+  }
+
+  current(): number {
+    return this.value;
+  }
+}
+
+class AlarmClock {
+  private minutes = new Counter();
+  private ringsAt: number;
+
+  constructor(ringsAt: number) {
+    this.ringsAt = ringsAt;
+  }
+
+  tick(): void {
+    this.minutes.increase();
+  }
+
+  isRinging(): boolean {
+    return this.minutes.current() >= this.ringsAt;
+  }
+}
+
+const clock = new AlarmClock(2);
+clock.tick();
+const afterOne = clock.isRinging();
+clock.tick();
+const afterTwo = clock.isRinging();
+```
+:::

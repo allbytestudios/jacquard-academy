@@ -116,5 +116,11 @@
   "structuredClone": {"title":"structuredClone","what":"Makes a deep copy: a new object or array in which everything inside is new as well.","example":"const copy = structuredClone(game);","topic":"deep-copies.jnote"},
   ".map": {"title":"map","what":"Calls a function for each value of an array, and gives you a new array with the results.","example":"[1, 2].map((value) => value * 2) // [2, 4]","topic":"map-filter-reduce.jnote"},
   ".filter": {"title":"filter","what":"Gives you a new array with only the values for which a function says `true`.","example":"[1, 5].filter((value) => value > 3) // [5]","topic":"map-filter-reduce.jnote"},
-  ".reduce": {"title":"reduce","what":"Combines all the values of an array into one. The function gets the result so far and the next value. The start value comes last.","example":"[1, 2, 3].reduce((sum, value) => sum + value, 0) // 6","topic":"map-filter-reduce.jnote"}
+  ".reduce": {"title":"reduce","what":"Combines all the values of an array into one. The function gets the result so far and the next value. The start value comes last.","example":"[1, 2, 3].reduce((sum, value) => sum + value, 0) // 6","topic":"map-filter-reduce.jnote"},
+  "implements": {"title":"implements","what":"A promise that the class has everything that the interface describes. If something is missing, you get a red line.","example":"class Wolf implements Attacker {","topic":"many-kinds.jnote"},
+  "extends": {"title":"extends","what":"Builds a class on another one. It gets everything that the other class has, and can add to it or replace it.","example":"class BossBear extends Bear {","topic":"inheritance.jnote"},
+  "super": {"title":"super","what":"The parent class. `super.attack()` calls the parent's version of a method, and `super(…)` calls its constructor.","example":"return super.attack() + 2;","topic":"inheritance.jnote"},
+  ".min": {"title":"min","what":"Gives you the smallest of several numbers.","example":"Math.min(3, 8) // 3","topic":"always-true.jnote"},
+  ".max": {"title":"max","what":"Gives you the largest of several numbers.","example":"Math.max(3, 8) // 8","topic":"always-true.jnote"},
+  ".join": {"title":"join","what":"Puts the values of an array together into one string, with something between them.","example":"[\"a\", \"b\"].join(\" \") // \"a b\"","topic":"always-true.jnote"}
 }

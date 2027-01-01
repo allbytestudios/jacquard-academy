@@ -1,0 +1,714 @@
+---
+jnote: 1
+id: always-true
+title: Rules that always hold
+goal: Say which rules an object follows at any time, and make sure that nobody can break them.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+A creature has 12 health. Later, the bar on the screen shows 15 of 12. Somewhere in the program, a potion gave it too much. But where?
+
+```ts
+class Creature {
+  health = 12;
+  maxHealth = 12;
+}
+
+const fox = new Creature();
+
+fox.health = fox.health - 2;
+fox.health = fox.health + 5;
+
+console.log(fox.health + " of " + fox.maxHealth);
+```
+
+Everyone who changes `health` has to remember the limit. If there are 20 places, one of them will forget it. And you see the mistake much later, somewhere else.
+
+### Say what's always true
+
+Write the rule down first: **the health is never less than 0, and never more than `maxHealth`.** A rule like that, which is true for an object at any time, is called an **invariant**. It's something that never varies.
+
+Then build the class so that nobody can break it:
+
+```ts
+class Creature {
+  // Always true: 0 <= health <= maxHealth
+  private health: number;
+  private maxHealth: number;
+
+  constructor(maxHealth: number) {
+    this.maxHealth = maxHealth;
+    this.health = maxHealth;
+  }
+
+  change(amount: number): void {
+    this.health = Math.min(this.maxHealth, Math.max(0, this.health + amount));
+  }
+
+  currentHealth(): number {
+    return this.health;
+  }
+}
+
+const fox = new Creature(12);
+
+fox.change(-2);
+fox.change(5);
+console.log(fox.currentHealth());
+
+fox.change(-100);
+console.log(fox.currentHealth());
+```
+
+`Math.max(0, …)` gives you the larger of the two numbers, so the result is never less than 0. `Math.min(this.maxHealth, …)` gives you the smaller one, so it's never more than the limit.
+
+Three things keep the rule true:
+
+1. **The constructor** starts with values that follow it.
+2. **Every method that changes something** leaves the object in a state that follows it.
+3. **The properties are private,** so there's no way around the methods.
+
+To be sure, you only have to read this one class. It doesn't matter how large the rest of the program is.
+
+### What to do with a value that doesn't fit {#spend-gold}
+
+There are three ways:
+
+- **Make it fit,** like the health above. That's right when it's clear what people want.
+- **Refuse it,** and say so. That's right when doing half of it would be wrong.
+- **Stop with an error,** if it can only happen because of a mistake in the program. That's in the next chapter.
+
+In a wallet, the gold is never less than 0. Write the body of `spend`. It takes the amount out and gives back `true`. If there isn't enough gold, or if the amount is less than 0, it changes nothing and gives back `false`.
+
+```ts
+class Wallet {
+  // Always true: gold >= 0
+  private gold = 10;
+
+  spend(amount: number): boolean {
+    this.gold = this.gold - amount;
+    return true;
+  }
+
+  current(): number {
+    return this.gold;
+  }
+}
+
+const price = 7;
+const wallet = new Wallet();
+const worked = wallet.spend(price);
+const left = wallet.current();
+```
+
+```test
+there's enough gold
+  expect worked is true
+  expect left is 3
+all of it
+  given price = 10
+  expect worked is true
+  expect left is 0
+too expensive
+  given price = 11
+  expect worked is false
+  expect left is 10
+you can't get gold by spending less than nothing
+  given price = -5
+  expect worked is false
+  expect left is 10
+```
+
+::: Hint
+Check first, and change something only if everything's fine.
+:::
+
+::: One way to do it
+```ts solution
+class Wallet {
+  // Always true: gold >= 0
+  private gold = 10;
+
+  spend(amount: number): boolean {
+    if (amount < 0 || amount > this.gold) {
+      return false;
+    }
+    this.gold = this.gold - amount;
+    return true;
+  }
+
+  current(): number {
+    return this.gold;
+  }
+}
+
+const price = 7;
+const wallet = new Wallet();
+const worked = wallet.spend(price);
+const left = wallet.current();
+```
+:::
+
+### Rules about several values
+
+Many rules are about values that belong together. In a fight, `turn` is the position of whoever is next, so it always has to be a position in the array of fighters. If a fighter leaves, both have to change, in the same method. Between the two lines, the rule isn't true for a moment. That's all right, because nobody sees it.
+
+**The fewer values you store, the fewer rules you need.** Don't store the number of fighters next to the array, because `fighters.length` can't be wrong. If you can calculate something, calculate it.
+
+### Let the type help
+
+Some rules can be written as a type, and then nobody can break them at all. `state: "awake" | "asleep"` is better than two booleans `isAwake` and `isAsleep`, which could both be `true`.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Around the limit {#team-limit}
+
+A team never has more than two members. What does this print?
+
+```ts
+class Team {
+  // Always true: at most 2 members
+  private members: string[] = [];
+
+  join(name: string): void {
+    if (this.members.length < 2) {
+      this.members.push(name);
+    }
+  }
+
+  everyone(): string[] {
+    return this.members;
+  }
+}
+
+const team = new Team();
+team.join("Fox");
+team.join("Owl");
+team.join("Bear");
+team.everyone().push("Wolf");
+
+console.log(team.everyone().length);
+```
+
+::: Why does it print that?
+`join` refuses the bear. But `everyone` hands out the array itself, so the wolf gets in around the rule.
+:::
+
+Repair the class, so that the program prints `2`.
+
+```test
+nobody gets in through the back door
+  prints "2"
+the members are still the right ones
+  expect team.everyone().join(" ") === "Fox Owl"
+```
+
+::: Hint
+Give back a copy, as in Keeping the inside private.
+:::
+
+::: One way to do it
+```ts solution
+class Team {
+  // Always true: at most 2 members
+  private members: string[] = [];
+
+  join(name: string): void {
+    if (this.members.length < 2) {
+      this.members.push(name);
+    }
+  }
+
+  everyone(): string[] {
+    return [...this.members];
+  }
+}
+
+const team = new Team();
+team.join("Fox");
+team.join("Owl");
+team.join("Bear");
+team.everyone().push("Wolf");
+
+console.log(team.everyone().length);
+```
+:::
+
+### A wrong start {#wrong-start}
+
+The volume is always from 0 to 10. What does this print?
+
+```ts
+class Speaker {
+  // Always true: 0 <= volume <= 10
+  private volume: number;
+
+  constructor(volume: number) {
+    this.volume = volume;
+  }
+
+  louder(): void {
+    if (this.volume < 10) {
+      this.volume = this.volume + 1;
+    }
+  }
+
+  current(): number {
+    return this.volume;
+  }
+}
+
+const speaker = new Speaker(50);
+speaker.louder();
+
+console.log(speaker.current());
+```
+
+::: Why does it print that?
+`louder` follows the rule, but the constructor doesn't check anything. The object was wrong from the beginning.
+:::
+
+Repair the constructor. Values that are too high become 10, and values that are too low become 0.
+
+```test
+50 is too loud
+  prints "10"
+a low value
+  expect new Speaker(-3).current() === 0
+a value that fits
+  expect new Speaker(4).current() === 4
+```
+
+::: One way to do it
+```ts solution
+class Speaker {
+  // Always true: 0 <= volume <= 10
+  private volume: number;
+
+  constructor(volume: number) {
+    this.volume = Math.min(10, Math.max(0, volume));
+  }
+
+  louder(): void {
+    if (this.volume < 10) {
+      this.volume = this.volume + 1;
+    }
+  }
+
+  current(): number {
+    return this.volume;
+  }
+}
+
+const speaker = new Speaker(50);
+speaker.louder();
+
+console.log(speaker.current());
+```
+:::
+
+## Development
+
+### Whose turn is it? {#turn-order}
+
+`TurnOrder` knows who's next. The rule is: `turn` is always a position in `names`. Write the body of `next`. It goes on to the next one, and after the last one, it starts at the front again.
+
+```ts
+class TurnOrder {
+  // Always true: turn is a position in names, and names isn't empty
+  private names: string[];
+  private turn = 0;
+
+  constructor(first: string, ...others: string[]) {
+    this.names = [first, ...others];
+  }
+
+  current(): string {
+    return this.names[this.turn];
+  }
+
+  next(): void {
+    this.turn = this.turn + 1;
+  }
+}
+
+const order = new TurnOrder("Fox", "Bear");
+
+const first = order.current();
+order.next();
+const second = order.current();
+order.next();
+const third = order.current();
+```
+
+```test
+fox, bear, and the fox again
+  expect first is "Fox"
+  expect second is "Bear"
+  expect third is "Fox"
+```
+
+::: Hint
+With `%`, you get back to 0 when you reach the length of the array.
+:::
+
+::: One way to do it
+```ts solution
+class TurnOrder {
+  // Always true: turn is a position in names, and names isn't empty
+  private names: string[];
+  private turn = 0;
+
+  constructor(first: string, ...others: string[]) {
+    this.names = [first, ...others];
+  }
+
+  current(): string {
+    return this.names[this.turn];
+  }
+
+  next(): void {
+    this.turn = (this.turn + 1) % this.names.length;
+  }
+}
+
+const order = new TurnOrder("Fox", "Bear");
+
+const first = order.current();
+order.next();
+const second = order.current();
+order.next();
+const third = order.current();
+```
+:::
+
+The constructor asks for the first name separately. So nobody can create an empty turn order: the type doesn't allow it. The `...others` in an input collects all the other values in an array.
+
+### One value too many {#too-many-values}
+
+`Door` has two booleans that must never both be `true`. Replace them with one private property `state`, which can only be `"open"`, `"closed"` or `"locked"`. Write the methods so that they follow these rules:
+
+- `lock` only works if the door is closed.
+- `open` only works if the door isn't locked.
+
+If something doesn't work, nothing changes.
+
+```ts
+class Door {
+  isOpen = false;
+  isLocked = false;
+
+  open(): void {
+    this.isOpen = true;
+  }
+
+  lock(): void {
+    this.isLocked = true;
+  }
+
+  current(): string {
+    return this.isLocked ? "locked" : this.isOpen ? "open" : "closed";
+  }
+}
+
+const door = new Door();
+
+const atFirst = door.current();
+door.open();
+door.lock();
+const afterOpening = door.current();
+
+const other = new Door();
+other.lock();
+other.open();
+const stillLocked = other.current();
+```
+
+```test
+a new door is closed
+  expect atFirst is "closed"
+an open door can't be locked
+  expect afterOpening is "open"
+a locked door doesn't open
+  expect stillLocked is "locked"
+the booleans are gone
+  refuses door.isOpen = true;
+  refuses door.isLocked = true;
+```
+
+::: Hint
+The property is `private state: "open" | "closed" | "locked" = "closed";`.
+:::
+
+::: One way to do it
+```ts solution
+class Door {
+  private state: "open" | "closed" | "locked" = "closed";
+
+  open(): void {
+    if (this.state !== "locked") {
+      this.state = "open";
+    }
+  }
+
+  lock(): void {
+    if (this.state === "closed") {
+      this.state = "locked";
+    }
+  }
+
+  current(): string {
+    return this.state;
+  }
+}
+
+const door = new Door();
+
+const atFirst = door.current();
+door.open();
+door.lock();
+const afterOpening = door.current();
+
+const other = new Door();
+other.lock();
+other.open();
+const stillLocked = other.current();
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#someone-leaves}
+
+When someone leaves the fight, it still has to be clear who's next. But if the last one in the array leaves during their own turn, `current` gives back `undefined`. Repair `leave`: in that case, the first one is next. To keep it simple, only the one whose turn it is can leave, and someone always stays.
+
+```ts
+class TurnOrder {
+  // Always true: turn is a position in names
+  private names = ["Fox", "Owl", "Bear"];
+  private turn = 0;
+
+  current(): string {
+    return this.names[this.turn];
+  }
+
+  next(): void {
+    this.turn = (this.turn + 1) % this.names.length;
+  }
+
+  leave(): void {
+    this.names.splice(this.turn, 1);
+  }
+}
+
+const turnsBefore = 2;
+const order = new TurnOrder();
+for (let i = 0; i < turnsBefore; i++) {
+  order.next();
+}
+order.leave();
+const nextOne = order.current();
+```
+
+```test
+the bear leaves, and the fox is next
+  expect nextOne is "Fox"
+the fox leaves, and the owl is next
+  given turnsBefore = 0
+  expect nextOne is "Owl"
+the owl leaves, and the bear is next
+  given turnsBefore = 1
+  expect nextOne is "Bear"
+```
+
+::: Hint
+After `splice`, the array is shorter. When is `turn` no longer a position in it?
+:::
+
+::: One way to do it
+```ts solution
+class TurnOrder {
+  // Always true: turn is a position in names
+  private names = ["Fox", "Owl", "Bear"];
+  private turn = 0;
+
+  current(): string {
+    return this.names[this.turn];
+  }
+
+  next(): void {
+    this.turn = (this.turn + 1) % this.names.length;
+  }
+
+  leave(): void {
+    this.names.splice(this.turn, 1);
+    if (this.turn >= this.names.length) {
+      this.turn = 0;
+    }
+  }
+}
+
+const turnsBefore = 2;
+const order = new TurnOrder();
+for (let i = 0; i < turnsBefore; i++) {
+  order.next();
+}
+order.leave();
+const nextOne = order.current();
+```
+:::
+
+### Don't store it {#average-hit}
+
+`HitList` stores the hits and also their total. Someone forgot the total in `removeLast`. Repair the class in such a way that this can't happen again: don't store the total, but calculate it.
+
+```ts
+class HitList {
+  private hits: number[] = [];
+  private sum = 0;
+
+  add(hit: number): void {
+    this.hits.push(hit);
+    this.sum = this.sum + hit;
+  }
+
+  removeLast(): void {
+    this.hits = this.hits.slice(0, -1);
+  }
+
+  total(): number {
+    return this.sum;
+  }
+}
+
+const list = new HitList();
+list.add(4);
+list.add(6);
+const before = list.total();
+list.removeLast();
+const after = list.total();
+```
+
+```test
+4 and 6
+  expect before is 10
+the last one is gone
+  expect after is 4
+an empty list
+  expect new HitList().total() === 0
+```
+
+::: Hint
+`reduce` adds up the values of an array.
+:::
+
+::: One way to do it
+```ts solution
+class HitList {
+  private hits: number[] = [];
+
+  add(hit: number): void {
+    this.hits.push(hit);
+  }
+
+  removeLast(): void {
+    this.hits = this.hits.slice(0, -1);
+  }
+
+  total(): number {
+    return this.hits.reduce((sum, hit) => sum + hit, 0);
+  }
+}
+
+const list = new HitList();
+list.add(4);
+list.add(6);
+const before = list.total();
+list.removeLast();
+const after = list.total();
+```
+:::
+
+### Make it fit or refuse it? {#fit-or-refuse}
+
+A player wants to buy 5 potions, but the shop only has 3. What should `buy(5)` do?
+
+Decide first, and then open the answers.
+
+::: Sell 3, because that's the most that's possible
+Maybe the player needs exactly 5, or wants to buy them somewhere else. The program decides something that they should decide.
+:::
+
+::: Refuse, and say that there are only 3
+**This is the best choice.** Nothing has changed, and the player can ask for 3 if they want to. With health, it's different: nobody minds if a potion fills the bar only to the top.
+:::
+
+::: Sell 5, and let the number go down to -2
+Then the rule of the shop is broken, and every other part of the program has to deal with -2 potions.
+:::
+
+## More practice {optional}
+
+### A range {#number-range}
+
+In a `Range`, `low` is never greater than `high`. If someone passes them in the wrong order, the constructor swaps them. Write the constructor and `contains`, which tells you whether a number is in the range. Both ends belong to it.
+
+```ts
+class Range {
+  // Always true: low <= high
+  readonly low: number;
+  readonly high: number;
+
+  constructor(a: number, b: number) {
+    this.low = a;
+    this.high = b;
+  }
+
+  contains(value: number): boolean {
+    return false;
+  }
+}
+
+const range = new Range(9, 3);
+```
+
+```test
+the order doesn't matter
+  expect range.low === 3
+  expect range.high === 9
+inside, at the ends and outside
+  expect range.contains(5) === true
+  expect range.contains(3) === true
+  expect range.contains(9) === true
+  expect range.contains(10) === false
+  expect range.contains(2) === false
+```
+
+::: One way to do it
+```ts solution
+class Range {
+  // Always true: low <= high
+  readonly low: number;
+  readonly high: number;
+
+  constructor(a: number, b: number) {
+    this.low = Math.min(a, b);
+    this.high = Math.max(a, b);
+  }
+
+  contains(value: number): boolean {
+    return value >= this.low && value <= this.high;
+  }
+}
+
+const range = new Range(9, 3);
+```
+:::

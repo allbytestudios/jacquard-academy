@@ -1,0 +1,655 @@
+---
+jnote: 1
+id: many-kinds
+title: Many kinds, one interface
+goal: Use different kinds of objects in the same way, so that you can add a new kind without changing the rest.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+In the battle game, each creature attacks in its own way. The wolf always hits equally hard. The bear gets angrier with every attack. So far, one function decides what happens:
+
+```ts
+interface Creature {
+  kind: string;
+  strength: number;
+  attacks: number;
+}
+
+function damageOf(creature: Creature): number {
+  if (creature.kind === "wolf") {
+    return creature.strength;
+  }
+  if (creature.kind === "bear") {
+    return creature.strength + creature.attacks;
+  }
+  return 0;
+}
+
+console.log(damageOf({ kind: "wolf", strength: 4, attacks: 2 }));
+console.log(damageOf({ kind: "bear", strength: 4, attacks: 2 }));
+console.log(damageOf({ kind: "owl", strength: 3, attacks: 2 }));
+```
+
+Someone added an owl, but forgot this function, so the owl does no damage. And there are more functions like it: one for the sounds, one for the names, one for the rewards. With every new kind, you have to find all of them.
+
+### Each kind knows what it does
+
+Let's turn it around. The rest of the program doesn't ask which kind it is. It only says: attack! Each kind knows by itself what that means.
+
+```ts
+interface Attacker {
+  name: string;
+  attack(): number;
+}
+
+class Wolf implements Attacker {
+  name = "Wolf";
+
+  attack(): number {
+    return 4;
+  }
+}
+
+class Bear implements Attacker {
+  name = "Bear";
+  private anger = 0;
+
+  attack(): number {
+    this.anger = this.anger + 1;
+    return 3 + this.anger;
+  }
+}
+
+const enemies: Attacker[] = [new Wolf(), new Bear()];
+
+for (const enemy of enemies) {
+  console.log(enemy.name, enemy.attack());
+}
+```
+
+- **The interface** says what every attacker can do: it has a name, and it can attack.
+- **`implements Attacker`** is a promise: this class has everything from the interface. If something is missing, you get a red line.
+- **The loop** works with any attacker. It doesn't know that there are wolves and bears, and it doesn't have to.
+
+The bear has something of its own, its anger. Nobody else needs to know about it.
+
+Using different kinds of objects through the same interface is called **polymorphism**. It's Greek for "many shapes".
+
+### Add an owl {#add-owl}
+
+Write a class `Owl` that is an attacker, too. Its name is `"Owl"`, and it does 2 damage with every attack. Then put an owl at the end of the array. The loop stays as it is.
+
+```ts
+interface Attacker {
+  name: string;
+  attack(): number;
+}
+
+class Wolf implements Attacker {
+  name = "Wolf";
+
+  attack(): number {
+    return 4;
+  }
+}
+
+const enemies: Attacker[] = [new Wolf()];
+
+let total = 0;
+for (const enemy of enemies) {
+  total = total + enemy.attack();
+}
+```
+
+```test
+the wolf and the owl together
+  expect total is 6
+  expect enemies.length === 2
+the owl comes last
+  expect enemies[1].name === "Owl"
+  expect new Owl().attack() === 2
+```
+
+::: Hint
+`Owl` looks just like `Wolf`, with another name and another number.
+:::
+
+::: One way to do it
+```ts solution
+interface Attacker {
+  name: string;
+  attack(): number;
+}
+
+class Wolf implements Attacker {
+  name = "Wolf";
+
+  attack(): number {
+    return 4;
+  }
+}
+
+class Owl implements Attacker {
+  name = "Owl";
+
+  attack(): number {
+    return 2;
+  }
+}
+
+const enemies: Attacker[] = [new Wolf(), new Owl()];
+
+let total = 0;
+for (const enemy of enemies) {
+  total = total + enemy.attack();
+}
+```
+:::
+
+You added a kind without touching the code that uses it. That's the whole point.
+
+### Someone has to create them
+
+In one place, the program still has to know which kinds there are: where the objects are created. Put that in a function of its own. A function like that is often called a **factory**:
+
+```ts
+interface Attacker {
+  name: string;
+  attack(): number;
+}
+
+class Wolf implements Attacker {
+  name = "Wolf";
+  attack(): number {
+    return 4;
+  }
+}
+
+class Owl implements Attacker {
+  name = "Owl";
+  attack(): number {
+    return 2;
+  }
+}
+
+function createEnemy(level: number): Attacker {
+  return level < 3 ? new Owl() : new Wolf();
+}
+
+console.log(createEnemy(1).name);
+console.log(createEnemy(5).name);
+```
+
+The type of the result is `Attacker`, not `Owl` or `Wolf`. Whoever calls the function only knows that they get something that can attack.
+
+::: Factories as a pattern {later 301}
+In large programs, you'll meet special objects whose only job is to create others. They all grow out of this simple idea.
+:::
+
+### When an if is fine
+
+Not every `if` needs classes. If there are two kinds and one place that treats them differently, the `if` is shorter and easier to read. Think about it when the same question, "which kind is it?", appears in several places.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### The same call {#same-call}
+
+What does this print?
+
+```ts
+interface Animal {
+  sound(): string;
+}
+
+class Cat implements Animal {
+  sound(): string {
+    return "meow";
+  }
+}
+
+class Frog implements Animal {
+  private calls = 0;
+
+  sound(): string {
+    this.calls = this.calls + 1;
+    return this.calls > 1 ? "croak croak" : "croak";
+  }
+}
+
+const animals: Animal[] = [new Cat(), new Frog()];
+
+console.log(animals[0].sound());
+console.log(animals[1].sound());
+console.log(animals[1].sound());
+```
+
+::: Why does it print that?
+The call looks the same each time. Which method runs depends on the object. The frog also remembers that it has been called before.
+:::
+
+Change the cat, so that the program prints `purr` first.
+
+```test
+the cat purrs, and the frog stays the same
+  prints "purr"
+  prints "croak"
+  prints "croak croak"
+```
+
+::: One way to do it
+```ts solution
+interface Animal {
+  sound(): string;
+}
+
+class Cat implements Animal {
+  sound(): string {
+    return "purr";
+  }
+}
+
+class Frog implements Animal {
+  private calls = 0;
+
+  sound(): string {
+    this.calls = this.calls + 1;
+    return this.calls > 1 ? "croak croak" : "croak";
+  }
+}
+
+const animals: Animal[] = [new Cat(), new Frog()];
+
+console.log(animals[0].sound());
+console.log(animals[1].sound());
+console.log(animals[1].sound());
+```
+:::
+
+### A broken promise {#broken-promise}
+
+`Trap` says that it's an attacker, but there's a red line. Read the message, and repair the class. A trap does 6 damage.
+
+```ts
+interface Attacker {
+  name: string;
+  attack(): number;
+}
+
+class Trap implements Attacker {
+  name = "Trap";
+
+  snap(): number {
+    return 6;
+  }
+}
+
+const trap = new Trap();
+```
+
+```test
+the trap can attack
+  expect trap.attack() === 6
+  expect trap.name === "Trap"
+```
+
+::: Hint
+What's the name of the method in the interface?
+:::
+
+::: One way to do it
+```ts solution
+interface Attacker {
+  name: string;
+  attack(): number;
+}
+
+class Trap implements Attacker {
+  name = "Trap";
+
+  attack(): number {
+    return 6;
+  }
+}
+
+const trap = new Trap();
+```
+:::
+
+## Development
+
+### Two kinds of potions {#potions}
+
+There are two kinds of potions. Each has a method `healthAfter` that takes the health of a creature and gives back the new one.
+
+- `SmallPotion` adds 5.
+- `MagicPotion` doubles the health.
+
+Write both classes. Then write the body of `drinkAll`, which drinks the potions one after the other, in their order.
+
+```ts
+interface Potion {
+  healthAfter(health: number): number;
+}
+
+class SmallPotion implements Potion {
+  healthAfter(health: number): number {
+    return health;
+  }
+}
+
+class MagicPotion implements Potion {
+  healthAfter(health: number): number {
+    return health;
+  }
+}
+
+function drinkAll(health: number, potions: Potion[]): number {
+  return health;
+}
+
+const start = 3;
+const end = drinkAll(start, [new SmallPotion(), new MagicPotion()]);
+```
+
+```test
+3 plus 5 is 8, and twice that is 16
+  expect end is 16
+it works for another health
+  given start = 10
+  expect end is 30
+the order matters
+  expect drinkAll(3, [new MagicPotion(), new SmallPotion()]) === 11
+without potions, nothing changes
+  expect drinkAll(7, []) === 7
+```
+
+::: Hint
+In `drinkAll`, use a variable for the health so far. In each step of the loop, it gets the result of `potion.healthAfter(…)`.
+:::
+
+::: One way to do it
+```ts solution
+interface Potion {
+  healthAfter(health: number): number;
+}
+
+class SmallPotion implements Potion {
+  healthAfter(health: number): number {
+    return health + 5;
+  }
+}
+
+class MagicPotion implements Potion {
+  healthAfter(health: number): number {
+    return health * 2;
+  }
+}
+
+function drinkAll(health: number, potions: Potion[]): number {
+  let result = health;
+  for (const potion of potions) {
+    result = potion.healthAfter(result);
+  }
+  return result;
+}
+
+const start = 3;
+const end = drinkAll(start, [new SmallPotion(), new MagicPotion()]);
+```
+:::
+
+### Away with the question {#shape-areas}
+
+`areaOf` asks for the kind of each shape. Replace that: write the classes `Square` and `Rectangle`, both with a method `area`. A square gets its side in the constructor, and a rectangle its width and height. Then `totalArea` doesn't have to ask anymore.
+
+```ts
+interface Shape {
+  kind: string;
+  a: number;
+  b: number;
+}
+
+function areaOf(shape: Shape): number {
+  if (shape.kind === "square") {
+    return shape.a * shape.a;
+  }
+  return shape.a * shape.b;
+}
+
+function totalArea(shapes: Shape[]): number {
+  let total = 0;
+  for (const shape of shapes) {
+    total = total + areaOf(shape);
+  }
+  return total;
+}
+```
+
+```test
+a square
+  expect new Square(3).area() === 9
+a rectangle
+  expect new Rectangle(2, 5).area() === 10
+both together
+  expect totalArea([new Square(3), new Rectangle(2, 5)]) === 19
+no shapes
+  expect totalArea([]) === 0
+```
+
+::: Hint 1
+The interface gets shorter. All that `totalArea` needs is `area(): number`.
+:::
+
+::: Hint 2
+Each class has its own properties, such as `private side: number;`, which the constructor fills.
+:::
+
+::: One way to do it
+```ts solution
+interface Shape {
+  area(): number;
+}
+
+class Square implements Shape {
+  private side: number;
+
+  constructor(side: number) {
+    this.side = side;
+  }
+
+  area(): number {
+    return this.side * this.side;
+  }
+}
+
+class Rectangle implements Shape {
+  private width: number;
+  private height: number;
+
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+  }
+
+  area(): number {
+    return this.width * this.height;
+  }
+}
+
+function totalArea(shapes: Shape[]): number {
+  let total = 0;
+  for (const shape of shapes) {
+    total = total + shape.area();
+  }
+  return total;
+}
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#angry-bears}
+
+Two bears fight side by side, and each should have its own anger. But the second bear already starts angry. Fix it, so that both do 4 damage with their first attack.
+
+```ts
+interface Attacker {
+  attack(): number;
+}
+
+let anger = 0;
+
+class Bear implements Attacker {
+  attack(): number {
+    anger = anger + 1;
+    return 3 + anger;
+  }
+}
+
+const first = new Bear();
+const second = new Bear();
+
+const firstHit = first.attack();
+const secondHit = second.attack();
+```
+
+```test
+both start calmly
+  expect firstHit is 4
+  expect secondHit is 4
+each gets angrier by itself
+  expect new Bear().attack() === 4
+```
+
+::: Hint
+Where's the anger stored, and how many are there?
+:::
+
+::: One way to do it
+```ts solution
+interface Attacker {
+  attack(): number;
+}
+
+class Bear implements Attacker {
+  private anger = 0;
+
+  attack(): number {
+    this.anger = this.anger + 1;
+    return 3 + this.anger;
+  }
+}
+
+const first = new Bear();
+const second = new Bear();
+
+const firstHit = first.attack();
+const secondHit = second.attack();
+```
+:::
+
+### Classes or a number? {#classes-or-number}
+
+A game has ten kinds of swords. They all work the same way, and only their strength and their name are different. Should there be a class for each kind?
+
+Decide first, and then open the answers.
+
+::: Yes, ten classes with one interface
+They'd all have the same method with the same body. Ten classes for twenty values is a lot to read.
+:::
+
+::: No, one kind of object with two properties
+**This is the best choice.** Only the data is different, not what the swords do. An array with ten objects is enough. Classes are for kinds that **behave** differently.
+:::
+
+::: No, one function with ten ifs
+Then the values would be hidden in the code, and with each new sword, the function gets longer.
+:::
+
+## More practice {optional}
+
+### Who goes first? {#pick-strongest}
+
+Write the body of `strongest`. It gives back the name of the attacker that does the most damage with its next attack. If two are equally strong, the first one wins. The array is never empty. Call `attack` only once for each of them.
+
+```ts
+interface Attacker {
+  name: string;
+  attack(): number;
+}
+
+class Steady implements Attacker {
+  name: string;
+  private damage: number;
+
+  constructor(name: string, damage: number) {
+    this.name = name;
+    this.damage = damage;
+  }
+
+  attack(): number {
+    return this.damage;
+  }
+}
+
+function strongest(attackers: Attacker[]): string {
+  return attackers[0].name;
+}
+
+const winner = strongest([new Steady("Owl", 2), new Steady("Bear", 6), new Steady("Wolf", 4)]);
+```
+
+```test
+the bear is the strongest
+  expect winner is "Bear"
+the first of two equal ones
+  expect strongest([new Steady("Fox", 5), new Steady("Cat", 5)]) === "Fox"
+only one
+  expect strongest([new Steady("Mouse", 0)]) === "Mouse"
+```
+
+::: One way to do it
+```ts solution
+interface Attacker {
+  name: string;
+  attack(): number;
+}
+
+class Steady implements Attacker {
+  name: string;
+  private damage: number;
+
+  constructor(name: string, damage: number) {
+    this.name = name;
+    this.damage = damage;
+  }
+
+  attack(): number {
+    return this.damage;
+  }
+}
+
+function strongest(attackers: Attacker[]): string {
+  let name = "";
+  let highest = -1;
+  for (const attacker of attackers) {
+    const damage = attacker.attack();
+    if (damage > highest) {
+      highest = damage;
+      name = attacker.name;
+    }
+  }
+  return name;
+}
+
+const winner = strongest([new Steady("Owl", 2), new Steady("Bear", 6), new Steady("Wolf", 4)]);
+```
+:::

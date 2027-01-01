@@ -1,0 +1,723 @@
+---
+jnote: 1
+id: inheritance
+title: Inheritance, and when not to use it
+goal: Read and write classes that are built on other classes, and know when another way is better.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The boss at the end of the forest is a bear like any other, but it also roars, and it has more health. Do you have to write the whole bear again?
+
+```ts
+class Bear {
+  health = 20;
+
+  attack(): number {
+    return 4;
+  }
+}
+
+class BossBear extends Bear {
+  health = 50;
+
+  roar(): string {
+    return "ROAR!";
+  }
+}
+
+const boss = new BossBear();
+
+console.log(boss.attack());
+console.log(boss.health);
+console.log(boss.roar());
+```
+
+No. `class BossBear extends Bear` means: a `BossBear` has everything that a `Bear` has. The program never says how a boss attacks, but it can, because every bear can. This is called **inheritance**.
+
+- **It adds something:** `roar` is new.
+- **It replaces something:** the boss has its own `health`. A method can be replaced in the same way.
+- **Everything else stays:** if bears attack differently tomorrow, the boss does, too.
+
+`Bear` is called the **parent class**, and `BossBear` the **child class**. A boss is also a bear. Wherever a `Bear` is expected, you can use a `BossBear`.
+
+### Use what the parent does {#armored-bear}
+
+Often, you don't want to replace a method completely, only to add to it. With `super`, you reach the parent's version:
+
+```ts
+class Bear {
+  name: string;
+
+  constructor(name: string) {
+    this.name = name;
+  }
+
+  attack(): number {
+    return 4;
+  }
+}
+
+class AngryBear extends Bear {
+  private anger: number;
+
+  constructor(name: string, anger: number) {
+    super(name);
+    this.anger = anger;
+  }
+
+  attack(): number {
+    return super.attack() + this.anger;
+  }
+}
+
+const bruno = new AngryBear("Bruno", 3);
+console.log(bruno.name, bruno.attack());
+```
+
+`super.attack()` calls the method of the parent. `super(name)` calls its constructor, and it has to come before you use `this`.
+
+Write a class `TiredBear` that is a bear, too. It does half as much damage as other bears. Use `super`, so that it's still half when the other bears change.
+
+```ts
+class Bear {
+  attack(): number {
+    return 4;
+  }
+}
+
+const tired = new Bear();
+const damage = tired.attack();
+```
+
+```test
+half of 4
+  expect damage is 2
+  expect new TiredBear().attack() === 2
+other bears haven't changed
+  expect new Bear().attack() === 4
+it's still half when other bears get stronger
+  swap Bear
+    class Bear {
+      attack(): number {
+        return 10;
+      }
+    }
+  expect new TiredBear().attack() === 5
+```
+
+::: One way to do it
+```ts solution
+class Bear {
+  attack(): number {
+    return 4;
+  }
+}
+
+class TiredBear extends Bear {
+  attack(): number {
+    return super.attack() / 2;
+  }
+}
+
+const tired = new TiredBear();
+const damage = tired.attack();
+```
+:::
+
+### Where it goes wrong
+
+Inheritance looks like a great way to write less code. But a child gets **everything** from its parent, whether it makes sense or not. Say there are birds that can fly:
+
+```ts
+class Bird {
+  fly(): string {
+    return "up in the air";
+  }
+}
+
+class Penguin extends Bird {
+  fly(): string {
+    return "still on the ground";
+  }
+}
+
+function escape(bird: Bird): string {
+  return "The bird is " + bird.fly();
+}
+
+console.log(escape(new Bird()));
+console.log(escape(new Penguin()));
+```
+
+`escape` relies on the fact that birds can fly. The penguin has the method, so there's no red line, but it breaks the promise. So here's the rule: **a child must be able to do everything that its parent promises.** If you have to switch something off in the child, it isn't really one of them.
+
+There's a second problem. A class can only have one parent. What about a duck that swims and flies, when there's a class for swimmers and one for flyers?
+
+### Parts instead of parents
+
+Both problems go away if you ask another question. Not "what **is** it?", but "what does it **have**, and what can it **do**?"
+
+- **Can do:** an interface. `class Duck implements Swimmer, Flyer` is allowed, because a class can keep several promises.
+- **Has:** a part, as in the last lesson. A duck has wings, and a penguin doesn't.
+
+That's why many programmers say: **prefer composition to inheritance.** Inheritance is fine if all of these are true:
+
+1. The child really **is** one of the parent's kind, in every respect.
+2. It keeps all of the parent's promises.
+3. You'd like every future change in the parent to reach the child as well.
+
+If you only want to save some lines of code, use a part or a function.
+
+You'll still see inheritance a lot, above all in code that others have written. Many libraries give you a class, and you write a child of it.
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### Which one runs? {#which-method}
+
+What does this print?
+
+```ts
+class Creature {
+  name(): string {
+    return "creature";
+  }
+
+  greet(): string {
+    return "I'm a " + this.name();
+  }
+}
+
+class Fox extends Creature {
+  name(): string {
+    return "fox";
+  }
+}
+
+console.log(new Creature().greet());
+console.log(new Fox().greet());
+```
+
+::: Why does it print that?
+`greet` is only written in the parent. But `this` is the fox, so `this.name()` finds the fox's own version first.
+:::
+
+Add a class `Owl` that is a creature with its own name, and print its greeting as a third line.
+
+```test
+three greetings
+  prints "I'm a creature"
+  prints "I'm a fox"
+  prints "I'm a owl"
+```
+
+::: One way to do it
+```ts solution
+class Creature {
+  name(): string {
+    return "creature";
+  }
+
+  greet(): string {
+    return "I'm a " + this.name();
+  }
+}
+
+class Fox extends Creature {
+  name(): string {
+    return "fox";
+  }
+}
+
+class Owl extends Creature {
+  name(): string {
+    return "owl";
+  }
+}
+
+console.log(new Creature().greet());
+console.log(new Fox().greet());
+console.log(new Owl().greet());
+```
+:::
+
+"I'm a owl" isn't good English. The parent decides how everyone greets, and it hasn't thought of this child. That happens a lot with inheritance.
+
+### A change in the parent {#parent-changes}
+
+What does this print?
+
+```ts
+class Ticket {
+  price(): number {
+    return 10;
+  }
+}
+
+class ChildTicket extends Ticket {
+  price(): number {
+    return super.price() - 4;
+  }
+}
+
+class NightTicket extends Ticket {
+}
+
+console.log(new ChildTicket().price());
+console.log(new NightTicket().price());
+```
+
+::: Why does it print that?
+The ticket for children takes 4 off the normal price. The night ticket replaces nothing, so it costs the same as a normal one.
+:::
+
+Normal tickets now cost 12. Change one number, so that all the others follow.
+
+```test
+all tickets cost 2 more
+  prints "8"
+  prints "12"
+```
+
+::: One way to do it
+```ts solution
+class Ticket {
+  price(): number {
+    return 12;
+  }
+}
+
+class ChildTicket extends Ticket {
+  price(): number {
+    return super.price() - 4;
+  }
+}
+
+class NightTicket extends Ticket {
+}
+
+console.log(new ChildTicket().price());
+console.log(new NightTicket().price());
+```
+:::
+
+## Development
+
+### A careful fighter {#careful-fighter}
+
+Write the class `CarefulFighter`. It's a fighter that blocks the first hit completely. After that, it loses health like any other fighter. Use the parent's `receive` for that.
+
+```ts
+class Fighter {
+  health = 10;
+
+  receive(damage: number): void {
+    this.health = damage > this.health ? 0 : this.health - damage;
+  }
+}
+
+const fox = new Fighter();
+fox.receive(4);
+const afterFirst = fox.health;
+fox.receive(4);
+const afterSecond = fox.health;
+```
+
+`fox` should be a careful fighter.
+
+```test
+the first hit does nothing
+  expect afterFirst is 10
+the second one does
+  expect afterSecond is 6
+when other fighters change, it changes, too
+  swap Fighter
+    class Fighter {
+      health = 10;
+
+      receive(damage: number): void {
+        this.health = this.health - 1;
+      }
+    }
+  expect afterFirst is 10
+  expect afterSecond is 9
+```
+
+::: Hint
+A private property remembers whether the first hit has been blocked.
+:::
+
+::: One way to do it
+```ts solution
+class Fighter {
+  health = 10;
+
+  receive(damage: number): void {
+    this.health = damage > this.health ? 0 : this.health - damage;
+  }
+}
+
+class CarefulFighter extends Fighter {
+  private hasBlocked = false;
+
+  receive(damage: number): void {
+    if (!this.hasBlocked) {
+      this.hasBlocked = true;
+      return;
+    }
+    super.receive(damage);
+  }
+}
+
+const fox = new CarefulFighter();
+fox.receive(4);
+const afterFirst = fox.health;
+fox.receive(4);
+const afterSecond = fox.health;
+```
+:::
+
+### From a parent to a part {#parent-to-part}
+
+`Chest` inherits from `Lock`, because it can be locked. But a chest isn't a lock. It **has** one. Change `Chest`, so that it has a private part `lock`, and no parent. It still has the two methods `unlock` and `open`. `open` gives back what's inside, or `"nothing"` as long as the chest is locked.
+
+```ts
+class Lock {
+  locked = true;
+  private code: number;
+
+  constructor(code: number) {
+    this.code = code;
+  }
+
+  unlock(code: number): void {
+    if (code === this.code) {
+      this.locked = false;
+    }
+  }
+}
+
+class Chest extends Lock {
+  private content: string;
+
+  constructor(content: string, code: number) {
+    super(code);
+    this.content = content;
+  }
+
+  open(): string {
+    return this.locked ? "nothing" : this.content;
+  }
+}
+
+const chest = new Chest("gold", 123);
+
+const before = chest.open();
+chest.unlock(999);
+const wrongCode = chest.open();
+chest.unlock(123);
+const after = chest.open();
+```
+
+```test
+it's locked at first
+  expect before is "nothing"
+a wrong code doesn't help
+  expect wrongCode is "nothing"
+the right code opens it
+  expect after is "gold"
+nobody can reach the lock from outside
+  refuses chest.locked = false;
+```
+
+::: Hint 1
+In the constructor, create the part: `this.lock = new Lock(code);`.
+:::
+
+::: Hint 2
+The chest needs its own `unlock`, which passes the code on to the lock.
+:::
+
+::: One way to do it
+```ts solution
+class Lock {
+  locked = true;
+  private code: number;
+
+  constructor(code: number) {
+    this.code = code;
+  }
+
+  unlock(code: number): void {
+    if (code === this.code) {
+      this.locked = false;
+    }
+  }
+}
+
+class Chest {
+  private content: string;
+  private lock: Lock;
+
+  constructor(content: string, code: number) {
+    this.content = content;
+    this.lock = new Lock(code);
+  }
+
+  unlock(code: number): void {
+    this.lock.unlock(code);
+  }
+
+  open(): string {
+    return this.lock.locked ? "nothing" : this.content;
+  }
+}
+
+const chest = new Chest("gold", 123);
+
+const before = chest.open();
+chest.unlock(999);
+const wrongCode = chest.open();
+chest.unlock(123);
+const after = chest.open();
+```
+:::
+
+With the parent, anyone could write `chest.locked = false` and get the gold. The chest had inherited that, too.
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#forgotten-super}
+
+An `EliteFighter` has a shield that takes 2 off every hit. But its health can now be less than 0, which never happens with other fighters. Fix it in `EliteFighter`, and leave `Fighter` as it is.
+
+```ts
+class Fighter {
+  health = 5;
+
+  receive(damage: number): void {
+    this.health = damage > this.health ? 0 : this.health - damage;
+  }
+}
+
+class EliteFighter extends Fighter {
+  receive(damage: number): void {
+    const left = damage > 2 ? damage - 2 : 0;
+    this.health = this.health - left;
+  }
+}
+
+const hit = 9;
+const elite = new EliteFighter();
+elite.receive(hit);
+const health = elite.health;
+```
+
+```test
+it's never less than 0
+  expect health is 0
+the shield takes 2 off
+  given hit = 4
+  expect health is 3
+a small hit does nothing
+  given hit = 1
+  expect health is 5
+```
+
+::: Hint
+The parent knows already how to lose health without going below 0.
+:::
+
+::: One way to do it
+```ts solution
+class Fighter {
+  health = 5;
+
+  receive(damage: number): void {
+    this.health = damage > this.health ? 0 : this.health - damage;
+  }
+}
+
+class EliteFighter extends Fighter {
+  receive(damage: number): void {
+    const left = damage > 2 ? damage - 2 : 0;
+    super.receive(left);
+  }
+}
+
+const hit = 9;
+const elite = new EliteFighter();
+elite.receive(hit);
+const health = elite.health;
+```
+:::
+
+### Swim and fly {#swim-and-fly}
+
+Write a class `Duck` that is a `Swimmer` and a `Flyer`. Swimming takes 2 of its `energy`, and flying takes 5. It starts with 10. Then create a duck, and let it cross the lake and the mountain. Store the energy that it has left in `left`.
+
+```ts
+interface Swimmer {
+  swim(): void;
+}
+
+interface Flyer {
+  fly(): void;
+}
+
+function crossLake(swimmer: Swimmer): void {
+  swimmer.swim();
+}
+
+function crossMountain(flyer: Flyer): void {
+  flyer.fly();
+}
+
+const left = 0;
+```
+
+```test
+7 of its energy is gone
+  expect left is 3
+a new duck has 10 energy
+  expect new Duck().energy === 10
+a duck can do both
+  allows crossLake(new Duck());
+  allows crossMountain(new Duck());
+```
+
+::: One way to do it
+```ts solution
+interface Swimmer {
+  swim(): void;
+}
+
+interface Flyer {
+  fly(): void;
+}
+
+function crossLake(swimmer: Swimmer): void {
+  swimmer.swim();
+}
+
+function crossMountain(flyer: Flyer): void {
+  flyer.fly();
+}
+
+class Duck implements Swimmer, Flyer {
+  energy = 10;
+
+  swim(): void {
+    this.energy = this.energy - 2;
+  }
+
+  fly(): void {
+    this.energy = this.energy - 5;
+  }
+}
+
+const duck = new Duck();
+crossLake(duck);
+crossMountain(duck);
+const left = duck.energy;
+```
+:::
+
+### A parent for both? {#common-parent}
+
+`Player` and `Shop` both have gold, with the same two methods: `earn` and `spend`. Someone suggests a parent class `HasGold` for both of them. What would you do?
+
+Decide first, and then open the answers.
+
+::: Use the parent class
+It would save code. But neither class could have another parent anymore, and a shop and a player have little else in common. If shops get a credit limit one day, the parent doesn't fit anymore.
+:::
+
+::: Give both a part, `Wallet`
+**This is the best choice.** A player has a wallet, and so does a shop. The code is written only once, and each of the two decides what it shows to the outside.
+:::
+
+::: Write it twice
+Then every rule about gold has to be changed in two places, and one of them gets forgotten sooner or later.
+:::
+
+## More practice {optional}
+
+### Three prices {#discounts}
+
+`Item` has a price. Write `SaleItem`, a child of `Item`, which also gets a discount in percent in its constructor. Its `price` is the normal one minus the discount.
+
+```ts
+class Item {
+  private basePrice: number;
+
+  constructor(basePrice: number) {
+    this.basePrice = basePrice;
+  }
+
+  price(): number {
+    return this.basePrice;
+  }
+}
+
+const items: Item[] = [new Item(40)];
+
+let total = 0;
+for (const item of items) {
+  total = total + item.price();
+}
+```
+
+Add a second item to the array, which costs 20 and has a discount of 50 percent.
+
+```test
+40 plus half of 20
+  expect total is 50
+no discount at all
+  expect new SaleItem(30, 0).price() === 30
+25 percent off
+  expect new SaleItem(80, 25).price() === 60
+```
+
+::: One way to do it
+```ts solution
+class Item {
+  private basePrice: number;
+
+  constructor(basePrice: number) {
+    this.basePrice = basePrice;
+  }
+
+  price(): number {
+    return this.basePrice;
+  }
+}
+
+class SaleItem extends Item {
+  private percent: number;
+
+  constructor(basePrice: number, percent: number) {
+    super(basePrice);
+    this.percent = percent;
+  }
+
+  price(): number {
+    return super.price() * (1 - this.percent / 100);
+  }
+}
+
+const items: Item[] = [new Item(40), new SaleItem(20, 50)];
+
+let total = 0;
+for (const item of items) {
+  total = total + item.price();
+}
+```
+:::

@@ -113,25 +113,25 @@
           "id": "many-kinds",
           "title": "Many kinds, one interface",
           "number": "2.4.1",
-          "note": "Coming soon"
+          "path": "many-kinds.jnote"
         },
         {
           "id": "smaller-objects",
           "title": "Building objects from smaller ones",
           "number": "2.4.2",
-          "note": "Coming soon"
+          "path": "smaller-objects.jnote"
         },
         {
           "id": "inheritance",
           "title": "Inheritance, and when not to use it",
           "number": "2.4.3",
-          "note": "Coming soon"
+          "path": "inheritance.jnote"
         },
         {
           "id": "always-true",
           "title": "Rules that always hold",
           "number": "2.4.4",
-          "note": "Coming soon"
+          "path": "always-true.jnote"
         }
       ]
     },
