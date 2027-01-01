@@ -87,7 +87,7 @@ Start with two differences: `toX - x` says how far it is to the right, and `toY 
 
 Now a whole movement. [chase](animals/chase.ts#chase) has the right form already, but it always stays where it is. Change its `next`, so that it goes one step closer to the fox. The fox is at `board.fox`.
 
-If there's a rock on that square, it stays where it is. [isRock](game/board.ts#isRock) tells you. That isn't very clever, but it's good for the fox, who can hide behind rocks.
+If there's a rock on that square, it stays where it is. [isRock](game/board.ts#isRock) tells you. Bushes and stumps count as rocks, too: they only look different. That isn't very clever, but it's good for the fox, who can hide behind rocks.
 
 The tests use a small helper, [follow](game/follow.ts#follow). It follows an animal for a few turns and writes down where it goes.
 

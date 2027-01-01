@@ -79,9 +79,11 @@ export class Game extends Script {
       for (const node of [this.grid.find(places[index]!), row]) node.find("picture", Sprite).show(this.pictureOf(animal));
       row.find("next", Text).text = isAsleep(animal) ? "asleep" : animal.movement.goesNow ? "moves after you" : "waits this turn";
     });
-    // Makes room, so that the fox doesn't hide the animal that caught it.
-    this.grid.find("fox/picture").x = result === "caught" ? -11 : 0;
-    board.animals.forEach(({ name }, index) => (this.grid.find(`${places[index]}/picture`).x = result === "caught" && name === by ? 11 : 0));
+    this.grid.find("fox/picture", Sprite).show(result === "playing" ? "fox" : `fox-${result}`);
+    this.grid.find("home", Sprite).show(result === "home" ? "home-lit" : "home");
+    // Makes room, so that the fox doesn't hide the animal that caught it, or its home.
+    this.grid.find("fox/picture").x = result === "playing" ? 0 : -19;
+    board.animals.forEach(({ name }, index) => (this.grid.find(`${places[index]}/picture`).x = result === "caught" && name === by ? 19 : 0));
 
     this.showMarks(board);
     this.showArrows(undefined);
@@ -91,10 +93,11 @@ export class Game extends Script {
     this.node.find("back", Button).enabled = this.past.length > 0;
   }
 
-  /** An animal can have a second picture for when it is asleep. */
-  private pictureOf({ name, movement }: Animal): string {
-    const asleep = `${name}-asleep`;
-    return movement.state === "asleep" && this.world.sheets.includes(asleep) ? asleep : name;
+  /** An animal can have more pictures: for when it's asleep, for when it waits, and a second one that it has in every other turn. */
+  private pictureOf(animal: Animal): string {
+    const more = isAsleep(animal) ? "asleep" : !animal.movement.goesNow ? "waits" : this.past.length % 2 === 1 ? "2" : "";
+    const picture = `${animal.name}-${more}`;
+    return this.world.sheets.includes(picture) ? picture : animal.name;
   }
 
   /** Marks the areas of the animals, and what each choice would lead to. */

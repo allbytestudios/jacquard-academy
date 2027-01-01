@@ -38,6 +38,7 @@ export interface Board {
   size: number;
   fox: Square;
   home: Square;
+  /** What blocks the way. Some of them look like bushes or stumps. */
   rocks: readonly Square[];
   animals: readonly Animal[];
 }
