@@ -29,7 +29,7 @@
           "id": "no-surprises",
           "title": "Functions without surprises",
           "number": "2.1.3",
-          "note": "Coming soon"
+          "path": "no-surprises.jnote"
         },
         {
           "id": "improve-code",

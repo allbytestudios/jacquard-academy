@@ -1,0 +1,516 @@
+---
+jnote: 1
+id: no-surprises
+title: Functions without surprises
+goal: Write functions that give the same answer every time, and that don't change anything you didn't expect.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Before the fox attacks, it wants to know whether the bear would survive a hit of 6. The bear has 10 health, so the answer should be yes. To be sure, we ask twice. What do you expect?
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const bear: Creature = { name: "Bear", health: 10 };
+
+function survivesHit(creature: Creature, damage: number): boolean {
+  creature.health = creature.health - damage;
+  return creature.health > 0;
+}
+
+console.log(survivesHit(bear, 6));
+console.log(survivesHit(bear, 6));
+```
+
+The same question gets two different answers. Nobody attacked the bear, but after two questions, it's been defeated.
+
+The cause is the first line of the function. It works out the health that would be left, and stores it in the bear itself. The name `survivesHit` sounds like a question, and nobody expects a question to change something. Whoever uses this function will look for the mistake everywhere else first.
+
+### Only ask {#only-ask}
+
+Repair the function. It should still answer the question, but leave the creature as it is.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const bear: Creature = { name: "Bear", health: 10 };
+
+function survivesHit(creature: Creature, damage: number): boolean {
+  creature.health = creature.health - damage;
+  return creature.health > 0;
+}
+
+console.log(survivesHit(bear, 6));
+console.log(survivesHit(bear, 6));
+```
+
+```test
+both answers are the same
+  prints "true"
+  prints "true"
+the bear keeps its health
+  expect bear.health === 10
+a hit of 10 is too much
+  expect survivesHit({ name: "Bear", health: 10 }, 10) === false
+```
+
+::: Hint
+You can compare `creature.health - damage` with 0 without storing it anywhere.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const bear: Creature = { name: "Bear", health: 10 };
+
+function survivesHit(creature: Creature, damage: number): boolean {
+  return creature.health - damage > 0;
+}
+
+console.log(survivesHit(bear, 6));
+console.log(survivesHit(bear, 6));
+```
+:::
+
+### Side effects
+
+A function can give back a result. Anything else it does that the rest of the program can notice is called a **side effect**. These are the most common ones:
+
+- It changes an object or an array that it was given.
+- It changes a variable outside the function.
+- It prints something, saves something or sends something.
+
+Changing its own variables isn't a side effect. A `let` inside the function is gone when the function is done, so nobody else notices.
+
+### Hidden inputs
+
+A function can also surprise you in the other direction. The signature of this one says that it only needs a strength:
+
+```ts
+let raining = false;
+
+function damageOf(strength: number): number {
+  return raining ? strength - 2 : strength;
+}
+
+console.log(damageOf(5));
+raining = true;
+console.log(damageOf(5));
+```
+
+The two calls look exactly the same, but the results are different. `raining` has an influence on the result, so it's really an input. You just can't see it in the call. That's a **hidden input**.
+
+If you make it a real input, as in `damageOf(5, true)`, everything that matters is in one place. Reading a `const` from outside is usually fine, because it's the same in every call.
+
+### Pure functions
+
+A function without side effects and without hidden inputs is called a **pure function**. The same inputs always give the same result, and nothing else happens. That makes it pleasant to work with:
+
+- **You can understand it by itself.** You don't need to know what happened earlier in the program.
+- **You can test it in one line.** You don't have to prepare anything first, and the tests can run in any order.
+- **You can call it as often as you like.** Asking twice does no harm.
+
+### A program needs side effects, too
+
+A program with only pure functions would never show anything. At some point, something has to be printed, drawn or saved. So the goal isn't to avoid side effects, but to keep them where people expect them:
+
+- **Let most functions only work something out**, and let a few do something with the results.
+- **Let a function either answer or act**, not both. `survivesHit` answers. A function that really takes health away acts, and should have a name like `takeDamage`.
+- **If a function changes something it was given, say so**, in its name or in a comment above it.
+
+::: Functional programming {later 311}
+Some programmers build almost their whole program out of pure functions. That way of working is called **functional programming**, and there are languages made for it. Here, we only borrow its most useful idea.
+:::
+
+## Test cases
+
+Before you run each program, decide what you think it prints. Then run it and compare.
+
+### The last one {#last-one}
+
+What does this print?
+
+```ts
+const team = ["Fox", "Bear", "Owl"];
+
+function lastOf(names: string[]): string | undefined {
+  return names.pop();
+}
+
+console.log(lastOf(team));
+console.log(team.length);
+```
+
+::: Why does it print that?
+`pop` gives back the last element, but it also removes it from the array. So the answer is right, and the team has lost the owl. `names` and `team` are the same array.
+:::
+
+Change the function so that the team stays complete. Then it prints `Owl` and `3`.
+
+```test
+the owl is still in the team
+  prints "Owl"
+  prints "3"
+asking twice gives the same answer
+  expect lastOf(["a", "b"]) === "b"
+  expect lastOf(team) === "Owl"
+  expect lastOf(team) === "Owl"
+```
+
+::: Hint
+The last element is at index `names.length - 1`.
+:::
+
+::: One way to do it
+```ts solution
+const team = ["Fox", "Bear", "Owl"];
+
+function lastOf(names: string[]): string | undefined {
+  return names[names.length - 1];
+}
+
+console.log(lastOf(team));
+console.log(team.length);
+```
+:::
+
+### Same call, different result {#hidden-bonus}
+
+What does this print?
+
+```ts
+let bonus = 2;
+
+function damageOf(strength: number): number {
+  return strength + bonus;
+}
+
+console.log(damageOf(5));
+bonus = 4;
+console.log(damageOf(5));
+```
+
+::: Why does it print that?
+The function reads `bonus` at the moment it's called. It's 2 in the first call and 4 in the second one. `bonus` is a hidden input.
+:::
+
+Make the bonus the second input of the function, and remove the variable outside it. The program should still print the same two numbers.
+
+```test
+the numbers are the same
+  prints "7"
+  prints "9"
+the bonus is an input
+  expect damageOf(5, 2) === 7
+  expect damageOf(5, 4) === 9
+  expect damageOf(1, 0) === 1
+```
+
+::: One way to do it
+```ts solution
+function damageOf(strength: number, bonus: number): number {
+  return strength + bonus;
+}
+
+console.log(damageOf(5, 2));
+console.log(damageOf(5, 4));
+```
+:::
+
+## Development
+
+### A healing potion {#healed}
+
+The game wants to show what a potion would do before the player drinks it. `healed` works out the right health, but it also changes the creature, so looking is the same as drinking.
+
+Change the function so that it gives back a **new** creature with the new health, and leaves the old one alone. The health still can't go above `maxHealth`.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+  maxHealth: number;
+}
+
+const fox: Creature = { name: "Fox", health: 5, maxHealth: 12 };
+
+function healed(creature: Creature, amount: number): Creature {
+  creature.health = creature.health + amount;
+  if (creature.health > creature.maxHealth) {
+    creature.health = creature.maxHealth;
+  }
+  return creature;
+}
+
+const after = healed(fox, 4);
+```
+
+```test
+the new creature has 9 health
+  expect after.health === 9
+the fox still has 5
+  expect fox.health === 5
+the rest stays the same
+  expect after.name === "Fox"
+  expect after.maxHealth === 12
+it never goes above the maximum
+  expect healed({ name: "Owl", health: 7, maxHealth: 8 }, 4).health === 8
+```
+
+::: Hint 1
+Work out the new health in a variable of your own first.
+:::
+
+::: Hint 2
+`{ ...creature, health: 9 }` is a copy of the creature in which only the health is different.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+  maxHealth: number;
+}
+
+const fox: Creature = { name: "Fox", health: 5, maxHealth: 12 };
+
+function healed(creature: Creature, amount: number): Creature {
+  const health = creature.health + amount;
+  return { ...creature, health: health > creature.maxHealth ? creature.maxHealth : health };
+}
+
+const after = healed(fox, 4);
+```
+:::
+
+### Everything in the signature {#score-after}
+
+`addPoints` takes one number and gives back nothing. But it reads `level` and changes `score`, and both are outside it. From level 3 on, points count double.
+
+Replace it with `scoreAfter`. It takes the score, the points and the level, all **numbers**, in that order, and gives back the new score. Then use it to store the new score in `score`.
+
+```ts
+const level = 3;
+let score = 10;
+
+function addPoints(points: number): void {
+  if (level >= 3) {
+    score = score + points * 2;
+  } else {
+    score = score + points;
+  }
+}
+
+addPoints(5);
+```
+
+```test
+at level 3, 5 points count double
+  expect score is 20
+at level 2, they don't
+  given level = 2
+  expect score is 15
+`scoreAfter` works by itself
+  expect scoreAfter(0, 7, 1) === 7
+  expect scoreAfter(0, 7, 4) === 14
+  expect scoreAfter(100, 0, 3) === 100
+the program uses it
+  calls scoreAfter
+```
+
+::: Hint 1
+The first line is `function scoreAfter(score: number, points: number, level: number): number {`.
+:::
+
+::: Hint 2
+The last line becomes `score = scoreAfter(score, 5, level);`. Now you can see right there that the score changes.
+:::
+
+::: One way to do it
+```ts solution
+const level = 3;
+let score = 10;
+
+function scoreAfter(score: number, points: number, level: number): number {
+  return level >= 3 ? score + points * 2 : score + points;
+}
+
+score = scoreAfter(score, 5, level);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### Find the mistake {#team-health}
+
+`totalHealth` adds up the health of a team. The first team has 15 and the second one has 9. The first answer is right, but the second one isn't. Fix it.
+
+```ts
+const firstTeam = [5, 10];
+const secondTeam = [2, 7];
+let total = 0;
+
+function totalHealth(team: number[]): number {
+  for (const health of team) {
+    total = total + health;
+  }
+  return total;
+}
+
+const first = totalHealth(firstTeam);
+const second = totalHealth(secondTeam);
+```
+
+```test
+both teams are right
+  expect first is 15
+  expect second is 9
+it works for other teams
+  given firstTeam = [1]
+  given secondTeam = [4, 4]
+  expect first is 1
+  expect second is 8
+an empty team has no health
+  expect totalHealth([]) === 0
+```
+
+::: Hint 1
+What is `total` when the second call starts?
+:::
+
+::: Hint 2
+Who needs `total`? Create it in the smallest scope that works.
+:::
+
+::: One way to do it
+```ts solution
+const firstTeam = [5, 10];
+const secondTeam = [2, 7];
+
+function totalHealth(team: number[]): number {
+  let total = 0;
+  for (const health of team) {
+    total = total + health;
+  }
+  return total;
+}
+
+const first = totalHealth(firstTeam);
+const second = totalHealth(secondTeam);
+```
+:::
+
+### Roll the die {#roll-the-die}
+
+The damage of an attack is the creature's strength plus the roll of a die. You want to test the rule. How would you write the function?
+
+Decide first, and then open the answers.
+
+::: `damageOf(strength)`, which rolls the die itself
+The result is different every time, so a test can't say what it should be.
+:::
+
+::: `damageOf(strength, roll)`, which gets the roll as an input
+**This is the best choice.** `damageOf(5, 3)` is always 8, so you can test it in one line. The die is rolled somewhere else, and the function only knows the rule.
+:::
+
+::: `damageOf(strength)`, which reads the roll from a variable outside it
+Now the roll is a hidden input. A test could set the variable first, but everyone who uses the function has to know that they must do that.
+:::
+
+Rolling the die still has to happen somewhere. In Chapter 5, you'll see how to test that part, too.
+
+### Should it go? {#print-winner}
+
+A game has a function `printWinner(name)`, which prints `The winner is Fox!`. A friend says: "Printing is a side effect, so this function is bad. It should be pure." Do you agree?
+
+Decide first, and then open the answers.
+
+::: Yes, side effects should be avoided
+If nothing is ever printed, the player never finds out who won. Someone has to do it.
+:::
+
+::: No, printing is its job
+**This is the best choice.** The name says what it does, so nobody is surprised. What matters is that it doesn't also work out who the winner is. That belongs in a pure function.
+:::
+
+## More practice {optional}
+
+### Who's still standing? {#still-standing}
+
+Write `survivors`. It takes an **array of creatures** and gives back a **new array** with only those that have more than 0 health. The array you give it stays the same. Store the result for `team` in `standing`.
+
+```ts
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", health: 4 },
+  { name: "Bear", health: 0 },
+  { name: "Owl", health: 1 },
+];
+let standing: Creature[] = [];
+```
+
+```test
+the fox and the owl are still standing
+  expect standing is [{ name: "Fox", health: 4 }, { name: "Owl", health: 1 }]
+the team still has three creatures
+  expect team.length === 3
+  expect survivors(team).length === 2
+  expect team.length === 3
+nobody is left
+  given team = [{ name: "Bear", health: 0 }]
+  expect standing is []
+```
+
+::: Hint
+Start with an empty array inside the function, and push every creature that has health left.
+:::
+
+::: One way to do it
+```ts solution
+interface Creature {
+  name: string;
+  health: number;
+}
+
+const team: Creature[] = [
+  { name: "Fox", health: 4 },
+  { name: "Bear", health: 0 },
+  { name: "Owl", health: 1 },
+];
+let standing: Creature[] = [];
+
+function survivors(creatures: Creature[]): Creature[] {
+  const result: Creature[] = [];
+  for (const creature of creatures) {
+    if (creature.health > 0) {
+      result.push(creature);
+    }
+  }
+  return result;
+}
+
+standing = survivors(team);
+```
+:::
