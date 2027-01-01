@@ -589,6 +589,15 @@ const parts = {
     await go("/book/201/larger/#test-tables");
     await page.locator("section:visible h1", { hasText: "Table-driven tests" }).waitFor();
     await shot("project-larger", false);
+    // Code and scenes can lie in folders.
+    await go("/book/201/outside/#which-objects");
+    await page.locator("section:visible h1", { hasText: "Which objects should exist?" }).waitFor();
+    await page.locator("section:visible").getByRole("button", { name: "Run", exact: true }).last().click();
+    await page.frameLocator("section:visible iframe").locator("canvas").waitFor();
+    await page.getByText(/fight · build 1/).waitFor();
+    assert.equal(await page.locator("section:visible .ws-mistake").evaluateAll((all) => all.map((one) => one.textContent).join("")), "");
+    await page.waitForTimeout(500);
+    await shot("project-outside", false);
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("a project on a phone");
     assert.deepEqual(errors, []);

@@ -13,7 +13,25 @@ permissions:
   contents: read
 
 jobs:
-  # Runs code from npm and the engine, so it gets no access to AWS.
+  # These two run code from npm and the engine, so they get no access to AWS.
+  # The engine's own checks take long, so four machines share them.
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run engine -- --test --part ${{ matrix.part }}/4
+        env: { E2E_SHOTS: "${{ runner.temp }}/shots" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "screenshots-engine-${{ matrix.part }}", path: "${{ runner.temp }}/shots", if-no-files-found: ignore }
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -22,8 +40,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npm run engine -- --test
-        env: { E2E_SHOTS: "${{ runner.temp }}/shots/engine" }
+      - run: npm run engine
       - run: npm run build
         env: { SITE_COMMIT: "${{ github.sha }}" }
       - run: npm test
@@ -36,7 +53,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
+    needs: [engine, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: { contents: read, id-token: write }
