@@ -8,9 +8,6 @@ import { execFileSync, execSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 
-// These checks fail on GitHub's machines, which have no graphics card, but pass on a computer with one. For this commit
-// of the engine only, they warn and don't stop a deploy. Any other commit must pass every check.
-const ONLY_WARN = { commit: "3cb3b6cd2646d3fbe9e9f1f5e2294e19d736dcc5", checks: ["changesAGame", "triesScenesInANotebook"] };
 const REPO = "https://github.com/allbytestudios/lasse-engine.git";
 const flag = process.argv.indexOf("--preview");
 const preview = flag > 0 ? resolve(process.argv[flag + 1]) : undefined;
@@ -63,9 +60,7 @@ if (process.argv.includes("--test")) {
         return false;
       } catch { /* the check has printed why */ }
     }
-    if (commit !== ONLY_WARN.commit || !ONLY_WARN.checks.includes(name)) return true;
-    console.log(`::warning::${name} failed 3 times. It doesn't stop the deploy for this commit of the engine`);
-    return false;
+    return true;
   });
   if (failed.length > 0) throw new Error(`Failed browser checks of the engine: ${failed.join(", ")}`);
 }

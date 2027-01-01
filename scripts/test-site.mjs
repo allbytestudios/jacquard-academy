@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { registerHooks } from "node:module";
+import { createRequire, registerHooks } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -167,9 +167,15 @@ const parts = {
       await page.keyboard.insertText(code);
       await page.keyboard.press("ControlOrMeta+Enter");
     };
-    // The program runs under the site's security policy, and can't reach the page.
-    await write("console.log(typeof document, typeof localStorage, self.origin);");
-    await test.getByText("undefined undefined null").first().waitFor();
+    // A program that uses something of the browser is stopped before it runs, with a clear message.
+    for (const name of ["fetch", "document", "localStorage"]) {
+      await write(`console.log(typeof ${name});`);
+      await test.getByText(`${name} isn't available here`).or(test.getByText(`\`${name}\` isn't available here`)).first().waitFor();
+    }
+    // One that hides what it does gets past that, but the security policy doesn't let it make code from text.
+    await write(`const make = (() => 1)["constr" + "uctor"];
+try { console.log("got out", make("return typeof fetch")()); } catch (error) { console.log("held back:", error.name); }`);
+    await test.getByText("held back: EvalError").first().waitFor();
     await write(solution);
     await test.getByText("It does everything it should").waitFor();
     await shot("lesson", false);
@@ -302,6 +308,38 @@ const parts = {
     const files = books.flatMap(({ folder, lessons }) => lessons.map((file) => resolve("course", folder, file)));
     assert.ok(files.length > 0);
     await promisify(execFile)(process.execPath, ["scripts/check-notebooks.mjs", "--books", resolve("course/books.json"), ...files], { cwd: dir });
+  },
+  async "no program in a lesson or a project uses something that the engine stops"() {
+    const { dir } = JSON.parse(await readFile("src/engine.json", "utf8"));
+    const { build } = createRequire(resolve(dir, "package.json"))("esbuild");
+    const { outputFiles } = await build({
+      stdin: { contents: 'export { programsOf, readNotebook } from "./packages/notebook/src/index"; export { compile } from "./packages/studio/src/tools";', resolveDir: resolve(dir) },
+      bundle: true, platform: "node", format: "cjs", write: false, logLevel: "error",
+    });
+    const module = { exports: {} };
+    new Function("module", "exports", "require", outputFiles[0].text)(module, module.exports, createRequire(import.meta.url));
+    const { compile, programsOf, readNotebook } = module.exports;
+    const wrong = [];
+    let count = 0;
+    // Only what is stopped counts. Some programs have a syntax error on purpose.
+    const look = (path, line, code, extra, above) => {
+      const result = compile(code, extra, { above });
+      count++;
+      if (result.stopped) wrong.push(`${path}:${line + (result.line ?? 0)} ${result.error}`);
+    };
+    for (const folder of ["course", "projects"]) {
+      for (const name of await readdir(folder, { recursive: true })) {
+        const path = join(folder, name);
+        if (path.endsWith(".ts")) look(path, 0, await readFile(path, "utf8"), "loops", []);
+        if (!path.endsWith(".jnote")) continue;
+        const { notebook } = readNotebook((await readFile(path, "utf8")).replaceAll("\r\n", "\n"));
+        for (const { program, above, solutions } of programsOf(notebook)) {
+          for (const { code, line } of [program, ...solutions]) look(path, line, code, false, above.map((one) => one.code));
+        }
+      }
+    }
+    assert.ok(count > 1000, `only ${count} programs were found`);
+    assert.deepEqual(wrong, []);
   },
   async "the notebooks show, run and remember progress"() {
     const { page, errors, shot, go, fits } = await open();
