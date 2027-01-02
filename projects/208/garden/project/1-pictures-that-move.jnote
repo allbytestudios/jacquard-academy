@@ -1,0 +1,146 @@
+---
+jnote: 1
+id: pictures-that-move
+title: Pictures that move
+goal: Let figures run, hover and blink by showing one picture after another.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+You know this garden. In the last chapter, you wrote its rules: the little ones find their mother, the cat hunts her light, and the hedges hide her. The rules haven't changed, and you won't have to touch them anymore.
+
+Run [game.scene](game/game.scene) and play for a moment. It works. But it feels like a game with paper figures: the mother slides through the air without moving her wings. The cat slides across the grass.
+
+In this chapter, you bring the garden to life. Nobody will need a new rule for it. And still, it'll be a different game.
+
+### A few pictures in a row
+
+Nothing in a game really moves. It shows one picture after another, so quickly that we see a movement. For the mother's wings, four pictures are enough: up, halfway down, down, halfway up. Then it begins again.
+
+All her pictures are beside each other in one long image. Each of them is called a **cell**, and they're counted from 0:
+
+| Cells | What they show |
+|---|---|
+| 0, 1, 2, 3 | her wings beating |
+| 4 | the same, with her eyes closed |
+| 5, 6 | startled |
+| 7, 8 | happy |
+
+Which cells belong to which movement is written in [movements.ts](game/movements.ts), and how many of them are shown per second. Flying has 22 a second, and the strolling cat only 5.
+
+### Which one is it now?
+
+The game knows how many seconds a movement has been going on. From that, you have to get to the right cell. Look at the numbers:
+
+```ts
+const perSecond = 5;
+
+for (const seconds of [0, 0.1, 0.2, 0.5, 0.8, 1]) {
+  const shown = seconds * perSecond;
+  console.log(`After ${seconds} s: ${shown}, so it's picture ${Math.floor(shown)}`);
+}
+```
+
+After 0.1 seconds, the first picture has only been there for half of its time, so it stays. `Math.floor` rounds down, and takes care of that.
+
+But with four pictures, there's no picture 4 or 5. After the last one, it has to go back to the first. You know a sign for that: the remainder, `%`.
+
+```ts
+for (const picture of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
+  console.log(picture, picture % 4);
+}
+```
+
+## Test cases {#which-cell}
+
+Change [cellAt](life/poses.ts#cellAt). It gets the cells of a movement, and returns the one to show.
+
+```test find cellAt
+at the beginning, it's the first one
+  expect cellAt([0, 1, 2, 3], 0, 5) === 0
+each one stays for its time
+  expect cellAt([0, 1, 2, 3], 0.19, 5) === 0
+then comes the next one
+  expect cellAt([0, 1, 2, 3], 0.25, 5) === 1
+the last one
+  expect cellAt([0, 1, 2, 3], 0.75, 5) === 3
+after the last one, it begins again
+  expect cellAt([0, 1, 2, 3], 0.9, 5) === 0
+  expect cellAt([0, 1, 2, 3], 1.1, 5) === 1
+the cells don't have to begin with 0
+  expect cellAt([6, 7, 8, 9], 0.5, 5) === 8
+a cell can come more than once
+  expect cellAt([0, 1, 0, 4], 0.7, 5) === 4
+```
+
+::: Hint
+First work out which place in the array it is, then take the cell at that place: `cells[place]`. The place can't be larger than the array: `% cells.length`.
+:::
+
+::: Why is there an exclamation mark in the code?
+`cells[0]!` tells TypeScript: there's really something at this place. It can't know that, because an array could be empty. Here, no movement is without cells.
+:::
+
+Now look at the cat, large and slow:
+
+```ts
+scene("garden/paws", { speed: slider(0.2, 0.05, 1) }, { name: "Four pictures" });
+```
+
+At 0.05, you see four pictures. At 1, you see a cat that runs. When does it change for you?
+
+## Development {#which-movement}
+
+Everyone has several movements, and the game has to know which one fits. For the mother, [motherPose](life/poses.ts#motherPose) decides:
+
+| The mother | When |
+|---|---|
+| `caught` | The cat has just caught her: `night.safe` is more than 0.9 |
+| `fly` | She's faster than 5 pixels per second |
+| `hover` | otherwise |
+
+When the cat catches her while she's flying, two of them are true. What's more important has to come first.
+
+For the cat, [catPose](life/poses.ts#catPose) looks at its mood: it `hunts`, `looks` or `strolls`.
+
+```test find motherPose, catPose, newNight, chanceOf
+in the air, without moving forward
+  expect motherPose(newNight(chanceOf(0.5)), 0) === "hover"
+on the way
+  expect motherPose(newNight(chanceOf(0.5)), 150) === "fly"
+startled
+  expect motherPose({ ...newNight(chanceOf(0.5)), safe: 1.5 }, 0) === "caught"
+caught while she's flying: that's more important
+  expect motherPose({ ...newNight(chanceOf(0.5)), safe: 1.5 }, 150) === "caught"
+a moment later, she flies on
+  expect motherPose({ ...newNight(chanceOf(0.5)), safe: 0.5 }, 150) === "fly"
+the cat
+  expect catPose({ ...newNight(chanceOf(0.5)).cat, mood: "strolls" }) === "stroll"
+  expect catPose({ ...newNight(chanceOf(0.5)).cat, mood: "looks" }) === "look"
+  expect catPose({ ...newNight(chanceOf(0.5)).cat, mood: "hunts" }) === "hunt"
+```
+
+::: Hint
+Begin with the most important one, and return at once: `if (night.safe > 0.9) return "caught";`. After that line, you no longer have to think about it.
+:::
+
+Play again. You can now see from far away what the cat is up to, before it even begins to run.
+
+## Verify
+
+Look at `hover` in [movements.ts](game/movements.ts). Why does it have 16 cells, when her wings only have 4 pictures?
+
+::: Answer
+Because of the 4 that's near the end. It's the picture with her eyes closed. With only four cells, she'd blink at every beat of her wings. This way, it's once in a little more than a second, and only for a moment. So the array decides how often something happens.
+:::
+
+## What you've done
+
+The figures move, and each of them shows what it's doing. All of that is one line with a remainder, and a few questions in the right order.
+
+Engines can do this by themselves. Ours has an `AnimatedSprite` for it, which takes the cells and the speed, and does what your `cellAt` does.
+
+The garden still doesn't make a sound, though.

@@ -1,0 +1,111 @@
+---
+jnote: 1
+id: larger-than-the-screen
+title: Larger than the screen
+goal: Follow the player through a world that's larger than the screen, without showing what's beyond it.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+This garden is larger than the last one: 720 pixels wide and 840 high. The screen only has room for 480 and 560 of them. So far, it always shows the same part. If you fly to the edge, you're gone.
+
+What's missing is a **camera**. There's no such thing in the computer, of course. It's only a question: *which part of the garden is on the screen?* The answer is a single place, the top left corner of that part.
+
+### Moving the world
+
+If the camera moves to the right, everything on the screen moves to the left. You know that from looking out of a train. So the game does exactly that:
+
+```ts
+const mother = { x: 500, y: 300 };
+const camera = { x: 200, y: 50 };
+
+console.log("On the screen, she's at", mother.x - camera.x, mother.y - camera.y);
+```
+
+You learned how to do this in the last chapter. The whole garden is **one node**, with the hedges, the cat and the little ones in it. The game moves this one node to `-camera.x` and `-camera.y`, and everything in it comes along.
+
+The bar at the top is in another node, called `screen`. That one never moves, so you always see how many little ones are with you. Look at both of them under **Nodes** in [game.scene](game/game.scene).
+
+## Test cases {#in-the-middle}
+
+The camera should look at the mother, so she should be in the **middle** of the screen. Change [cameraAt](life/camera.ts#cameraAt): it gets the place to look at, and returns the top left corner.
+
+The size of the screen is in [screen](game/night.ts#screen): `screen.w` and `screen.h`.
+
+```test find cameraAt, at
+she's in the middle of the garden
+  expect at(cameraAt({ x: 360, y: 420 })) === "120,140"
+a bit further to the right
+  expect at(cameraAt({ x: 400, y: 420 })) === "160,140"
+a bit further up
+  expect at(cameraAt({ x: 360, y: 380 })) === "120,100"
+```
+
+::: Hint
+From the middle of the screen to its left edge, it's half of its width. So the corner is at `place.x - screen.w / 2`. Write `screen` into the import at the top: `import { screen, type Point } from "../game/night";`
+:::
+
+Now fly through the whole garden. The picture comes along softly, because the game uses your `closer` for the camera as well.
+
+## Development {#not-beyond}
+
+Fly into a corner. There's nothing but darkness beyond the garden, and it takes up most of the screen. That's wasted space, and it looks unfinished.
+
+So the camera should stop at the edges, and only the mother flies on. For the top left corner of the picture, that means:
+
+| | At least | At most |
+|---|---|---|
+| `x` | 0 | `size.w - screen.w` |
+| `y` | `-screen.bar` | `size.h - screen.h` |
+
+[size](game/night.ts#size) is the size of the garden. And `screen.bar` is how high the bar at the top is. It covers a part of the garden, so there, the camera may look a little beyond the edge.
+
+```test find cameraAt, at
+in the middle, nothing changes
+  expect at(cameraAt({ x: 360, y: 420 })) === "120,140"
+at the left edge
+  expect at(cameraAt({ x: 30, y: 420 })) === "0,140"
+at the right edge
+  expect at(cameraAt({ x: 700, y: 420 })) === "240,140"
+at the top, there's room for the bar
+  expect at(cameraAt({ x: 360, y: 40 })) === "120,-38"
+in the bottom right corner
+  expect at(cameraAt({ x: 700, y: 820 })) === "240,280"
+```
+
+::: Hint
+You've done that before, with the nearest point of a hedge: `Math.min(most, Math.max(least, value))`.
+:::
+
+::: Why does the picture run a little ahead?
+Look closely when you fly to the left or to the right. The mother isn't exactly in the middle then, and you see more of what's in front of her. In [show](game/game.ts#Game), the game adds 45 pixels in the direction that she looks. What's ahead is more interesting than what's behind you.
+:::
+
+## Verify
+
+Now the garden is alive. Play it properly, with sound, and try to beat your best night.
+
+Then run the game of the last chapter once more, and compare the two. Which rules have changed?
+
+::: Answer
+None. The garden is larger, and there are more little ones in it. But the rules are the same files, and not a single line in them is different. What you've written in this chapter doesn't decide anything. It only **shows** what the rules have decided.
+
+That's why it was so easy to add. If the rules had been mixed up with the pictures and sounds, you'd have had to change everything at once.
+:::
+
+If a friend asks you how to make their game feel better, where would you tell them to begin?
+
+::: Answer
+There's no single right answer, but this is a good order: first, everything that the player does gets an answer at once, something to see and something to hear. Then make sure that nothing important jumps. And only then comes decoration.
+
+And always in small steps. Add one thing, play, and ask whether it's better now. Sometimes it's too much, and then it goes again.
+:::
+
+## What you've done
+
+You've given a finished game movement, sound, softness and a camera. It's the same garden, the same cat, the same little ones. But now people want to play another night.
+
+Four short files did that: which picture, which moment, how softly, and where to look. Each of them is a few lines long, and each of them can be tested without looking or listening.

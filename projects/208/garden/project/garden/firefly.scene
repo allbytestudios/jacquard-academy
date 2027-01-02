@@ -1,0 +1,7 @@
+{
+  "scripts": {"Glow": {}},
+  "children": [
+    {"kind": "Sprite", "name": "glow", "sheet": "glow", "scale": 0.229, "x": 0, "y": 0},
+    {"kind": "Sprite", "name": "body", "sheet": "firefly-1", "scale": 0.104, "x": 0, "y": 0, "uses": ["firefly-2"]}
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "project": 1,
+  "title": "The living garden",
+  "names": "files",
+  "open": [
+    [
+      "pictures-that-move"
+    ],
+    [
+      "scene"
+    ]
+  ],
+  "files": [
+    {
+      "id": "pictures-that-move",
+      "title": "Pictures that move",
+      "path": "1-pictures-that-move.jnote"
+    },
+    {
+      "id": "sounds-at-the-moment",
+      "title": "Sounds at the right moment",
+      "path": "2-sounds-at-the-moment.jnote"
+    },
+    {
+      "id": "smooth-changes",
+      "title": "Smooth changes",
+      "path": "3-smooth-changes.jnote"
+    },
+    {
+      "id": "larger-than-the-screen",
+      "title": "Larger than the screen",
+      "path": "4-larger-than-the-screen.jnote"
+    },
+    {
+      "id": "poses",
+      "title": "poses.ts",
+      "path": "life/poses.ts"
+    },
+    {
+      "id": "sounds",
+      "title": "sounds.ts",
+      "path": "life/sounds.ts"
+    },
+    {
+      "id": "smooth",
+      "title": "smooth.ts",
+      "path": "life/smooth.ts"
+    },
+    {
+      "id": "camera",
+      "title": "camera.ts",
+      "path": "life/camera.ts"
+    },
+    {
+      "id": "given-rules-places-ts",
+      "title": "places.ts",
+      "path": "rules/places.ts",
+      "given": true
+    },
+    {
+      "id": "given-rules-firefly-ts",
+      "title": "firefly.ts",
+      "path": "rules/firefly.ts",
+      "given": true
+    },
+    {
+      "id": "given-rules-directions-ts",
+      "title": "directions.ts",
+      "path": "rules/directions.ts",
+      "given": true
+    },
+    {
+      "id": "given-rules-touching-ts",
+      "title": "touching.ts",
+      "path": "rules/touching.ts",
+      "given": true
+    },
+    {
+      "id": "given-rules-walls-ts",
+      "title": "walls.ts",
+      "path": "rules/walls.ts",
+      "given": true
+    },
+    {
+      "id": "given-garden-firefly-scene",
+      "title": "firefly.scene",
+      "path": "garden/firefly.scene",
+      "given": true
+    },
+    {
+      "id": "given-garden-glow-ts",
+      "title": "glow.ts",
+      "path": "garden/glow.ts",
+      "given": true
+    },
+    {
+      "id": "given-garden-paws-scene",
+      "title": "paws.scene",
+      "path": "garden/paws.scene",
+      "given": true
+    },
+    {
+      "id": "given-garden-paws-ts",
+      "title": "paws.ts",
+      "path": "garden/paws.ts",
+      "given": true
+    },
+    {
+      "id": "given-game-movements-ts",
+      "title": "movements.ts",
+      "path": "game/movements.ts",
+      "given": true
+    },
+    {
+      "id": "given-game-night-ts",
+      "title": "night.ts",
+      "path": "game/night.ts",
+      "given": true
+    },
+    {
+      "id": "given-game-update-ts",
+      "title": "update.ts",
+      "path": "game/update.ts",
+      "given": true
+    },
+    {
+      "id": "given-game-little-ones-ts",
+      "title": "little-ones.ts",
+      "path": "game/little-ones.ts",
+      "given": true
+    },
+    {
+      "id": "given-game-line-ts",
+      "title": "line.ts",
+      "path": "game/line.ts",
+      "given": true
+    },
+    {
+      "id": "given-game-try-ts",
+      "title": "try.ts",
+      "path": "game/try.ts",
+      "given": true
+    },
+    {
+      "id": "given-game-game-ts",
+      "title": "game.ts",
+      "path": "game/game.ts",
+      "given": true
+    },
+    {
+      "id": "scene",
+      "title": "game.scene",
+      "path": "game/game.scene",
+      "given": true
+    },
+    {
+      "id": "game",
+      "title": "game.json",
+      "path": "game.json",
+      "given": true
+    }
+  ]
+}

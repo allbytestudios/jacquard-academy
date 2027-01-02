@@ -1,0 +1,7 @@
+{
+  "scripts": {"Paws": {}},
+  "children": [
+    {"kind": "Sprite", "name": "cat", "sheet": "cat", "scale": 1.6, "x": 0, "y": 0},
+    {"kind": "Sprite", "name": "eyes", "sheet": "cat-eyes", "cell": 2, "scale": 1.6, "x": 0, "y": 0}
+  ]
+}

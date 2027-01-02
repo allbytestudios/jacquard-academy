@@ -1,0 +1,138 @@
+---
+jnote: 1
+id: smooth-changes
+title: Smooth changes
+goal: Let things glide from one value to another, so that the eye can follow.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Find a few little ones, and watch what happens. One moment, they're beside you, and in the next one, they're in the line. They jump there. And when the cat catches you, half of them are simply somewhere else.
+
+Nothing in the world does that. Whatever moves from one place to another is also **in between** for a while. If a game leaves that out, people lose sight of things. They have to look for what has changed.
+
+### A number between two others
+
+The easiest way: you know the beginning, the end, and **how much of the way** is done. That part goes from 0 to 1.
+
+```ts
+const from = 20;
+const to = 100;
+
+for (const part of [0, 0.25, 0.5, 0.75, 1]) {
+  console.log(part, from + (to - from) * part);
+}
+```
+
+You've seen this before, with chance in place of the part. It works for everything that's a number: places, sizes, volumes, colors.
+
+### Nothing stops suddenly
+
+But things that move evenly look like machines. A ball that rolls gets slower before it stops. So you bend the part a little, before you use it:
+
+```ts
+for (const part of [0, 0.25, 0.5, 0.75, 1]) {
+  const left = 1 - part;
+  const bent = 1 - left * left;
+  console.log(part, "▪".repeat(Math.round(bent * 40)));
+}
+```
+
+It still begins at 0 and ends at 1. But after half of the time, three quarters of the way are done. The rest takes its time. That's called **easing**.
+
+## Test cases {#bend-it}
+
+Write [between](life/smooth.ts#between) and [slowEnd](life/smooth.ts#slowEnd).
+
+```test find between, slowEnd
+at the beginning
+  expect between(20, 100, 0) === 20
+at the end
+  expect between(20, 100, 1) === 100
+in the middle
+  expect between(20, 100, 0.5) === 60
+it also works downward
+  expect between(100, 20, 0.25) === 80
+easing begins at 0 and ends at 1
+  expect slowEnd(0) === 0
+  expect slowEnd(1) === 1
+after half of the time, most of the way is done
+  expect slowEnd(0.5) === 0.75
+at the end, it's hardly moving
+  expect slowEnd(1) - slowEnd(0.9) < 0.02
+```
+
+::: Hint for slowEnd
+Take how much is left, `1 - part`. Multiply it by itself: that makes it smaller, and the nearer the end, the smaller. Then turn it around again with `1 - …`.
+:::
+
+Run the game. The card with the title drops in from above and lands softly. And when the cat catches you, you see where the little ones fly to.
+
+## Development {#follow-along}
+
+For the line behind the mother, that isn't enough. Each little one has a place in the line, but that place moves on all the time. There's no beginning and no end.
+
+For that, there's another trick. In every update, go **a part of the way that's left**:
+
+```ts
+let place = 0;
+const goal = 100;
+
+for (let update = 1; update <= 8; update++) {
+  place = place + (goal - place) * 0.3;
+  console.log(Math.round(place), "▪".repeat(Math.round(place / 3)));
+}
+```
+
+Far away, the steps are large. Close to the goal, they're small. So it slows down by itself, and if the goal moves, it follows.
+
+But "30% in each update" has a mistake in it that you know from the falling apples: on a computer with more updates, it would be faster. You have to ask how much time has passed. The right part for it is this one:
+
+`1 - Math.exp(-6 * seconds)`
+
+::: What does that do?
+`Math.exp` describes things that get smaller by the same share in the same time, like a hot drink that cools down. After each tenth of a second, 55% of the way is left. It doesn't matter whether that's one large step or six small ones: 0.55 is always 0.55.
+
+The 6 says how quickly it goes. With 2, the little ones would be dreamy. With 20, they'd be very obedient.
+:::
+
+Write [closer](life/smooth.ts#closer). You have `between`, so you can use it here.
+
+```test find closer, again, at
+it goes a part of the way
+  expect at(closer({ x: 0, y: 0 }, { x: 100, y: 200 }, 0.1)) === "45,90"
+at the goal, it stays there
+  expect at(closer({ x: 50, y: 50 }, { x: 50, y: 50 }, 0.1)) === "50,50"
+without time, nothing happens
+  expect at(closer({ x: 10, y: 20 }, { x: 100, y: 200 }, 0)) === "10,20"
+one second, with 60 updates or with 20
+  expect at(again(60, { x: 0, y: 0 }, (one) => closer(one, { x: 400, y: 0 }, 1 / 60))) === "399,0"
+  expect at(again(20, { x: 0, y: 0 }, (one) => closer(one, { x: 400, y: 0 }, 1 / 20))) === "399,0"
+it comes back, too
+  expect at(closer({ x: 100, y: 0 }, { x: 0, y: 0 }, 0.1)) === "55,0"
+```
+
+::: Hint
+First `const part = 1 - Math.exp(-6 * seconds);`. Then it's `between(from.x, goal.x, part)`, and the same for `y`.
+:::
+
+Play, and find as many as you can. Fly in curves! The line swings behind you like a ribbon.
+
+## Verify
+
+A friend wants to show a health bar that gets shorter when a figure is hit. Which one would you take: `between` with `slowEnd`, or `closer`?
+
+::: Answer
+Both work. With `between`, you have to remember the old value, the new one, and how long ago it was. If a second hit comes meanwhile, it gets complicated. With `closer`, you only need the value that's shown now, and the real one. In every update, it gets a bit closer. So for things that can change at any time, `closer` is easier.
+
+For something that should take exactly half a second, like the card, `between` is better. `closer` never really knows when it has arrived.
+:::
+
+## What you've done
+
+Things don't jump anymore. The eye can follow them, and so the player understands what has happened: this one came to me, those flew off.
+
+Only the picture itself still doesn't move. Have you lost the mother yet?

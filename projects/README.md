@@ -11,6 +11,7 @@ Some chapters are small programs with several files. Their lessons lie in the pr
 | `208/apples` | Falling apples: 208's first chapter, a game of catching. The learner's files are in `rules` |
 | `208/hop` | Hop: 208's second chapter, a game of jumping. The learner's files are in `rules` |
 | `208/fireflies` | Fireflies: 208's third chapter, a game of collecting in a garden at night. The learner's files are in `rules` |
+| `208/garden` | The living garden: 208's fourth chapter, the same garden with movement, sound and a camera. The learner's files are in `life` |
 
 The pictures in `201/animals` were made for this project with an AI image tool.
 

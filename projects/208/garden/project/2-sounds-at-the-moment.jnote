@@ -1,0 +1,137 @@
+---
+jnote: 1
+id: sounds-at-the-moment
+title: Sounds at the right moment
+goal: Let a sound come exactly when it belongs to a movement, and use silence as well.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Turn your sound on, and run [game.scene](game/game.scene). You hear the crickets, and a bell when a little one finds you. But the cat is creeping up on you without a sound, although you can see its paws come down.
+
+A sound has to fit its picture exactly. If it comes a tenth of a second too late, people notice at once that something is wrong, even if they can't say what.
+
+### The moment that never comes
+
+The cat's paw comes down 0.08 seconds after its step has begun. So you could write: "If the time is 0.08, play the sound." Try it:
+
+```ts
+const moment = 0.08;
+let now = 0;
+
+for (let update = 1; update <= 6; update++) {
+  now = now + 1 / 60;
+  console.log(now.toFixed(3), now === moment ? "the paw comes down" : "");
+}
+```
+
+Nothing! The game only looks 60 times a second. Once it looks at 0.067 and then at 0.083. The moment is **in between**, and nobody was looking.
+
+So don't ask: "Is it now?" Ask: **"Was it since the last time I looked?"** For that, you need two times, the one before and the one now.
+
+### Again and again
+
+The movement begins again after the last picture, and the paw comes down in every round. If a round takes 0.4 seconds, the moments are 0.08, 0.48, 0.88, and so on.
+
+How many of them have gone by already? You can work that out:
+
+```ts
+const moment = 0.08;
+const length = 0.4;
+
+for (const now of [0.05, 0.1, 0.45, 0.5, 0.9]) {
+  const gone = Math.floor((now - moment) / length) + 1;
+  console.log(`After ${now} s: ${gone} times`);
+}
+```
+
+If the number is larger now than it was before, then a moment was in between.
+
+## Test cases {#in-between}
+
+Change [passed](life/sounds.ts#passed).
+
+```test find passed
+the moment is in between
+  expect passed(0.07, 0.09, 0.08, 0.4) === true
+it's still to come
+  expect passed(0.03, 0.05, 0.08, 0.4) === false
+it's over already
+  expect passed(0.09, 0.11, 0.08, 0.4) === false
+in the next round, it comes again
+  expect passed(0.47, 0.49, 0.08, 0.4) === true
+and much later as well
+  expect passed(4.07, 4.09, 0.08, 0.4) === true
+from the end of one round into the next
+  expect passed(0.39, 0.42, 0.01, 0.4) === true
+a slow computer doesn't miss it
+  expect passed(0, 0.3, 0.08, 0.4) === true
+```
+
+::: Hint
+Work out the number twice, with `now` and with `before`, and compare them. You can leave out the `+ 1`, because it's the same on both sides.
+:::
+
+### By ear
+
+Where exactly does the moment belong? You can't work that out. You have to listen and look. Here's the cat in slow motion, and `moment` is when you hear its paw:
+
+```ts
+scene("garden/paws", { moment: slider(0.4, 0, 1.5, 0.01) }, { name: "When does the paw come down?" });
+```
+
+Move the slider until it fits. How many good places are there?
+
+::: Answer
+Two. One is at 0, when the cat is stretched out. The other one is near 0.77, when its legs are under its body. In [movements.ts](game/movements.ts), that's the cells at the places 0 and 2, and the two paws sound a bit different from each other.
+
+This is how people who make games work, too: a movement, a line with the time on it, and someone who moves the sound until it's right.
+:::
+
+Play the game. Now you can hear the cat before you see it. And because the sound comes from the cat's place, you can even hear from which side.
+
+## Development {#silence}
+
+A sound can also help by stopping. In a real garden, the crickets fall silent when something dangerous is near. Every animal knows what that means.
+
+[cricketsFor](life/sounds.ts#cricketsFor) says how loud they are, from 0 to 1:
+
+| The cat | The crickets |
+|---|---|
+| strolls | 1 |
+| looks for a light | 0.35 |
+| hunts | 0 |
+
+```test find cricketsFor
+all is well
+  expect cricketsFor("strolls") === 1
+something isn't right
+  expect cricketsFor("looks") === 0.35
+danger
+  expect cricketsFor("hunts") === 0
+```
+
+::: Hint
+Two questions are enough: one for `"hunts"`, one for `"looks"`. Whatever is left is the quiet garden.
+:::
+
+The game doesn't switch them off at once, but lets them fade quickly. Listen for it when the cat sees you.
+
+## Verify
+
+Play a round with your eyes on the mother only, and don't look for the cat. Then do the same with the sound off. Which one is easier?
+
+::: Answer
+For most people, it's easier with sound. The paws, the meow and the silence tell you what happens where you aren't looking. So these sounds aren't decoration: **they carry news.**
+
+But some players can't hear them, or play on a bus without headphones. That's why everything important can also be seen: there's a red `!` above the cat, and its eyes change their color.
+:::
+
+## What you've done
+
+You ask what has happened since the last time, in place of what's happening right now. You'll need this thought wherever things happen between two updates: for sounds, hits, alarms and clocks.
+
+And you've used silence. It doesn't cost anything, and nothing is scarier.

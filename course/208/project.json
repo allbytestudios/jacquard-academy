@@ -112,6 +112,43 @@
           "link": "/book/208/fireflies/#walls-and-areas"
         }
       ]
+    },
+    {
+      "id": "chapter-4",
+      "title": "The living garden",
+      "number": "3.4",
+      "data": {
+        "about": "Bring the garden of the fireflies to life: figures that move, sounds at the right moment, smooth changes, and a camera."
+      },
+      "files": [
+        {
+          "id": "pictures-that-move",
+          "title": "Pictures that move",
+          "number": "3.4.1",
+          "link": "/book/208/garden/#pictures-that-move"
+        },
+        {
+          "id": "sounds-at-the-moment",
+          "title": "Sounds at the right moment",
+          "number": "3.4.2",
+          "link": "/book/208/garden/#sounds-at-the-moment"
+        },
+        {
+          "id": "smooth-changes",
+          "title": "Smooth changes",
+          "number": "3.4.3",
+          "link": "/book/208/garden/#smooth-changes"
+        },
+        {
+          "id": "larger-than-the-screen",
+          "title": "Larger than the screen",
+          "number": "3.4.4",
+          "data": {
+            "milestone": true
+          },
+          "link": "/book/208/garden/#larger-than-the-screen"
+        }
+      ]
     }
   ]
 }
