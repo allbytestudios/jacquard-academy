@@ -10,7 +10,7 @@ bits: no
 
 ## Spec
 
-Walk to the right for a second, and then to the right and down at the same time. Do you notice that the mouse is faster on the slant? Run this to see by how much:
+Fly to the right for a second, and then to the right and down at the same time. Do you notice that the mother is faster on the slant? Run this to see by how much:
 
 ```ts
 const right = { x: 1, y: 0 };
@@ -23,7 +23,7 @@ for (const keys of [right, slanted]) {
 }
 ```
 
-With two keys, the mouse goes 150 pixels to the right **and** 150 down. Together, that's 212. Many old games have this mistake, and their players run slanted all the time.
+With two keys, she flies 150 pixels to the right **and** 150 down. Together, that's 212. Many old games have this mistake, and their players run slanted all the time.
 
 ### How far is it?
 
@@ -38,7 +38,7 @@ To get the distance between two things, you first need the way from one to the o
 
 ### Only the direction
 
-So each way has two parts: *where to*, and *how far*. For the mouse, the keys should only say where to. How far it goes depends on its speed.
+So each way has two parts: *where to*, and *how far*. For the mother, the keys should only say where to. How far she flies depends on her speed.
 
 To get rid of the length, you divide by it. What's left is an arrow in the same direction that's exactly 1 long:
 
@@ -75,7 +75,7 @@ Put the length into a constant first. Then return `x / length` and `y / length`.
 :::
 
 ::: Hint for the last one
-When nobody presses a key, the length is 0. And 0 divided by 0 is `NaN`, "not a number". In the game, the mouse would be gone for good, because adding anything to `NaN` gives `NaN` again. So answer that case first, with `if (length === 0)`.
+When nobody presses a key, the length is 0. And 0 divided by 0 is `NaN`, "not a number". In the game, she'd be gone for good, because adding anything to `NaN` gives `NaN` again. So answer that case first, with `if (length === 0)`.
 :::
 
 ## Development {#to-the-goal}
@@ -108,24 +108,24 @@ First the way: `goal.x - from.x` and `goal.y - from.y`. [direction](rules/direct
 Before all that: if the distance to the goal is at most `length`, return `goal`.
 :::
 
-Run the game, and turn on the light. The fireflies near you are coming closer! And so is the cat.
+Run the game, and glow. The little ones near you come closer! And so does the cat.
 
 ## Verify
 
-What would the cat do if it could run past its goal? Take the line with `return goal` out and try it, with the light on and the mouse standing still.
+What would the cat do if it could run past its goal? Take the line with `return goal` out and try it, while you glow and don't move.
 
 ::: Answer
-It trembles. In one update it runs past the mouse, in the next one back, and so on, 60 times a second. Whenever something trembles in a game, it's worth asking whether it jumps over its goal.
+It trembles. In one update it runs past you, in the next one back, and so on, 60 times a second. Whenever something trembles in a game, it's worth asking whether it jumps over its goal.
 :::
 
-Put the line back. And look at [fly](game/update.ts#fly): how do the fireflies get **away** from the mouse, if there's only `towards`?
+Put the line back. And look at [fly](game/update.ts#fly): how do the little ones get **away** from you in the dark, if there's only `towards`?
 
 ::: Answer
-They go towards a place that's on the opposite side: `2 * one.x - mouse.x`. From the firefly, that's as far as the mouse, but in the other direction.
+They go towards a place that's on the opposite side: `2 * one.x - mother.x`. From the little one, that's as far as its mother, but in the other direction.
 :::
 
 ## What you've done
 
 Two small functions, and now everything in the garden moves. `goal - from` is the way, `Math.hypot` is its length, and divided by the length, only the direction is left. You'll need that in every game in which something moves freely.
 
-The cat reaches the mouse now, and nothing happens. The fireflies sit on your lantern, and the jar stays empty.
+The cat reaches you now, and nothing happens. And the little ones sit on your light, but nobody follows you.

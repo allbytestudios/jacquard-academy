@@ -10,7 +10,7 @@ bits: no
 
 ## Spec
 
-Run [game.scene](game/game.scene). There's one firefly in the garden, and it's very bright. In fact, there are nine of them. They all sit on the same spot, and glow at the same time.
+Run [game.scene](game/game.scene). There's only one little firefly in the garden, and it's very bright. In fact, there are nine of them. They all sit on the same spot, and glow at the same time.
 
 ### One plan, many fireflies
 

@@ -15,50 +15,74 @@ You know now whether two things touch. But then what? In this garden, there are 
 | | What it does | In this game |
 |---|---|---|
 | **A wall** | stops you | the hedges |
-| **An area** | lets you through, and only notices that you're there | a firefly, which you catch. The light, which draws fireflies closer up to 170 pixels away |
+| **An area** | lets you through, and only notices that you're there | the circle in which little ones find you. The light, which they see from up to 170 pixels away |
 
 An area is no different from a wall when you calculate it. The difference is only what the game does with the answer. Doors, treasures, water, a line that you have to cross: all of them are areas.
 
 The areas work already. Now the walls.
 
-### Ask first, then go
+### Push back out
 
-A simple way to do it: before the mouse takes a step, look at the place where it would be then. If it touches a hedge there, it doesn't go.
+The simplest way would be: if a step ends in a hedge, don't take it. But that feels bad. Fly against a hedge on the slant, and you're stuck to it as if it were glue. Players expect to **slide along** it, and around its end.
 
-But that feels bad. Walk against a wall on the slant, and you're stuck to it as if it were glue. Players expect to **slide along** it. So you try three things, one after the other:
+So let the step happen, and then repair it. If the circle is in the hedge a little, push it back out, just so far that it touches the edge:
 
-1. The whole step
-2. Only the part across
-3. Only the part up or down
+1. Find the point of the hedge that's nearest to you. That's `nearestIn`.
+2. Take the direction from that point to your middle. That's the shortest way out.
+3. Your new place is on that way, exactly one radius away from the edge.
 
-The first place without a hedge is the right one. If there's none, you stay where you are.
+```ts
+const edge = { x: 100, y: 50 };
+const middle = { x: 95, y: 50 };
+const radius = 10;
+
+const inside = radius - Math.abs(edge.x - middle.x);
+console.log(`The circle is ${inside} pixels in the hedge.`);
+console.log(`Pushed out, its middle is at ${edge.x - radius}.`);
+```
+
+If you fly against a hedge on the slant, it only takes away the part that goes into the hedge. The part along the hedge stays. So you slide, without a single line of code for it.
 
 ## Test cases {#slide}
 
-Change [walk](rules/walls.ts#walk). `who` is a circle, with its place and its radius. The hedge in these tests is 20 wide and 100 high.
+Change [move](rules/walls.ts#move). `who` is a circle, with its place and its radius. Most hedges in these tests are 20 wide and 100 high.
 
-```test find walk, circle, at
+```test find move, circle, at
 nothing in the way
-  expect at(walk(circle(50, 50, 10), { x: 5, y: 5 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "55,55"
-straight into the hedge: you stay
-  expect at(walk(circle(85, 50, 10), { x: 10, y: 0 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "85,50"
+  expect at(move(circle(50, 50, 10), { x: 5, y: 5 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "55,55"
+straight into the hedge: you stop at its edge
+  expect at(move(circle(85, 50, 10), { x: 10, y: 0 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "90,50"
 on the slant: you slide down along it
-  expect at(walk(circle(85, 50, 10), { x: 10, y: 10 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "85,60"
+  expect at(move(circle(85, 50, 10), { x: 10, y: 10 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "90,60"
 from above: you slide to the right
-  expect at(walk(circle(105, 65, 10), { x: 8, y: 10 }, [{ x: 50, y: 80, w: 200, h: 20 }])) === "113,65"
-in a corner between two hedges: you stay
-  expect at(walk(circle(85, 65, 10), { x: 10, y: 10 }, [{ x: 100, y: 0, w: 20, h: 100 }, { x: 50, y: 80, w: 50, h: 20 }])) === "85,65"
+  expect at(move(circle(105, 65, 10), { x: 8, y: 10 }, [{ x: 50, y: 80, w: 200, h: 20 }])) === "113,70"
+at the end of a hedge: you glide around the corner
+  expect at(move(circle(95, 112, 10), { x: 0, y: -6 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "94,108"
+two hedges push, one after the other
+  expect at(move(circle(85, 65, 10), { x: 10, y: 10 }, [{ x: 100, y: 0, w: 20, h: 100 }, { x: 50, y: 80, w: 50, h: 20 }])) === "90,70"
+a step right into the middle of a hedge: you stay
+  expect at(move(circle(85, 50, 10), { x: 25, y: 0 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "85,50"
 without any hedges
-  expect at(walk(circle(85, 50, 10), { x: 10, y: 10 }, [])) === "95,60"
+  expect at(move(circle(85, 50, 10), { x: 10, y: 10 }, [])) === "95,60"
 ```
 
 ::: Hint
-Put the three places into an array, and go through them with `for … of`. Return the first one that's free.
-
-A place is free if `hedges.some((hedge) => touchesBox({ ...place, r: who.r }, hedge))` is **not** true.
+Begin with `let place = { x: who.x + step.x, y: who.y + step.y };`. Then go through the hedges with `for … of`. If `touchesBox({ ...place, r: who.r }, hedge)` is false, this one doesn't matter: `continue`.
 :::
 
-Play! The hedges stop you, and they stop the cat. But try to hide behind one with the light on.
+::: Hint for pushing out
+You have `const edge = nearestIn(hedge, place)`. [direction](rules/directions.ts#direction) gives you the way out, with a length of 1. Multiply it by `who.r`, and add it to `edge`.
+:::
+
+::: Hint for the middle of a hedge
+If your middle is in the hedge, it is its own nearest point. Then there's no direction, and `direction` gives back 0 and 0. In that case, return the place where you were before the step.
+:::
+
+Play! The hedges stop you, and they stop the cat. But try to hide behind one while you glow.
+
+::: Why can the little ones fly through?
+They're so small that they slip through between the leaves. In the game, that's simply a decision: [update](game/update.ts#update) uses `move` for the mother and for the cat, but not for them. It would be annoying if they got stuck somewhere on their way to you.
+:::
 
 ## Development {#line-of-sight}
 
@@ -88,7 +112,7 @@ the same hedge, from the other side
   expect canSee({ x: 300, y: 50 }, { x: 0, y: 50 }, [{ x: 100, y: 0, w: 20, h: 100 }]) === false
 the hedge is beside the way
   expect canSee({ x: 0, y: 150 }, { x: 300, y: 150 }, [{ x: 100, y: 0, w: 20, h: 100 }]) === true
-the hedge is behind the mouse
+the hedge is behind the mother
   expect canSee({ x: 0, y: 50 }, { x: 80, y: 50 }, [{ x: 100, y: 0, w: 20, h: 100 }]) === true
 on the slant, through the second hedge
   expect canSee({ x: 0, y: 0 }, { x: 200, y: 200 }, [{ x: 100, y: 0, w: 20, h: 50 }, { x: 140, y: 100, w: 20, h: 100 }]) === false
@@ -100,10 +124,10 @@ Return `false` as soon as one step is in a hedge. Only after the whole loop do y
 
 ## Verify
 
-Now the game is finished. Play two or three nights, and try different things: never use the light. Always use it. Use it only behind a hedge. Which one fills your jar best?
+Now the game is finished. Play two or three nights, and try different things: never glow. Always glow. Glow only behind a hedge. With which one do you find the most little ones?
 
 ::: Answer
-A program played 50 nights in each way. Without the light, it caught about 20 fireflies. With the light always on, about 23, because the cat kept taking half of them. Behind hedges, it was about 48.
+A program played 50 nights in each way. Without glowing, it found about 19 little ones. When it always glowed, it only had about 8 in the end, because the cat kept scaring half of them away. Behind hedges, it was about 37.
 
 So the hedges aren't just there to be in the way. **They turn the light into a decision:** here, or over there? Without [canSee](rules/walls.ts#canSee), there would be nothing to decide.
 :::
@@ -116,7 +140,7 @@ Not in this garden. From one corner to the other, it's about 650 pixels, so one 
 
 ## What you've done
 
-Look back at the first lesson: a lantern in the corner, one firefly, a cat that sits there, and nothing that touches anything. Now it's a game with a real decision in it.
+Look back at the first lesson: a light in the corner, one little firefly, a cat that sits there, and nothing that touches anything. Now it's a game with a real decision in it.
 
 You've built what almost every game stands on. Things with parts that stick together. One plan that's used many times. Directions and distances. Circles and boxes that touch. And walls that stop you, while areas only notice you.
 

@@ -29,7 +29,7 @@ export interface Firefly extends Point {
 }
 
 export interface Cat extends Point {
-  /** It strolls through the garden, looks for a light that it has seen, or hunts the mouse. */
+  /** It strolls through the garden, looks for a light that it has seen, or hunts the mother. */
   mood: "strolls" | "looks" | "hunts";
   goal: Point;
   /** Seconds until it thinks of something else. */
@@ -37,15 +37,15 @@ export interface Cat extends Point {
 }
 
 export interface Night {
-  mouse: Place;
+  mother: Place;
   cat: Cat;
   fireflies: readonly Firefly[];
-  /** How many are in the jar. */
-  jar: number;
+  /** How many little ones fly behind their mother. */
+  found: number;
   /** Seconds until dawn, and until the next firefly comes. */
   clock: number;
   nextIn: number;
-  /** Seconds in which the cat leaves the mouse alone, after it has caught it. */
+  /** Seconds in which the cat leaves the mother alone, after it has caught it. */
   safe: number;
 }
 
@@ -61,5 +61,5 @@ export const hedges: readonly Box[] = [
   { x: 170, y: 430, w: 130, h: 26 },
 ];
 
-/** Where the lantern is, measured from the mouse that holds it. */
-export const lanternInMouse: Point = { x: 17, y: 3 };
+/** Where the light is, measured from the mother's middle. It's the end of her tail. */
+export const lightInMother: Point = { x: -15, y: 7 };

@@ -79,6 +79,12 @@
       "given": true
     },
     {
+      "id": "line",
+      "title": "line.ts",
+      "path": "game/line.ts",
+      "given": true
+    },
+    {
       "id": "update",
       "title": "update.ts",
       "path": "game/update.ts",

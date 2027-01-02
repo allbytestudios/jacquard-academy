@@ -10,65 +10,65 @@ bits: no
 
 ## Spec
 
-It's night in the garden. You're a mouse with a lantern, and you want to fill your jar with fireflies before the sun comes up. In the dark, they dart away from you. **Your light brings them closer, but the cat sees it too.** It can't look through hedges, though.
+It's night in the garden, and you're a mother firefly. Your little ones are scattered all over the place, and you'd like to have them with you before the sun comes up. In the dark, they can't tell who's coming, and dart away. **When you glow, they recognize you and come to you. But the cat sees you too.** It can't look through hedges, though.
 
-That's the game you'll finish in this chapter. Run [game.scene](game/game.scene) and walk around with the arrow keys. Hold the space bar to turn on the light. Almost everything is still wrong, but begin with the strangest thing: where's your lantern?
+That's the game you'll finish in this chapter. Run [game.scene](game/game.scene) and fly around with the arrow keys. Hold the space bar to glow. Almost everything is still wrong, but begin with the strangest thing: where's your light?
 
-It lies in the top left corner of the garden. The mouse walks away without it.
+It should be at the end of your tail. But it lies in the top left corner of the garden, and you fly away without it.
 
 ### Measured from where?
 
-The game knows where the lantern is *in the mouse's paw*: 17 pixels to the right of the mouse's middle, and 3 below it. That's written in [lanternInMouse](game/night.ts#lanternInMouse). The same numbers, measured from the corner of the garden, are a place right in the corner.
+The game knows where the light is *in the mother*: 15 pixels to the left of her middle, and 7 below it. That's written in [lightInMother](game/night.ts#lightInMother). The same numbers, measured from the corner of the garden, are a place right in the corner.
 
 So a place alone says nothing. You always have to know **what it's measured from**:
 
-| Measured from | The lantern is at | When does it change? |
+| Measured from | The light is at | When does it change? |
 |---|---|---|
-| the mouse | 17, 3 | never, the mouse holds it |
-| the garden | 340 + 17, 500 + 3 | whenever the mouse moves |
+| the mother | -15, 7 | never, it's a part of her |
+| the garden | 340 - 15, 500 + 7 | whenever she moves |
 
 The one that something is measured from is called its **parent**. To get from the parent's numbers to those of the garden, you add the place of the parent:
 
 ```ts
-const mouse = { x: 340, y: 500 };
-const lanternInMouse = { x: 17, y: 3 };
+const mother = { x: 340, y: 500 };
+const lightInMother = { x: -15, y: 7 };
 
-const lantern = { x: mouse.x + lanternInMouse.x, y: mouse.y + lanternInMouse.y };
-console.log(lantern);
+const light = { x: mother.x + lightInMother.x, y: mother.y + lightInMother.y };
+console.log(light);
 ```
 
-## Test cases {#in-the-paw}
+## Test cases {#in-the-tail}
 
 Change [outside](rules/places.ts#outside). It gets a place that's measured from a parent, and returns where that is in the garden.
 
 ```test find outside, at
-the lantern in the mouse's paw
-  expect at(outside({ x: 17, y: 3 }, { x: 340, y: 500, flipped: false })) === "357,503"
-the mouse is somewhere else
-  expect at(outside({ x: 17, y: 3 }, { x: 100, y: 200, flipped: false })) === "117,203"
-something above the mouse and to the left of it
-  expect at(outside({ x: -10, y: -20 }, { x: 100, y: 200, flipped: false })) === "90,180"
+the light in the mother's tail
+  expect at(outside({ x: -15, y: 7 }, { x: 340, y: 500, flipped: false })) === "325,507"
+the mother is somewhere else
+  expect at(outside({ x: -15, y: 7 }, { x: 100, y: 200, flipped: false })) === "85,207"
+her feelers, above her and to the right
+  expect at(outside({ x: 20, y: -18 }, { x: 100, y: 200, flipped: false })) === "120,182"
 ```
 
 ::: Hint
 Both places have an `x` and a `y`. Add the two `x`, and the two `y`.
 :::
 
-Run the game again. The lantern is in the paw now, and the light comes along. But walk to the left!
+Run the game again. The light is in her tail now, and comes along. But fly to the left!
 
 ## Development {#turned-around}
 
-When the mouse turns around, the lantern hangs behind its back. The picture of the mouse is **flipped**, like in a mirror, but the lantern still is 17 pixels to the right.
+When she turns around, the light is suddenly in her face. Her picture is **flipped**, like in a mirror, but the light still is 15 pixels to the left of her middle. And that's where her head is now.
 
-When a parent is flipped, left and right change places for everything that's in it. Above and below stay as they are. Whether the mouse is flipped is written in `parent.flipped`.
+When a parent is flipped, left and right change places for everything that's in it. Above and below stay as they are. Whether she's flipped is written in `parent.flipped`.
 
 ```test find outside, at
-to the left: the lantern is on the other side
-  expect at(outside({ x: 17, y: 3 }, { x: 100, y: 200, flipped: true })) === "83,203"
-what was on the left is on the right
-  expect at(outside({ x: -10, y: 0 }, { x: 100, y: 200, flipped: true })) === "110,200"
+she flies to the left: the light is on the right now
+  expect at(outside({ x: -15, y: 7 }, { x: 100, y: 200, flipped: true })) === "115,207"
+her feelers are on the left now, and still above her
+  expect at(outside({ x: 20, y: -18 }, { x: 100, y: 200, flipped: true })) === "80,182"
 to the right, it works as before
-  expect at(outside({ x: 17, y: 3 }, { x: 100, y: 200, flipped: false })) === "117,203"
+  expect at(outside({ x: -15, y: 7 }, { x: 100, y: 200, flipped: false })) === "85,207"
 ```
 
 ::: Hint
@@ -84,22 +84,22 @@ Engines do this all the time, so you rarely have to. Open [game.scene](game/game
 
 That's why people build things this way. A parent and its children are **one thing** that you can move, flip or hide, and it still has parts.
 
-::: Then why isn't the lantern in the mouse?
-In this scene, it has a node of its own, because the game also needs its place for the rules: the fireflies fly to the *light*, and not to the middle of the mouse. And you've now seen how it works, before you let the engine do it.
+::: Then why isn't the light in the mother?
+In this scene, it has a node of its own, because the game also needs its place for the rules: the little ones fly to the *light*, and not to her middle. And you've now seen how it works, before you let the engine do it.
 :::
 
 ## Verify
 
-A firefly sits on the lantern, 2 pixels to the right of its middle and 5 above it. The mouse is at 100, 200 and looks to the right. Where in the garden is the firefly?
+A little one sits on the light, 2 pixels to the right of its middle and 5 above it. The mother is at 100, 200 and looks to the right. Where in the garden is the little one?
 
 ::: Answer
-At 119, 198. You go outward step by step: in the mouse, the firefly is at 17 + 2 and 3 - 5, so at 19, -2. In the garden, that's 100 + 19 and 200 - 2.
+At 87, 202. You go outward step by step: in the mother, the little one is at -15 + 2 and 7 - 5, so at -13, 2. In the garden, that's 100 - 13 and 200 + 2.
 
 It doesn't matter how many things are inside each other. Each parent only adds its own place.
 :::
 
 ## What you've done
 
-The mouse holds its lantern now, no matter where it goes and where it looks. A place only means something together with its parent, and the way outward is adding.
+The mother has her light where it belongs, no matter where she flies and where she looks. A place only means something together with its parent, and the way outward is adding.
 
-Next, the fireflies. Have you noticed that there seems to be only one?
+Next, her little ones. Have you noticed that there seems to be only one?

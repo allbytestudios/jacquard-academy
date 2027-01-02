@@ -10,36 +10,36 @@ bits: no
 
 ## Spec
 
-To you, it's clear when the cat has reached the mouse: you see it. The game doesn't see anything. It only has numbers.
+To you, it's clear when the cat has reached the mother: you see it. The game doesn't see anything. It only has numbers.
 
-It could compare the two pictures point by point. But then it would depend on whether the tip of a tail touches a whisker. Players don't want that. They want to know: have they **really** met?
+It could compare the two pictures point by point. But then it would depend on whether the tip of a wing touches a whisker. Players don't want that. They want to know: have they **really** met?
 
 So games lay simple shapes over their pictures, which nobody sees. Here, they're circles:
 
 | What | Radius |
 |---|---|
-| the mouse | 11 |
+| the mother | 11 |
 | the cat | 13 |
-| a firefly | 6 |
-| where the mouse can catch fireflies | 18 |
+| a little one | 6 |
+| where little ones find their mother | 18 |
 
-The **radius** is how far it is from the middle of a circle to its edge. The last line is a little gift: for catching, the mouse is larger than it is for the cat. What helps the player may be generous, and what hurts may be stingy. Nobody will ever complain about that.
+The **radius** is how far it is from the middle of a circle to its edge. The last line is a little gift: for her little ones, the mother is larger than she is for the cat. What helps the player may be generous, and what hurts may be stingy. Nobody will ever complain about that.
 
 ### Two circles
 
 When do two circles touch? Move the second one closer:
 
 ```ts
-const mouse = { x: 100, r: 11 };
+const mother = { x: 100, r: 11 };
 
 for (const x of [140, 130, 124, 120]) {
   const cat = { x, r: 13 };
-  const between = cat.x - mouse.x;
-  console.log(`${between} pixels between the middles, both radii are ${mouse.r + cat.r}`);
+  const between = cat.x - mother.x;
+  console.log(`${between} pixels between the middles, both radii are ${mother.r + cat.r}`);
 }
 ```
 
-From the middle of the mouse to its edge, it's 11. From the edge of the cat to its middle, it's 13. So if the middles are closer together than 24, the circles overlap. And you know how to get the distance between two middles.
+From the middle of the mother to her edge, it's 11. From the edge of the cat to its middle, it's 13. So if the middles are closer together than 24, the circles overlap. And you know how to get the distance between two middles.
 
 ## Test cases {#circles}
 
@@ -62,11 +62,11 @@ on the slant, it's further than it looks
 It's one line: the distance, `<`, and both radii together. For the distance, there's `Math.hypot`.
 :::
 
-Run the game. Now it's a game! You can fill your jar, and the cat can catch you. It costs you half of what's in the jar.
+Run the game. Now it's a game! Your little ones fly behind you, in a line that gets longer and longer. And the cat can catch you. Then half of them fly off in fright.
 
 ## Development {#boxes}
 
-What's missing are the hedges. Everyone walks right through them. Hedges are long, so a circle doesn't fit them. They're **boxes**, with the top left corner at `x` and `y`, a width `w` and a height `h`.
+What's missing are the hedges. You and the cat go right through them. Hedges are long, so a circle doesn't fit them. They're **boxes**, with the top left corner at `x` and `y`, a width `w` and a height `h`.
 
 Does a circle touch a box? There's a neat trick: look for the **point of the box that's nearest to the middle of the circle**. If that one is closer than the radius, they touch.
 
@@ -85,25 +85,33 @@ for (const x of [60, 120, 190]) {
 - On the right, it's the right edge.
 - In between, it's the same place.
 
-For `y`, it works the same way. Now write [touchesBox](rules/touching.ts#touchesBox):
+For `y`, it works the same way. Write [nearestIn](rules/touching.ts#nearestIn) first, and then use it in [touchesBox](rules/touching.ts#touchesBox). You'll need both of them in the next lesson.
 
-```test find touchesBox, circle
-far away
+```test find nearestIn, touchesBox, circle, at
+the nearest point is on the left edge
+  expect at(nearestIn({ x: 100, y: 0, w: 50, h: 50 }, { x: 60, y: 20 })) === "100,20"
+the nearest point is a corner
+  expect at(nearestIn({ x: 100, y: 0, w: 50, h: 50 }, { x: 200, y: 90 })) === "150,50"
+for a point in the box, it's the point itself
+  expect at(nearestIn({ x: 100, y: 0, w: 50, h: 50 }, { x: 120, y: 20 })) === "120,20"
+a circle far away
   expect touchesBox(circle(50, 25, 10), { x: 100, y: 0, w: 50, h: 50 }) === false
 it comes from the left
   expect touchesBox(circle(95, 25, 10), { x: 100, y: 0, w: 50, h: 50 }) === true
 it comes from below
   expect touchesBox(circle(120, 55, 10), { x: 100, y: 0, w: 50, h: 50 }) === true
-in the middle of the box
-  expect touchesBox(circle(120, 20, 10), { x: 100, y: 0, w: 50, h: 50 }) === true
 close to a corner, but not touching it
   expect touchesBox(circle(158, 58, 10), { x: 100, y: 0, w: 50, h: 50 }) === false
 touching the corner
   expect touchesBox(circle(155, 55, 10), { x: 100, y: 0, w: 50, h: 50 }) === true
 ```
 
-::: Hint
-Two constants, `x` and `y`, for the nearest point. Then the distance from the middle of the circle to it, as in `touch`, but only with the radius of the circle.
+::: Hint for nearestIn
+For `x`, the smallest allowed value is `box.x`, and the largest is `box.x + box.w`. For `y`, take `box.y` and `box.h`.
+:::
+
+::: Hint for touchesBox
+Store the nearest point in a constant. Then take the distance from the middle of the circle to it, as in `touch`, but only with the radius of the circle.
 :::
 
 In the game, nothing changes yet. What happens when somebody touches a hedge comes in the next lesson.
@@ -115,7 +123,7 @@ Play a round, and count how often you think "That wasn't fair!" Then open [updat
 ::: Answer
 The cat would catch you when you can still see grass between the two. That feels terribly unfair, although the circle fits the picture exactly. The cat is long and flat, so a circle around all of it has a lot of empty corners.
 
-That's why such circles usually are smaller than the pictures. If the cat overlaps the mouse's ear and you get away, you think: "That was close!" That's the best feeling in the game.
+That's why such circles usually are smaller than the pictures. If the cat's paw overlaps your wing and you get away, you think: "That was close!" That's the best feeling in the game.
 :::
 
 ## What you've done
