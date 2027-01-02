@@ -126,8 +126,8 @@ const parts = {
       await nothingHidden();
       await shot(`chapter-${id}`);
       const links = await page.locator(".panel a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
-      assert.deepEqual(links, [...lessons.filter(({ path }) => path).map(({ id }) => `/book/#${id}`), ...(milestone.link ? [milestone.link] : [])]);
-      assert.equal(await page.getByText("Coming soon").count(), lessons.filter(({ path }) => !path).length + (milestone.link ? 0 : 1));
+      assert.deepEqual(links, [...lessons.filter(({ path, link }) => path || link).map(({ id, link }) => link ?? `/book/#${id}`), ...(milestone.link ? [milestone.link] : [])]);
+      assert.equal(await page.getByText("Coming soon").count(), lessons.filter(({ path, link }) => !path && !link).length + (milestone.link ? 0 : 1));
       const first = lessons.find(({ path }) => path);
       await page.getByRole("link", { name: `${first.number} ${first.title}` }).click();
       await page.locator("section:visible h1", { hasText: first.title }).waitFor();
@@ -457,7 +457,8 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     }
     assert.match(await chapter(1).getByRole("link", { name: "First steps" }).getAttribute("href"), /^\/book\/#E1$/);
     await chapter(2).getByText("Not started").waitFor();
-    await chapter(4).getByText("Coming soon").first().waitFor();
+    // A game says that it's coming soon until it can be played.
+    for (const { id, milestone } of chapters) assert.equal(await chapter(id).locator('.milestone[data-status="soon"]').count(), milestone.link ? 0 : 1, milestone.title);
     await chapter(5).getByText("track down bugs").waitFor();
     await chapter(6).getByText("Snake").waitFor();
     // The classes after it are stacked, each after those it builds on, and the grid is a page of its own.
@@ -533,12 +534,13 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     assert.equal(await chapter(1).getByRole("link", { name: "Rock, paper, scissors" }).getAttribute("href"), "/lessons/rock-paper-scissors/");
     await did({ "milestone:guess-the-word": { done: true } });
     assert.equal(await states(), `1 completed, 2 completed, 3 current, ${later}`);
-    await did({ "milestone:guess-the-number": { done: true }, "milestone:battleship": { done: true } });
-    // Only chapters 5 and 6 are left, whose games aren't written. What is written there is suggested, and then nothing.
-    await leadsTo(`Continue: ${chapters[4].lessons[0].title}`, new RegExp(`^/book/#${firstOf(5)}$`));
     const facts = JSON.parse(await page.locator("#notebook-facts").textContent());
-    await did(Object.fromEntries(written.map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
-    // Then the next class, which doesn't wait for those two games, and the one after it.
+    // Battleship is a notebook in a project, so its tests complete it.
+    await did({ "milestone:guess-the-number": { done: true }, battleship: Object.fromEntries(facts.battleship.tests.map((name) => [name, true])) });
+    // Chapters 5 and 6 are left. What is written there is suggested, and then nothing.
+    await leadsTo(`Continue: ${chapters[4].lessons[0].title}`, new RegExp(`^/book/#${firstOf(5)}$`));
+    await did(Object.fromEntries(chapters.flatMap(({ lessons, milestone }) => [...lessons, milestone]).filter(({ id }) => facts[id]).map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
+    // Then the next class, which doesn't wait for a game that isn't written, and the one after it.
     const next = books.find(({ folder }) => folder === "201/").project.files.flatMap(({ files }) => files).filter(({ path, link }) => path || link);
     await leadsTo(`Continue: ${next[0].title}`, /^\/book\/201\/#one-job$/);
     assert.equal(await chapter("201-1").getAttribute("data-state"), "current");
@@ -650,7 +652,7 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     await fits("a project on a phone");
     assert.deepEqual(errors, []);
   },
-  ...Object.fromEntries([["208/apples", ["fall", "run", "press", "stage"]], ["208/hop", ["jump", "way"]], ["208/fireflies", ["places", "firefly", "directions", "touching", "walls"]], ["208/garden", ["poses", "sounds", "smooth", "camera"], "life"], ["101/battleship", ["ship", "fleet"], "sea"]].map(([name, files, folder = "rules"]) => [`the lessons of ${name} can be solved, count, and complete their chapter`, async () => {
+  ...Object.fromEntries([["208/apples", ["fall", "run", "press", "stage"]], ["208/hop", ["jump", "way"]], ["208/fireflies", ["places", "firefly", "directions", "touching", "walls"]], ["208/garden", ["poses", "sounds", "smooth", "camera"], "life"], ["101/battleship", ["ship", "fleet"], "sea"], ["101/tic-tac-toe", ["board", "winning", "turn"]], ["101/snake", ["squares", "snake"]]].map(([name, files, folder = "rules"]) => [`the lessons of ${name} can be solved, count, and complete their chapter`, async () => {
     const [number] = name.split("/"), { project } = books.find((book) => book.folder === (number === "101" ? "" : `${number}/`));
     const { number: full, files: entries } = project.files.find(({ files }) => files.some(({ link }) => link?.startsWith(`/book/${name}/`)));
     const chapter = number === "101" ? full.split(".")[1] : `${number}-${full.split(".")[1]}`;
@@ -679,7 +681,9 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     await page.getByRole("button", { name: project.title }).click();
     await page.waitForURL(({ pathname }) => pathname === (number === "101" ? "/book/" : `/course/${chapter}/`));
     await go("/");
-    await page.locator(`[data-chapter="${chapter}"][data-state="completed"] .milestone[data-status="completed"]`).waitFor({ state: "attached" });
+    // A chapter with a game that isn't written yet can't be completed.
+    if (entries.every(({ path, link }) => path || link)) await page.locator(`[data-chapter="${chapter}"][data-state="completed"] .milestone[data-status="completed"]`).waitFor({ state: "attached" });
+    else assert.notEqual(await page.locator(`[data-chapter="${chapter}"]`).getAttribute("data-state"), "completed");
     assert.deepEqual(errors, []);
   }])),
   async "the whole book in one frame, with every lesson opening in a tab"() {
