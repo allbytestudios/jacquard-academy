@@ -650,16 +650,16 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     await fits("a project on a phone");
     assert.deepEqual(errors, []);
   },
-  ...Object.fromEntries([["apples", ["fall", "run", "press", "stage"]], ["hop", ["jump", "way"]], ["fireflies", ["places", "firefly", "directions", "touching", "walls"]]].map(([name, rules], at) => [`the lessons of 208/${name} can be solved, count, and complete their chapter`, async () => {
+  ...Object.fromEntries([["apples", ["fall", "run", "press", "stage"]], ["hop", ["jump", "way"]], ["fireflies", ["places", "firefly", "directions", "touching", "walls"]], ["garden", ["poses", "sounds", "smooth", "camera"], "life"]].map(([name, files, folder = "rules"], at) => [`the lessons of 208/${name} can be solved, count, and complete their chapter`, async () => {
     const chapter = `208-${at + 1}`;
     const { page, errors, go } = await open({ viewport: { width: 1500, height: 900 } });
     await go(`/book/208/${name}/`);
-    for (const file of rules) {
-      if (file === rules[0]) await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: /^rules/ }).click();
+    for (const file of files) {
+      if (file === files[0]) await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: new RegExp(`^${folder}`) }).click();
       await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: new RegExp(`^${file}\\.ts`) }).click();
-      await page.getByLabel(`Code: rules/${file}.ts`).click();
+      await page.getByLabel(`Code: ${folder}/${file}.ts`).click();
       await page.keyboard.press("ControlOrMeta+A");
-      await page.keyboard.insertText((await readFile(`projects/208/${name}/finished/rules/${file}.ts`, "utf8")).replaceAll("\r\n", "\n"));
+      await page.keyboard.insertText((await readFile(`projects/208/${name}/finished/${folder}/${file}.ts`, "utf8")).replaceAll("\r\n", "\n"));
     }
     for (const { id, title } of books.find(({ folder }) => folder === "208/").project.files[at].files) {
       await go(`/book/208/${name}/#${id}`);
