@@ -61,7 +61,11 @@ const save = (page, records) => page.evaluate((records) => new Promise((resolve,
   opening.onerror = reject;
   opening.onsuccess = () => {
     const change = opening.result.transaction("records", "readwrite");
-    for (const [id, tasks] of Object.entries(records)) change.objectStore("records").put({ tasks, versions: [] }, `topic//${id}`);
+    // In an older lesson, "x-change" belonged to the example "x". So the name of an exercise that ends like this needs it twice.
+    for (const [id, done] of Object.entries(records)) {
+      const tasks = Object.fromEntries(Object.entries(done).map(([name, right]) => [name.replace(/-change$/, "-change-change"), right]));
+      change.objectStore("records").put({ tasks, versions: [] }, `topic//${id}`);
+    }
     change.oncomplete = () => { opening.result.close(); resolve(); };
   };
 }), records);
