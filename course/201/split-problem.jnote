@@ -10,103 +10,125 @@ bits: no
 
 ## Spec
 
-Two creatures fight. The fox has 12 health, and the bear has 20. They take turns attacking, and the fox starts. Who wins?
+Imagine a small game in which two animals fight: a fox and a bear. You'd like to write a program that plays a whole fight, and then tells you who has won. Where do you begin?
 
-That's too much to write in one go. You'd have to think about damage, armor, health, turns and the winner, all at the same time. So don't start with code. Start by writing down, in plain sentences, what has to happen:
+### Describe the animals
 
-1. The first creature attacks. Work out how much **damage** that does.
-2. Work out how much **health** the other one has left.
-3. If the other one is still standing, it attacks back in the same way.
-4. **Repeat** this until one of them has no health left.
-5. The one that's still standing is the **winner**.
+Begin with what you already know how to do. Each animal can be an object. It has a name, and its **health**: a number that says how much it can take. When its health is down to 0, it has lost.
 
-Each sentence is much easier than the whole problem. The first two sentences each describe one job with a clear result, so they become functions. The others say in which order things happen, and that's the job of one more function: `battle`.
+The fox is small and has 12 health. The bear is large and has 20:
+
+```ts
+interface Animal {
+  name: string;
+  health: number;
+}
+
+const fox: Animal = { name: "Fox", health: 12 };
+const bear: Animal = { name: "Bear", health: 20 };
+
+console.log(`${fox.name} has ${fox.health} health, ${bear.name} has ${bear.health}.`);
+```
+
+### Agree on the rules
+
+How does a fight work? In a real game, an attack might miss, armor might protect you, and some animals would hit harder than others. You can add all that later. For now, take the simplest rules that still make a fight:
+
+- The animals take turns, and the fox starts.
+- Each attack takes **5 health** away from the other animal.
+- Whoever has no health left has lost.
+
+The bear has more health, but the fox attacks first. Who do you think wins?
+
+### Say it in plain sentences
+
+You could start writing the whole program now. But then you'd have to think about health, turns, and the winner, all at the same time. So first write down what has to happen, in plain sentences:
+
+1. The first animal attacks. Work out how much **health** the other one has left.
+2. If the other one still has health, it attacks back in the same way.
+3. **Repeat** this until one of them has no health left.
+4. The one that still has health is the **winner**.
+
+Each sentence is much easier than the whole problem. The first one describes a small job with a clear result, so it becomes a function: `healthAfterAttack`. The others say in which order things happen, and who has won in the end. That's the job of one more function: `battle`.
 
 ### Start at the top {#fill-in}
 
-You can write `battle` first, as if the other functions already existed. You only need to know their **signatures**: what goes in, and what comes out.
+You can write `battle` first, as if the other function already existed. You only need to know its **signature**: what goes in, and what comes out. Health goes in, and the health that's left comes out.
 
-To be able to run the program, give each missing function a simple answer that has the right type. That's called a **stub**. In this program, `damageOf` is still a stub: every attack does 1 damage. Replace it with the real rule: the damage is the strength of the attacker minus the armor of the defender, but at least 1.
+To be able to run the program, give the missing function a simple answer that has the right type. That's called a **stub**. In this program, `healthAfterAttack` is still a stub. It always gives back 0, so the very first attack ends the fight, and the fox wins.
+
+Replace the stub with the real rule: an attack takes 5 health away, but health never goes below 0.
 
 ```ts
-interface Creature {
+interface Animal {
   name: string;
   health: number;
-  strength: number;
-  armor: number;
 }
 
-const fox: Creature = { name: "Fox", health: 12, strength: 5, armor: 1 };
-const bear: Creature = { name: "Bear", health: 20, strength: 4, armor: 2 };
+const fox: Animal = { name: "Fox", health: 12 };
+const bear: Animal = { name: "Bear", health: 20 };
 
-function battle(first: Creature, second: Creature): string {
+function battle(first: Animal, second: Animal): string {
   let firstHealth = first.health;
   let secondHealth = second.health;
 
   while (firstHealth > 0 && secondHealth > 0) {
-    secondHealth = healthAfterHit(secondHealth, damageOf(first, second));
+    secondHealth = healthAfterAttack(secondHealth);
     if (secondHealth > 0) {
-      firstHealth = healthAfterHit(firstHealth, damageOf(second, first));
+      firstHealth = healthAfterAttack(firstHealth);
     }
   }
   return firstHealth > 0 ? first.name : second.name;
 }
 
-function damageOf(attacker: Creature, defender: Creature): number {
-  return 1;
-}
-
-function healthAfterHit(health: number, damage: number): number {
-  const left = health - damage;
-  return left < 0 ? 0 : left;
+function healthAfterAttack(health: number): number {
+  return 0;
 }
 
 console.log(battle(fox, bear));
 ```
 
 ```test
-the fox does 3 damage to the bear
-  expect damageOf(fox, bear) === 3
-the bear does 3 damage to the fox
-  expect damageOf(bear, fox) === 3
-an attack does at least 1 damage
-  expect damageOf({ name: "Mouse", health: 2, strength: 1, armor: 0 }, bear) === 1
+an attack takes 5 health away
+  expect healthAfterAttack(20) === 15
+  expect healthAfterAttack(12) === 7
+health never goes below 0
+  expect healthAfterAttack(2) === 0
 the bear wins
   prints "Bear"
+if both are equally strong, the one that starts wins
+  expect battle({ name: "Wolf", health: 10 }, { name: "Dog", health: 10 }) === "Wolf"
 ```
+
+::: Hint
+First work out what's left: `health - 5`. What should the function give back if that's less than 0?
+:::
 
 ::: One way to do it
 ```ts solution
-interface Creature {
+interface Animal {
   name: string;
   health: number;
-  strength: number;
-  armor: number;
 }
 
-const fox: Creature = { name: "Fox", health: 12, strength: 5, armor: 1 };
-const bear: Creature = { name: "Bear", health: 20, strength: 4, armor: 2 };
+const fox: Animal = { name: "Fox", health: 12 };
+const bear: Animal = { name: "Bear", health: 20 };
 
-function battle(first: Creature, second: Creature): string {
+function battle(first: Animal, second: Animal): string {
   let firstHealth = first.health;
   let secondHealth = second.health;
 
   while (firstHealth > 0 && secondHealth > 0) {
-    secondHealth = healthAfterHit(secondHealth, damageOf(first, second));
+    secondHealth = healthAfterAttack(secondHealth);
     if (secondHealth > 0) {
-      firstHealth = healthAfterHit(firstHealth, damageOf(second, first));
+      firstHealth = healthAfterAttack(firstHealth);
     }
   }
   return firstHealth > 0 ? first.name : second.name;
 }
 
-function damageOf(attacker: Creature, defender: Creature): number {
-  const damage = attacker.strength - defender.armor;
-  return damage < 1 ? 1 : damage;
-}
-
-function healthAfterHit(health: number, damage: number): number {
-  const left = health - damage;
+function healthAfterAttack(health: number): number {
+  const left = health - 5;
   return left < 0 ? 0 : left;
 }
 
@@ -114,13 +136,13 @@ console.log(battle(fox, bear));
 ```
 :::
 
-Read `battle` again. It follows the plain sentences almost word for word. It says **what** happens, and the small functions say **how**.
+So the bear wins. The fox would need four attacks, but the bear only needs three.
 
-The rule "at least 1" matters more than it seems. Without it, two creatures with strong armor could do 0 damage forever, and the loop would never end.
+Read `battle` again. It follows the plain sentences almost word for word. It says **what** happens, and the small function says **how**.
 
 ### From the top or from the bottom?
 
-You just worked from the top: the large function first, and then the parts. That's called **top-down**. It's a good way to start when you know what the whole should do, but not yet which parts you need.
+You just worked from the top: the large function first, and then the small one. That's called **top-down**. It's a good way to start when you know what the whole should do, but not yet which parts you need.
 
 You can also start with the small parts, test each of them, and build the larger ones from those. That's called **bottom-up**. It works well when you already know the parts, or when you aren't sure whether the hardest one is possible.
 
@@ -129,9 +151,9 @@ Most programmers switch between the two all the time.
 ### Where do you split?
 
 - **Where you'd start a new sentence.** One sentence with one result is often one function.
-- **Where something is needed twice.** Both creatures use `damageOf`, each from its own side.
-- **Where the rules may change.** If the game gets magic one day, you only have to change how damage is worked out.
-- **Where you want to test something.** `damageOf` is easy to test by itself. In a whole battle, a wrong number is hard to find.
+- **Where something is needed twice.** Both animals lose health in the same way, so `battle` uses `healthAfterAttack` for both of them.
+- **Where the rules may change.** If an attack should take 4 health one day, you only change `healthAfterAttack`. `battle` stays as it is.
+- **Where you want to test something.** `healthAfterAttack` is easy to test by itself. In a whole battle, a wrong number is hard to find.
 
 Give each function what it needs as an input, and let it give back its result. If two functions secretly use the same variable from outside, you've split the code, but not the problem.
 
@@ -337,7 +359,7 @@ The code is split in the middle, but the problem isn't. The names show it: nobod
 
 ### Find the mistake {#battle-again}
 
-The rabbit attacks first and is strong enough to win with a single hit. But the program says that the wolf wins. All the small functions have been tested, and they're right. So where's the mistake? Fix it.
+In this fight, a rabbit meets a wolf. The rabbit attacks first, and it's a very strong rabbit: each of its attacks takes 9 health away. The wolf has only 8, so the first attack should end the fight. But the program says that the wolf wins. All the small functions have been tested, and they're right. So where's the mistake? Fix it.
 
 ```ts
 const rabbitHealth = 3;
