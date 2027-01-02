@@ -594,7 +594,7 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
       await promisify(execFile)(process.execPath, ["scripts/check-notebooks.mjs", "--books", resolve("course/books.json"), "--project", join(folder, "project/project.json"), "--finished", join(folder, "finished")], { cwd: dir });
       // Each of its lessons has the same id and title in the book, with a link to it.
       const [number, name] = path.split("/");
-      const inBook = books.find((book) => book.folder === `${number}/`).project.files.flatMap(({ files }) => files);
+      const inBook = books.find((book) => book.folder === (number === "101" ? "" : `${number}/`)).project.files.flatMap(({ files }) => files);
       for (const { id, title, path: file } of JSON.parse(await readFile(join("projects", path), "utf8")).files.filter(({ path }) => path.endsWith(".jnote"))) {
         const entry = inBook.find((one) => one.id === id);
         assert.equal(entry?.title, title, file);
@@ -650,19 +650,22 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     await fits("a project on a phone");
     assert.deepEqual(errors, []);
   },
-  ...Object.fromEntries([["apples", ["fall", "run", "press", "stage"]], ["hop", ["jump", "way"]], ["fireflies", ["places", "firefly", "directions", "touching", "walls"]], ["garden", ["poses", "sounds", "smooth", "camera"], "life"]].map(([name, files, folder = "rules"], at) => [`the lessons of 208/${name} can be solved, count, and complete their chapter`, async () => {
-    const chapter = `208-${at + 1}`;
+  ...Object.fromEntries([["208/apples", ["fall", "run", "press", "stage"]], ["208/hop", ["jump", "way"]], ["208/fireflies", ["places", "firefly", "directions", "touching", "walls"]], ["208/garden", ["poses", "sounds", "smooth", "camera"], "life"], ["101/battleship", ["ship", "fleet"], "sea"]].map(([name, files, folder = "rules"]) => [`the lessons of ${name} can be solved, count, and complete their chapter`, async () => {
+    const [number] = name.split("/"), { project } = books.find((book) => book.folder === (number === "101" ? "" : `${number}/`));
+    const { number: full, files: entries } = project.files.find(({ files }) => files.some(({ link }) => link?.startsWith(`/book/${name}/`)));
+    const chapter = number === "101" ? full.split(".")[1] : `${number}-${full.split(".")[1]}`;
     const { page, errors, go } = await open({ viewport: { width: 1500, height: 900 } });
-    await go(`/book/208/${name}/`);
+    await go(`/book/${name}/`);
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), `https://jacquardacademy.com/book/${name}/`);
     for (const file of files) {
       if (file === files[0]) await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: new RegExp(`^${folder}`) }).click();
       await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: new RegExp(`^${file}\\.ts`) }).click();
       await page.getByLabel(`Code: ${folder}/${file}.ts`).click();
       await page.keyboard.press("ControlOrMeta+A");
-      await page.keyboard.insertText((await readFile(`projects/208/${name}/finished/${folder}/${file}.ts`, "utf8")).replaceAll("\r\n", "\n"));
+      await page.keyboard.insertText((await readFile(`projects/${name}/finished/${folder}/${file}.ts`, "utf8")).replaceAll("\r\n", "\n"));
     }
-    for (const { id, title } of books.find(({ folder }) => folder === "208/").project.files[at].files) {
-      await go(`/book/208/${name}/#${id}`);
+    for (const { id, title } of entries.filter(({ link }) => link?.startsWith(`/book/${name}/`))) {
+      await go(`/book/${name}/#${id}`);
       await page.reload({ waitUntil: "networkidle" });
       await page.locator("section:visible h1", { hasText: title }).waitFor();
       const tests = page.locator("section:visible .nb-cell", { has: page.locator(".nb-test") });
@@ -672,9 +675,9 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
         await tests.nth(i).getByText("It does everything it should").waitFor();
       }
     }
-    // The name of the class leads back to the same chapter.
-    await page.getByRole("button", { name: "Game Programming" }).click();
-    await page.waitForURL(`**/course/${chapter}/`);
+    // The name of the class leads back to its book, or to the same chapter if all of its lessons are in projects.
+    await page.getByRole("button", { name: project.title }).click();
+    await page.waitForURL(({ pathname }) => pathname === (number === "101" ? "/book/" : `/course/${chapter}/`));
     await go("/");
     await page.locator(`[data-chapter="${chapter}"][data-state="completed"] .milestone[data-status="completed"]`).waitFor({ state: "attached" });
     assert.deepEqual(errors, []);

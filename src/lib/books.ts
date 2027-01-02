@@ -4,8 +4,8 @@ export const bookPath = (number: string) => (number === "101" ? "/book/" : `/boo
 /** A lesson in its book. */
 export const lessonPath = (id: string, number = "101") => `${bookPath(number)}#${id}`;
 
-/** Lessons that are a project with files of its own, from projects/. */
-export const projectPath = (number: string, name: string) => `${bookPath(number)}${name}/`;
+/** Lessons that are a project with files of its own, from projects/. 101 has its number in the address here too. */
+export const projectPath = (number: string, name: string) => `/book/${number}/${name}/`;
 
 /** A page that only has this lesson, of any class. */
 export const notebookPath = (id: string) => `/notebooks/${id.toLowerCase()}/`;
