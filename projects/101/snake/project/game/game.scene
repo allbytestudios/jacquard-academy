@@ -1,0 +1,24 @@
+{
+  "scripts": {"Game": {}},
+  "children": [
+    {"name": "screen", "x": -240, "y": -300, "children": [
+      {"kind": "Sprite", "name": "floor", "sheet": "floor", "scale": 0.5, "x": 240, "y": 300},
+      {"name": "walls"},
+      {"kind": "Sprite", "name": "gate", "sheet": "gate-closed", "scale": 0.25, "x": 240, "y": 99, "uses": ["gate-open"]},
+      {"name": "mouse", "children": [{"kind": "Sprite", "name": "picture", "sheet": "mouse", "scale": 0.25, "x": 0, "y": 0}]},
+      {"name": "viper", "children": [{"name": "edge"}, {"name": "skin"}, {"name": "marks"}, {"name": "head", "children": [{"kind": "Sprite", "name": "tongue", "sheet": "tongue", "scale": 0.2, "x": 21, "y": 0}, {"kind": "Sprite", "name": "picture", "sheet": "head", "scale": 0.215, "x": 0, "y": 0}]}]},
+      {"name": "torch-left", "x": 28, "y": 36, "children": [{"kind": "Sprite", "name": "glow", "sheet": "glow", "scale": 0.9, "x": 0, "y": 0}, {"kind": "Sprite", "name": "torch", "sheet": "torch", "scale": 0.3, "x": 0, "y": 8}, {"kind": "Sprite", "name": "flame", "sheet": "flame", "scale": 0.25, "x": 0, "y": -9}]},
+      {"name": "torch-right", "x": 452, "y": 36, "children": [{"kind": "Sprite", "name": "glow", "sheet": "glow", "scale": 0.9, "x": 0, "y": 0}, {"kind": "Sprite", "name": "torch", "sheet": "torch", "scale": 0.3, "x": 0, "y": 8}, {"kind": "Sprite", "name": "flame", "sheet": "flame", "scale": 0.25, "x": 0, "y": -9}]},
+      {"kind": "Text", "name": "chamber", "text": "", "x": 240, "y": 24, "fontSize": 18, "color": "#ece3cb"},
+      {"kind": "Sprite", "name": "mouse-0", "sheet": "mouse", "scale": 0.2, "x": 150, "y": 56},
+      {"kind": "Sprite", "name": "mouse-1", "sheet": "mouse", "scale": 0.2, "x": 180, "y": 56},
+      {"kind": "Sprite", "name": "mouse-2", "sheet": "mouse", "scale": 0.2, "x": 210, "y": 56},
+      {"kind": "Sprite", "name": "mouse-3", "sheet": "mouse", "scale": 0.2, "x": 240, "y": 56},
+      {"kind": "Sprite", "name": "mouse-4", "sheet": "mouse", "scale": 0.2, "x": 270, "y": 56},
+      {"kind": "Sprite", "name": "mouse-5", "sheet": "mouse", "scale": 0.2, "x": 300, "y": 56},
+      {"kind": "Sprite", "name": "mouse-6", "sheet": "mouse", "scale": 0.2, "x": 330, "y": 56},
+      {"kind": "Text", "name": "says", "text": "", "x": 240, "y": 566, "fontSize": 19, "color": "#f5cf7a"},
+      {"name": "card", "x": 240, "y": 309, "children": [{"kind": "Box", "name": "paper", "x": 0, "y": 0, "width": 340, "height": 250, "round": 10, "background": "#12100bf2", "color": "#a3967a"}, {"kind": "Text", "name": "title", "text": "", "x": 0, "y": -88, "fontSize": 27, "color": "#ece3cb"}, {"kind": "Text", "name": "text", "text": "", "x": 0, "y": -14, "fontSize": 17, "color": "#ece3cb", "width": 296}, {"kind": "Button", "name": "go", "text": "Start", "x": 0, "y": 82, "width": 200, "height": 50, "background": "#41702c", "fontSize": 20}]}
+    ]}
+  ]
+}

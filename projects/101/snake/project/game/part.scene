@@ -1,0 +1,5 @@
+{
+  "children": [
+    {"kind": "Sprite", "name": "picture", "sheet": "skin", "scale": 1, "x": 0, "y": 0, "uses": ["skin", "edge", "mark", "wall-0", "wall-1", "wall-2"]}
+  ]
+}

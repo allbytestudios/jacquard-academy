@@ -1,0 +1,258 @@
+---
+jnote: 1
+id: snake
+title: Snake
+goal: Write a class for a snake that moves, turns and grows, and lead it out of an old temple.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+A viper has slipped into the ruins of a temple, and the gate has closed behind it. There are 5 chambers between the viper and the open air. And it's hungry.
+
+**The goal:** lead the viper through all 5 chambers.
+
+### The rules
+
+- The viper always moves. You only choose its direction.
+- In each chamber, it has to catch 7 mice. Then the gate at the top opens, and it can leave.
+- With each mouse, it gets 1 square longer. It stays that long in the next chambers.
+- If it hits a wall or bites itself, the chamber starts again.
+
+### Play it first
+
+Open [game.scene](game/game.scene), press Run, and then Start. Press a direction.
+
+Nothing moves, and there are no mice. This is the last game of this class, so you'll use almost everything you've learned: functions, types, arrays, loops inside loops, copies and a class. **Your part is the viper itself**, in these two files:
+
+- [squares.ts](rules/squares.ts) is about the squares on the floor.
+- [snake.ts](rules/snake.ts) has the class `Snake`.
+
+### How does a snake move?
+
+On the screen, the viper glides over the floor. But for your program, it's an array of squares. The first one is the head, and the last one is the tail.
+
+Imagine that it goes 1 square to the right. Which squares change?
+
+| | Squares, from head to tail |
+|---|---|
+| before | `(3, 5)` `(2, 5)` `(1, 5)` |
+| after | `(4, 5)` `(3, 5)` `(2, 5)` |
+
+It looks as if all of them had moved. But compare the two rows: `(3, 5)` and `(2, 5)` are in both. **There's a new head, and the last square is gone.** That's all.
+
+::: An array like this has a name
+New things come in at one end, and old ones leave at the other. That's known as a **queue**, like people waiting in line. The next one to leave is always the one that has been there longest.
+:::
+
+## Test cases
+
+What happens in these three situations?
+
+1. The viper moves up. You press down.
+2. The viper moves up. You quickly press left and then down, before it has moved again.
+3. The viper goes in a small circle. Its head moves to the square where its tail was until now.
+
+::: The answers
+1. Nothing. It can't turn back into its own neck.
+2. It goes left. Down still leads into its neck, because it **hasn't moved yet**. A program that only compares the new direction with the last one misses that: down isn't the opposite of left, so it lets the viper bite its own neck.
+3. Nothing bad. The tail leaves the square at the same moment.
+:::
+
+## Development
+
+### Squares on the floor {#squares}
+
+Begin in [squares.ts](rules/squares.ts). Row 0 is at the top, so **up means a smaller row**.
+
+- [nextTo](rules/squares.ts#nextTo) returns the square beside another one, in a direction.
+- [isSame](rules/squares.ts#isSame) returns whether two squares are the same place.
+- [contains](rules/squares.ts#contains) returns whether a square is in an array of squares.
+
+```test find nextTo, isSame, contains
+up and down change the row
+  expect nextTo({ column: 3, row: 5 }, "up").row === 4
+  expect nextTo({ column: 3, row: 5 }, "down").row === 6
+  expect nextTo({ column: 3, row: 5 }, "up").column === 3
+left and right change the column
+  expect nextTo({ column: 3, row: 5 }, "left").column === 2
+  expect nextTo({ column: 3, row: 5 }, "right").column === 4
+  expect nextTo({ column: 3, row: 5 }, "right").row === 5
+the same place
+  expect isSame({ column: 3, row: 5 }, { column: 3, row: 5 }) === true
+only the column or the row is the same
+  expect isSame({ column: 3, row: 5 }, { column: 3, row: 6 }) === false
+  expect isSame({ column: 3, row: 5 }, { column: 5, row: 5 }) === false
+a square is in the array
+  expect contains([{ column: 1, row: 1 }, { column: 3, row: 5 }], { column: 3, row: 5 }) === true
+it isn't in the array
+  expect contains([{ column: 1, row: 1 }, { column: 3, row: 5 }], { column: 5, row: 3 }) === false
+  expect contains([], { column: 1, row: 1 }) === false
+```
+
+::: Why not simply use === for two squares?
+With objects, `===` asks whether both are **the same object**, not whether they have the same values. Two squares with column 3 and row 5 are still two objects. So `isSame` has to compare the columns and the rows.
+
+`includes` has the same problem, and that's why you write `contains` yourself.
+:::
+
+::: Hint for contains
+Go through the squares with a loop, and use `isSame`. You can return `true` as soon as you've found one. `false` comes after the loop.
+:::
+
+### A new head {#move}
+
+Go to [snake.ts](rules/snake.ts) and write [move](rules/snake.ts#move). For now, the viper doesn't grow:
+
+1. Make a new array: the new head first, and then all squares it has now.
+2. Take out the last square.
+3. Store the new array in `this.squares`.
+
+`getHead` and `getSquares` are ready. And `this.squares` is `readonly`, so you can't change the old array. That's on purpose: the game needs the old squares **and** the new ones to let the viper glide from one place to the next.
+
+```test find Snake
+there's a new head
+  expect ((snake) => { snake.move(); return snake.getHead().column + " " + snake.getHead().row; })(new Snake([{ column: 3, row: 5 }, { column: 2, row: 5 }, { column: 1, row: 5 }], "right")) === "4 5"
+it's as long as before
+  expect ((snake) => { snake.move(); return snake.getSquares().length; })(new Snake([{ column: 3, row: 5 }, { column: 2, row: 5 }, { column: 1, row: 5 }], "right")) === 3
+the tail has moved on
+  expect ((snake) => { snake.move(); return snake.getSquares()[2].column; })(new Snake([{ column: 3, row: 5 }, { column: 2, row: 5 }, { column: 1, row: 5 }], "right")) === 2
+the old squares haven't changed
+  expect ((snake) => { const old = snake.getSquares(); snake.move(); return old.length + " " + old[0].column; })(new Snake([{ column: 3, row: 5 }, { column: 2, row: 5 }, { column: 1, row: 5 }], "right")) === "3 3"
+```
+
+::: Hint 1
+`nextTo(this.getHead(), this.direction)` is the new head. With `[newHead, ...this.squares]`, you put it in front of a copy.
+:::
+
+::: Hint 2
+`next.splice(next.length - 1, 1)` takes the last one out of an array named `next`.
+:::
+
+Run the game. The viper glides through the chamber, right into the wall!
+
+### Turn {#turn}
+
+Write [turn](rules/snake.ts#turn). It stores the new direction, but not if that leads into the neck. The neck is the second square.
+
+Look at the second test case above once more. Don't ask for the opposite direction. Ask **which square would come next**.
+
+```test find Snake
+it turns to the side
+  expect ((snake) => { snake.turn("left"); snake.move(); return snake.getHead().column + " " + snake.getHead().row; })(new Snake([{ column: 3, row: 5 }, { column: 3, row: 6 }, { column: 3, row: 7 }], "up")) === "2 5"
+it can't turn back
+  expect ((snake) => { snake.turn("down"); snake.move(); return snake.getHead().column + " " + snake.getHead().row; })(new Snake([{ column: 3, row: 5 }, { column: 3, row: 6 }, { column: 3, row: 7 }], "up")) === "3 4"
+not even with two quick turns
+  expect ((snake) => { snake.turn("left"); snake.turn("down"); snake.move(); return snake.getHead().column + " " + snake.getHead().row; })(new Snake([{ column: 3, row: 5 }, { column: 3, row: 6 }, { column: 3, row: 7 }], "up")) === "2 5"
+after a move, it can turn again
+  expect ((snake) => { snake.turn("left"); snake.move(); snake.turn("down"); snake.move(); return snake.getHead().column + " " + snake.getHead().row; })(new Snake([{ column: 3, row: 5 }, { column: 3, row: 6 }, { column: 3, row: 7 }], "up")) === "2 6"
+```
+
+::: Hint
+The square that would come next is `nextTo(this.getHead(), direction)`. Compare it with `this.squares[1]`, using `isSame`.
+:::
+
+Now you can steer. But the temple is still empty.
+
+### Where can a mouse sit? {#free-squares}
+
+Write [freeSquares](rules/squares.ts#freeSquares) in `squares.ts`. It gets the number of columns and rows, and the squares that are taken. It returns all the others, row by row. The game then chooses one of them by chance.
+
+```test find freeSquares
+nothing is taken
+  expect freeSquares(3, 2, []).length === 6
+two squares are taken
+  expect freeSquares(3, 2, [{ column: 0, row: 0 }, { column: 2, row: 1 }]).length === 4
+they come row by row
+  expect freeSquares(2, 2, [{ column: 0, row: 0 }]).map((square) => square.column + "-" + square.row).join(" ") === "1-0 0-1 1-1"
+everything is taken
+  expect freeSquares(1, 1, [{ column: 0, row: 0 }]).length === 0
+```
+
+::: Hint
+You need a loop inside a loop, as in Arrays of arrays: the outer one for the rows, and the inner one for the columns. Inside, make a square, and ask whether it's taken.
+:::
+
+Run it. There's the first mouse, and the viper can catch it. It just doesn't get any longer.
+
+### It grows {#grow}
+
+A viper that has eaten doesn't get longer at once. With its next move, its tail simply stays where it is.
+
+- [eat](rules/snake.ts#eat) remembers in `this.toGrow` that it has to grow by 1 more square.
+- Change [move](rules/snake.ts#move): if the viper still has to grow, the last square stays. Then there's 1 square less to grow.
+
+```test find Snake
+it grows with the next move
+  expect ((snake) => { snake.eat(); snake.move(); return snake.getSquares().length; })(new Snake([{ column: 3, row: 5 }, { column: 2, row: 5 }], "right")) === 3
+not before that
+  expect ((snake) => { snake.eat(); return snake.getSquares().length; })(new Snake([{ column: 3, row: 5 }, { column: 2, row: 5 }], "right")) === 2
+only by 1 square
+  expect ((snake) => { snake.eat(); snake.move(); snake.move(); snake.move(); return snake.getSquares().length; })(new Snake([{ column: 3, row: 5 }, { column: 2, row: 5 }], "right")) === 3
+2 mice are 2 squares
+  expect ((snake) => { snake.eat(); snake.eat(); snake.move(); snake.move(); snake.move(); return snake.getSquares().length; })(new Snake([{ column: 3, row: 5 }, { column: 2, row: 5 }], "right")) === 4
+```
+
+::: Hint
+Only the line with `splice` needs a condition. If `this.toGrow` is more than 0, make it 1 smaller. Otherwise, take out the last square.
+:::
+
+### Don't bite yourself {#bite}
+
+Only one danger is missing. Write [bitesItself](rules/snake.ts#bitesItself), which returns whether the head is on another part of the viper.
+
+```test find Snake
+a straight viper doesn't
+  expect new Snake([{ column: 3, row: 5 }, { column: 2, row: 5 }, { column: 1, row: 5 }], "right").bitesItself() === false
+its head is on its body
+  expect ((snake) => { snake.move(); return snake.bitesItself(); })(new Snake([{ column: 2, row: 2 }, { column: 2, row: 3 }, { column: 3, row: 3 }, { column: 3, row: 2 }, { column: 3, row: 1 }], "right")) === true
+the tail has just left the square
+  expect ((snake) => { snake.move(); return snake.bitesItself(); })(new Snake([{ column: 2, row: 2 }, { column: 2, row: 3 }, { column: 3, row: 3 }, { column: 3, row: 2 }], "right")) === false
+```
+
+::: Hint
+The head is always in `this.squares`, so leave it out. `this.squares.slice(1)` is everything from the second square on.
+:::
+
+Now lead the viper out of the temple! How many attempts do you need?
+
+## Verify
+
+### Who moves the viper?
+
+Your class has a method for each thing the viper can do. But none of them runs by itself. So why does the viper keep moving, even if you don't press anything?
+
+::: Answer
+The game calls `move` again and again, about 6 times a second, and a bit faster in each chamber. Look at [update](game/game.ts#update) and [move](game/game.ts#move) in `game.ts`. The engine calls `update` for each new picture, and it works out whether it's time for the next square.
+
+That's known as a **game loop**. It's how most games work, and you'll write your own in Game Programming.
+:::
+
+### Change one thing
+
+What would you have to change for these ideas? Decide first whether it's in `Snake`, in `squares.ts` or in the files of the game.
+
+1. Each mouse makes the viper 2 squares longer.
+2. A viper that leaves the floor on the left comes back in on the right.
+3. There's a sixth chamber.
+
+::: One way to see it
+1. Only `eat` in `Snake`: it adds 2 in place of 1.
+2. Only `nextTo` in `squares.ts`. But it has to know how many columns there are, so it needs another input.
+3. Only [chambers.ts](game/chambers.ts). Your classes don't know how many chambers there are, or where their walls are.
+
+Each idea changes **one place**. That's a good sign: each part of the program has one job.
+:::
+
+## What you've done
+
+You've finished the last game of this class. Look at what's in it:
+
+- **Types** say what a square and a direction are.
+- **Small functions** answer simple questions, and the larger ones use them.
+- **A class** keeps the viper's squares to itself. The game can only tell it to turn, eat and move.
+- **Copies** let the game see where the viper was, and where it is now.
+
+When you started, a program was a few lines that printed something. Now you've written the rules of six games, and you can read the files of a real one. In the next class, Object-Oriented Design, your programs get larger, and you'll learn how to keep them easy to change.

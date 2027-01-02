@@ -6,6 +6,7 @@ Some chapters are small programs with several files. Their lessons lie in the pr
 |---|---|
 | `101/battleship` | Battleship: the game at the end of 101's fourth chapter. The learner's files are in `sea` |
 | `101/tic-tac-toe` | Tic-tac-toe: a game in 101's sixth chapter. The learner's files are in `rules` |
+| `101/snake` | Snake: the game at the end of 101. The learner's files are in `rules` |
 | `201/battle` | The battle: the game at the end of 201's first chapter |
 | `201/larger` | Larger programs: 201's fifth chapter. |
 | `201/outside` | Choosing the outside: 201's sixth chapter |

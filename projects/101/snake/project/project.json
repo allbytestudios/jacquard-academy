@@ -1,0 +1,66 @@
+{
+  "project": 1,
+  "title": "Snake",
+  "names": "files",
+  "open": [
+    [
+      "snake"
+    ],
+    [
+      "scene"
+    ]
+  ],
+  "files": [
+    {
+      "id": "snake",
+      "title": "Snake",
+      "path": "snake.jnote"
+    },
+    {
+      "id": "squares",
+      "title": "squares.ts",
+      "path": "rules/squares.ts"
+    },
+    {
+      "id": "viper",
+      "title": "snake.ts",
+      "path": "rules/snake.ts"
+    },
+    {
+      "id": "scene",
+      "title": "game.scene",
+      "path": "game/game.scene",
+      "given": true
+    },
+    {
+      "id": "given-game",
+      "title": "game.ts",
+      "path": "game/game.ts",
+      "given": true
+    },
+    {
+      "id": "given-body",
+      "title": "body.ts",
+      "path": "game/body.ts",
+      "given": true
+    },
+    {
+      "id": "given-chambers",
+      "title": "chambers.ts",
+      "path": "game/chambers.ts",
+      "given": true
+    },
+    {
+      "id": "given-part",
+      "title": "part.scene",
+      "path": "game/part.scene",
+      "given": true
+    },
+    {
+      "id": "given-game-json",
+      "title": "game.json",
+      "path": "game.json",
+      "given": true
+    }
+  ]
+}
