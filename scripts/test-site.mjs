@@ -681,9 +681,13 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     await page.getByRole("button", { name: project.title }).click();
     await page.waitForURL(({ pathname }) => pathname === (number === "101" ? "/book/" : `/course/${chapter}/`));
     await go("/");
-    // A chapter with a game that isn't written yet can't be completed.
-    if (entries.every(({ path, link }) => path || link)) await page.locator(`[data-chapter="${chapter}"][data-state="completed"] .milestone[data-status="completed"]`).waitFor({ state: "attached" });
-    else assert.notEqual(await page.locator(`[data-chapter="${chapter}"]`).getAttribute("data-state"), "completed");
+    // The milestone completes a chapter. Another game counts as one of its lessons.
+    const lessons = entries.filter(({ data }) => !data?.milestone), own = ({ link }) => link?.startsWith(`/book/${name}/`);
+    if (entries.some((entry) => entry.data?.milestone && own(entry))) await page.locator(`[data-chapter="${chapter}"][data-state="completed"] .milestone[data-status="completed"]`).waitFor({ state: "attached" });
+    else {
+      await page.locator(`[data-chapter="${chapter}"] .where`, { hasText: `${lessons.filter(own).length} of ${lessons.length} lessons completed` }).waitFor({ state: "attached" });
+      assert.notEqual(await page.locator(`[data-chapter="${chapter}"]`).getAttribute("data-state"), "completed");
+    }
     assert.deepEqual(errors, []);
   }])),
   async "the whole book in one frame, with every lesson opening in a tab"() {
