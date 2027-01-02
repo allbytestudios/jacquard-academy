@@ -1,0 +1,134 @@
+---
+jnote: 1
+id: pressed-or-held
+title: Pressed or held
+goal: Tell two kinds of input apart, and use the right one for running and for emptying the basket.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The apples are fine now, but the hedgehog isn't. You have to hammer on the keys to get anywhere. And the cart is no use yet: you can't empty the basket.
+
+Both are about keys, but they need two different questions:
+
+| Question | When it's answered | Good for |
+|---|---|---|
+| Is the key **down right now**? | in every update | running, steering, aiming |
+| Was the key **just pressed**? | once, in the moment when it goes down | opening, pausing, emptying the basket |
+
+At the moment, running uses the second question. That's why it feels so bad.
+
+### What happens if you mix them up
+
+Let's say that a key switches the pause on and off. Somebody presses it for a tenth of a second. That's short for a person, but it's 6 updates for the game:
+
+```ts
+let paused = false;
+
+for (let update = 1; update <= 6; update++) {
+  const isDown = true;
+  if (isDown) paused = !paused;
+  console.log(`Update ${update}: ${paused ? "paused" : "playing"}`);
+}
+```
+
+On, off, on, off. Whether the game is paused in the end is a matter of luck. With "just pressed", it happens exactly once, no matter how long the finger stays on the key.
+
+### Ask for the action, not for the key
+
+Look at the top of [round.ts](game/round.ts#Action). There's no "left arrow key" in it. There's only `"left"`, `"right"` and `"empty"`, which say what the player **wants to do**. Which key that is can be found in `game.json`, and there can be several for the same action. So your rules don't care where it comes from, and a gamepad or a phone can do the same as the keys.
+
+## Test cases {#hold-to-run}
+
+First the running. Write the body of [run](rules/run.ts#run). It's called in every update, and gives back the new `x` of the hedgehog:
+
+- With `keys.isDown("left")`, you find out whether the player holds that down right now. If both are held, the hedgehog stays where it is.
+- With an empty basket, it runs 300 pixels per second. **Each apple in the basket makes it slower by 25.**
+- It can't get further than `field.left` and `field.right`. You have to import `field` from `../game/round`.
+
+```test find run, holding, again
+half a second to the left
+  expect Math.round(again(30, 200, (x) => run(x, holding("left"), 0, 1 / 60))) === 50
+half a second to the right
+  expect Math.round(again(30, 200, (x) => run(x, holding("right"), 0, 1 / 60))) === 350
+equally far with fewer updates
+  expect Math.round(again(10, 200, (x) => run(x, holding("right"), 0, 1 / 20))) === 350
+without a key, it stands still
+  expect run(200, holding(), 0, 1 / 60) === 200
+both at once
+  expect run(200, holding("left", "right"), 0, 1 / 60) === 200
+four apples make it slower
+  expect Math.round(again(30, 200, (x) => run(x, holding("right"), 4, 1 / 60))) === 300
+with a full basket, it's very slow
+  expect Math.round(again(30, 200, (x) => run(x, holding("right"), 8, 1 / 60))) === 250
+it stops at the edges
+  expect [again(120, 200, (x) => run(x, holding("left"), 0, 1 / 60)), again(120, 200, (x) => run(x, holding("right"), 0, 1 / 60))].join() === "34,366"
+```
+
+::: Hint 1
+Begin with the speed: `const speed = 300 - 25 * carried;`. Then find out the direction: -1 for left, 1 for right, and 0 for neither or both.
+:::
+
+::: Hint 2
+For the direction, start with `let way = 0;`. If left is down, subtract 1. If right is down, add 1. With both, it's 0 again.
+:::
+
+::: Hint 3
+The new place is `x + way * speed * seconds`. `Math.max(field.left, …)` keeps it from going too far to the left, and `Math.min(field.right, …)` too far to the right.
+:::
+
+Run the game. Hold a key, and the hedgehog runs!
+
+## Development {#empty-the-basket}
+
+Now the other question. [press](rules/press.ts#press) is called once, whenever a key goes down. At the moment, it has the little pushes from the beginning. Remove them, because `run` takes care of that now.
+
+Instead, let the player empty the basket with the action `"empty"`. All apples in it go into the cart, and the basket is empty again. But only when the hedgehog is at the cart. [atCart](game/round.ts#atCart) tells you that.
+
+```test find press, roundWith
+all apples go into the cart
+  expect ((round) => [round.home, round.carried].join())(press(roundWith({ x: 340, carried: 5, home: 7 }), "empty")) === "12,0"
+not when it's far from the cart
+  expect ((round) => [round.home, round.carried].join())(press(roundWith({ x: 200, carried: 5, home: 7 }), "empty")) === "7,5"
+with an empty basket, nothing changes
+  expect ((round) => [round.home, round.carried].join())(press(roundWith({ x: 340, home: 7 }), "empty")) === "7,0"
+other keys don't empty it
+  expect press(roundWith({ x: 340, carried: 5 }), "left").carried === 5
+pressing left or right doesn't push it anymore
+  expect [press(roundWith({}), "left").x, press(roundWith({}), "right").x].join() === "200,200"
+```
+
+::: Hint 1
+You need one condition with two parts: `if (action === "empty" && atCart(round))`. Import `atCart` from `../game/round`.
+:::
+
+::: Hint 2
+Give back a copy of the round with two changes: `home` grows by `round.carried`, and `carried` is 0.
+:::
+
+Now the game is complete. Play it! The space bar empties the basket, once the words "Empty it!" are above the cart.
+
+## Verify
+
+Do you go to the cart with two apples, or with seven? With few, you lose a lot of time on the way. With many, you're slow, and a pine cone hurts more. It's your `25 * carried` that makes this a real decision. Try 0 in its place, and then 35. What changes in how you play? Then set it back to 25.
+
+And which question fits these, "down right now" or "just pressed"?
+
+1. A car brakes.
+2. A door opens.
+3. A character charges up a jump: the longer you hold, the higher it goes.
+
+::: Answers
+1. Down right now. It brakes as long as you hold it.
+2. Just pressed. Otherwise it would open and close 60 times a second.
+3. Both. The time counts up while it's down, and the jump begins in the moment when you let go. That's the third question you can ask about a key.
+:::
+
+## What you've done
+
+The hedgehog runs as long as you want it to, and the basket is emptied exactly once. You've also written both without naming a single key.
+
+When a game feels wrong in your hands, look here first. Often it's the right action with the wrong question.

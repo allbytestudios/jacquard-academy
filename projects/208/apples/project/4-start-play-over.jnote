@@ -1,0 +1,139 @@
+---
+jnote: 1
+id: start-play-over
+title: Start, play, over
+goal: Give the game a beginning, a pause and an end, by writing down its stages and what leads from one to the next.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+The game is fun now, but it isn't a whole game yet. It begins before you're ready. At 0 seconds, it simply goes on. You can't pause it, and you can't play again without starting it from scratch.
+
+What's missing is everything *around* the game. That's less exciting than falling apples, but players notice at once when it isn't there.
+
+### One stage at a time
+
+You could add a few variables: `started`, `isPaused`, `isOver`. But then a game could be paused and over at the same time, or paused before it has started. What would that mean? Three such variables have 8 combinations, and most of them are nonsense.
+
+Our game is always in **exactly one** of four stages. So one value is enough:
+
+```ts
+type Stage = "title" | "playing" | "paused" | "over";
+
+let stage: Stage = "title";
+console.log(stage);
+
+stage = "playing";
+console.log(stage);
+```
+
+You know this from the bear in the last game: it was asleep or awake, and never both. And as with the bear, the interesting part is what leads from one to the next.
+
+### Only two things can happen
+
+| Now it's | The player presses "go" | The time is up |
+|---|---|---|
+| `"title"` | `"playing"` | |
+| `"playing"` | `"paused"` | `"over"` |
+| `"paused"` | `"playing"` | |
+| `"over"` | `"playing"`, a new round | |
+
+Where nothing is written, the stage stays as it is. "Go" is the Enter key, or the button on the screen. It's one action that means something else in each stage: start, pause, go on, play again.
+
+## Test cases {#the-stages}
+
+Two changes in [stage.ts](rules/stage.ts#next):
+
+1. The game should begin with the title. Change `first`.
+2. Write the body of `next`, so that it does what's in the table.
+
+```test find first, next
+it begins with the title
+  expect first === "title"
+start
+  expect next("title", "go") === "playing"
+pause, and go on
+  expect [next("playing", "go"), next("paused", "go")].join() === "paused,playing"
+the end
+  expect next("playing", "time is up") === "over"
+again
+  expect next("over", "go") === "playing"
+time only counts while someone is playing
+  expect [next("title", "time is up"), next("paused", "time is up"), next("over", "time is up")].join() === "title,paused,over"
+```
+
+::: Hint 1
+Take one column of the table at a time. Begin with `if (happened === "time is up")`.
+:::
+
+::: Hint 2
+In the "go" column, three of the four lead to `"playing"`. Only from `"playing"` itself does it go somewhere else.
+:::
+
+Run the game. Nothing moves, and that's right: it's waiting at the title. You just can't see it yet. Press Enter to start, and again to pause.
+
+::: How does the pause work?
+Look at [update](game/game.ts#Game) in `game.ts`. There's one line: `if (this.stage !== "playing") return;`. When nobody is playing, there's no update, so nothing falls, and the clock stands still. But the loop goes on and draws. That's why a paused game still shows a picture, and still hears the keys.
+:::
+
+## Development {#the-cards}
+
+Players have to see what stage they're in. In [stage.ts](rules/stage.ts#cardOf), `cardOf` says what the card in the middle of the screen shows. While someone is playing, there's no card, so it gives back `undefined`.
+
+Write a card for the other three. What they say is up to you: it's your game! Only this is fixed:
+
+- Each card has a `title`, a `text` and the text of its `button`, and none of them is empty.
+- When the game is over, the title has the number of apples in the cart, with the right word: `1 apple`, but `12 apples`.
+- Then the `text` also says if it was the best round so far, or else what the best one was. `best` is the best result **before** this round.
+
+```test find cardOf, roundWith
+no card while playing
+  expect cardOf("playing", roundWith({}), 0) === undefined
+the title has a card
+  expect ((card) => card !== undefined && card.title !== "" && card.text !== "" && card.button !== "")(cardOf("title", roundWith({}), 0))
+the pause has one too, with another button
+  expect ((card) => card !== undefined && card.title !== "" && card.text !== "" && card.button !== "" && card.button !== cardOf("title", roundWith({}), 0)?.button)(cardOf("paused", roundWith({}), 0))
+the result
+  expect cardOf("over", roundWith({ home: 12 }), 20)?.title.includes("12 apples") === true
+only one
+  expect ((title) => title !== undefined && title.includes("1 apple") && !title.includes("apples"))(cardOf("over", roundWith({ home: 1 }), 20)?.title)
+not the best round
+  expect cardOf("over", roundWith({ home: 12 }), 20)?.text.includes("20") === true
+a new best round says something else
+  expect ((text) => text !== undefined && text !== cardOf("over", roundWith({ home: 30 }), 40)?.text)(cardOf("over", roundWith({ home: 30 }), 20)?.text)
+```
+
+::: Hint 1
+A `switch (stage)` with four cases fits well here. Each one returns a card, or `undefined`.
+:::
+
+::: Hint 2
+A card is an object, such as `{ title: "Paused", text: "The apples wait for you.", button: "Go on" }`.
+:::
+
+::: Hint 3
+For the right word: `round.home === 1 ? "1 apple" : …`. It's a new best round if `round.home > best`.
+:::
+
+## Verify
+
+Play it from beginning to end, and try to break it:
+
+- Press Enter quickly, many times in a row.
+- Pause with an apple in the air. Is it still there when you go on?
+- Play a second round. Does it begin with 0 apples and 60 seconds?
+
+Then give it to someone who has never seen it, and **don't explain anything**. Do they know what to do? If not, change the text on your first card. Watching someone play is the best test for a game, and no program can do it for you.
+
+::: Something is missing
+Should there be a fifth stage that counts 3, 2, 1 after the pause, so that nobody is caught by surprise? Add a new word to `Stage`, and then go through the table again: what leads to the new stage, and what leads out of it? It also needs a countdown, like the apples in the tree.
+:::
+
+## What you've done
+
+You've finished a whole game: it waits for its player, starts, pauses, ends, and begins again. All of that is in one small function with four words.
+
+And look at what you've built it from. `fall`, `run`, `press` and `next` all have the same form: **this is how it is now, this happens, and that's how it is afterwards.** The loop calls them, 60 times a second. Most games work like this, also the very large ones.

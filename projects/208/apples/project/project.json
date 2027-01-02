@@ -1,0 +1,91 @@
+{
+  "project": 1,
+  "title": "Falling apples",
+  "names": "files",
+  "open": [
+    [
+      "sixty-times"
+    ],
+    [
+      "scene"
+    ]
+  ],
+  "files": [
+    {
+      "id": "sixty-times",
+      "title": "Sixty times a second",
+      "path": "1-sixty-times.jnote"
+    },
+    {
+      "id": "speed-per-second",
+      "title": "Speed per second",
+      "path": "2-speed-per-second.jnote"
+    },
+    {
+      "id": "pressed-or-held",
+      "title": "Pressed or held",
+      "path": "3-pressed-or-held.jnote"
+    },
+    {
+      "id": "start-play-over",
+      "title": "Start, play, over",
+      "path": "4-start-play-over.jnote"
+    },
+    {
+      "id": "fall",
+      "title": "fall.ts",
+      "path": "rules/fall.ts"
+    },
+    {
+      "id": "run",
+      "title": "run.ts",
+      "path": "rules/run.ts"
+    },
+    {
+      "id": "press",
+      "title": "press.ts",
+      "path": "rules/press.ts"
+    },
+    {
+      "id": "stage",
+      "title": "stage.ts",
+      "path": "rules/stage.ts"
+    },
+    {
+      "id": "round",
+      "title": "round.ts",
+      "path": "game/round.ts",
+      "given": true
+    },
+    {
+      "id": "update",
+      "title": "update.ts",
+      "path": "game/update.ts",
+      "given": true
+    },
+    {
+      "id": "try",
+      "title": "try.ts",
+      "path": "game/try.ts",
+      "given": true
+    },
+    {
+      "id": "script",
+      "title": "game.ts",
+      "path": "game/game.ts",
+      "given": true
+    },
+    {
+      "id": "scene",
+      "title": "game.scene",
+      "path": "game/game.scene",
+      "given": true
+    },
+    {
+      "id": "game",
+      "title": "game.json",
+      "path": "game.json",
+      "given": true
+    }
+  ]
+}

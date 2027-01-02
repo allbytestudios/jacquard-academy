@@ -1,0 +1,118 @@
+---
+jnote: 1
+id: speed-per-second
+title: Speed per second
+goal: Make things move equally fast on every computer, and let time decide when something begins.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Your apples fall 3.5 pixels in each update. That's fine as long as there are really 60 updates in a second. But what if a computer is slow and only manages 20?
+
+You don't need a slow computer to find out. This shows your game twice. Run it, and watch the apples on both sides:
+
+```ts
+scene("game/game", { updates: 60 }, { name: "60 updates a second" });
+scene("game/game", { updates: 20 }, { name: "20 updates a second" });
+```
+
+On the right, the apples fall three times as slowly. On a slow computer, the game would be much easier! And on a very fast one, nobody could play it. Some old games really have this problem when you start them on a computer of today.
+
+### Ask how much time has passed
+
+The mistake is in the question. "How far in one update?" depends on the computer. "How far **in one second**?" doesn't. So you say how fast something is in **pixels per second**, and multiply it by the time that has passed:
+
+`distance = speed * seconds`
+
+```ts
+function fallFor(updates: number): number {
+  const seconds = 1 / updates;
+  let y = 120;
+  for (let update = 1; update <= updates; update++) {
+    y = y + 210 * seconds;
+  }
+  return Math.round(y);
+}
+
+console.log("After one second with 60 updates:", fallFor(60));
+console.log("After one second with 20 updates:", fallFor(20));
+console.log("After one second with 144 updates:", fallFor(144));
+```
+
+With 20 updates, there are fewer steps, but each one is larger. In the end, the apple is at the same place.
+
+Games often call this time `dt`, for "delta time". Delta stands for a difference: the time between two updates. We simply call it `seconds`.
+
+::: What does our engine do?
+It keeps the updates at 60 a second by itself. When the computer is too slow to draw that often, it does several updates and then draws once. So why bother? Because "210 pixels per second" says something to people, and 3.5 doesn't. And because slow motion, or another number of updates, then works without changing anything.
+:::
+
+## Test cases {#per-second}
+
+Change [fall](rules/fall.ts#fall), so that it uses `seconds`. How fast an apple falls is written in its `speed`, in pixels per second. The later it is in the game, the faster the new apples are.
+
+```test find fall, appleAt, again
+one second, with 60 updates
+  expect Math.round(again(60, appleAt(120), (one) => fall(one, 1 / 60)).y) === 330
+one second, with 20 updates
+  expect Math.round(again(20, appleAt(120), (one) => fall(one, 1 / 20)).y) === 330
+one second, with 144 updates
+  expect Math.round(again(144, appleAt(120), (one) => fall(one, 1 / 144)).y) === 330
+a faster apple
+  expect Math.round(fall(appleAt(120, { speed: 300 }), 0.5).y) === 270
+```
+
+::: Hint
+In place of `3.5`, write `one.speed * seconds`. Nothing else changes.
+:::
+
+Now run the two games above again. They fall equally fast. The right one only looks less smooth.
+
+## Development {#shake-first}
+
+Time can do more than move things. Have you noticed that the apples shake? That's meant as a warning: **this one falls next!** Without it, a good place to stand would be pure luck. But so far, they start falling at once, and shake all the way down.
+
+In `shakes`, each apple has the number of seconds that it should still shake in the tree. So [fall](rules/fall.ts#fall) has two cases:
+
+| The apple | What changes |
+|---|---|
+| still shakes: `shakes` is more than 0 | `shakes` gets smaller by the time that has passed. It stays where it is |
+| doesn't shake anymore | It falls, as before |
+
+```test find fall, appleAt, again
+while it shakes, it stays in the tree
+  expect fall(appleAt(120, { shakes: 0.7 }), 0.1).y === 120
+the time runs down
+  expect fall(appleAt(120, { shakes: 0.7 }), 0.1).shakes.toFixed(2) === "0.60"
+then it falls
+  expect again(60, appleAt(120, { shakes: 0.5 }), (one) => fall(one, 1 / 60)).y > 200
+half a second later than without shaking
+  expect Math.abs(again(60, appleAt(120, { shakes: 0.5 }), (one) => fall(one, 1 / 60)).y - 225) < 5
+without shaking, it falls at once
+  expect Math.round(fall(appleAt(120), 0.1).y) === 141
+```
+
+::: Hint
+Begin with `if (one.shakes > 0) return { ...one, shakes: … };`. Below it is the line you already have.
+:::
+
+A number that gets smaller until it reaches 0 is called a **countdown** or a timer. Games are full of them. This one has three more: for the next apple, for the dizzy hedgehog, and for the clock at the top. You'll find all of them in [Round](game/round.ts#Round).
+
+## Verify
+
+Play for a while. Do you look up into the tree now, to see what comes next? That's what the warning does: it turns luck into a decision.
+
+Then think about this: a friend writes `x = x + 5` in the update of a racing car. It works well on your friend's computer. What would you say?
+
+::: Answer
+"5 what?" It's 5 pixels per update, so the car is faster on a computer with more updates. Better is `x = x + 300 * seconds`. With 60 updates a second, that's the same speed.
+:::
+
+## What you've done
+
+Your apples now fall equally fast everywhere, and they give a warning first. Both work in the same way: don't count the updates, ask how much time has passed.
+
+Whenever you see a speed in a game, look for its unit. If it says "per second", it has to be multiplied by seconds somewhere.

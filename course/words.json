@@ -58,6 +58,7 @@
   ".delete": {"title":"delete","what":"Takes a key and its value out of a map.","example":"ages.delete(\"Ana\");","topic":"O1-maps.jnote"},
   ".size": {"title":"size","what":"The number of pairs in a map.","example":"ages.size // 2","topic":"O1-maps.jnote"},
   "comment": {"title":"A comment","what":"A note for people. The computer ignores it.","example":"let count = 0; // nobody yet"},
+  "scene": {"title":"scene","what":"Shows a scene of the project below the program. The second value changes settings of the scene, and the third gives it a name.","example":"scene(\"game/game\", { updates: 20 });"},
   "console": {"title":"console","what":"Lets your program print things. `console.log(...)` prints whatever is inside the parentheses.","example":"console.log(\"Hello\");"},
   ".log": {"title":"console.log","what":"Prints whatever is inside the parentheses, on its own line.","example":"console.log(\"Hello\");"},
   ".length": {"title":"length","what":"The number of values in an array, or the number of characters in a string. The last position is always one less than the length.","example":"[12, 7, 30].length // 3","topic":"D2-arrays.jnote"},

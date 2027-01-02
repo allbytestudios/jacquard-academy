@@ -1,0 +1,43 @@
+{
+  "project": 1,
+  "title": "Game Programming",
+  "files": [
+    {
+      "id": "chapter-1",
+      "title": "Falling apples",
+      "number": "3.1",
+      "data": {
+        "about": "Finish a game of catching apples, and learn about the loop that every game runs in, speed, keys, and the stages of a game."
+      },
+      "files": [
+        {
+          "id": "sixty-times",
+          "title": "Sixty times a second",
+          "number": "3.1.1",
+          "link": "/book/208/apples/#sixty-times"
+        },
+        {
+          "id": "speed-per-second",
+          "title": "Speed per second",
+          "number": "3.1.2",
+          "link": "/book/208/apples/#speed-per-second"
+        },
+        {
+          "id": "pressed-or-held",
+          "title": "Pressed or held",
+          "number": "3.1.3",
+          "link": "/book/208/apples/#pressed-or-held"
+        },
+        {
+          "id": "start-play-over",
+          "title": "Start, play, over",
+          "number": "3.1.4",
+          "data": {
+            "milestone": true
+          },
+          "link": "/book/208/apples/#start-play-over"
+        }
+      ]
+    }
+  ]
+}

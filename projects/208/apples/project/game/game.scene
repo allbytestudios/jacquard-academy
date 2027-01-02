@@ -1,0 +1,36 @@
+{
+  "scripts": { "Game": {} },
+  "children": [
+    {"name": "field", "x": -200, "y": -320, "children": [
+      {"kind": "Sprite", "name": "orchard", "sheet": "orchard", "x": 200, "y": 320},
+      {"kind": "Sprite", "name": "cart", "sheet": "cart", "scale": 0.417, "x": 359, "y": 562},
+      {"kind": "Sprite", "name": "spot1", "sheet": "apple-bruised", "scale": 0.135, "x": 0, "y": 592, "alpha": 0},
+      {"kind": "Sprite", "name": "spot2", "sheet": "apple-bruised", "scale": 0.135, "x": 0, "y": 592, "alpha": 0},
+      {"kind": "Sprite", "name": "spot3", "sheet": "apple-bruised", "scale": 0.135, "x": 0, "y": 592, "alpha": 0},
+      {"kind": "Sprite", "name": "spot4", "sheet": "apple-bruised", "scale": 0.135, "x": 0, "y": 592, "alpha": 0},
+      {"kind": "Sprite", "name": "hedgehog", "sheet": "hedgehog-stand", "scale": 0.396, "x": 200, "y": 556},
+      {"name": "basket", "x": 200, "y": 522, "children": [{"kind": "Sprite", "name": "apple1", "sheet": "apple", "scale": 0.135, "x": -18, "y": -12, "visible": false}, {"kind": "Sprite", "name": "apple2", "sheet": "apple", "scale": 0.135, "x": -6, "y": -12, "visible": false}, {"kind": "Sprite", "name": "apple3", "sheet": "apple", "scale": 0.135, "x": 6, "y": -12, "visible": false}, {"kind": "Sprite", "name": "apple4", "sheet": "apple", "scale": 0.135, "x": 18, "y": -12, "visible": false}, {"kind": "Sprite", "name": "apple5", "sheet": "apple", "scale": 0.135, "x": -12, "y": -22, "visible": false}, {"kind": "Sprite", "name": "apple6", "sheet": "apple", "scale": 0.135, "x": 0, "y": -22, "visible": false}, {"kind": "Sprite", "name": "apple7", "sheet": "apple", "scale": 0.135, "x": 12, "y": -22, "visible": false}, {"kind": "Sprite", "name": "apple8", "sheet": "apple", "scale": 0.135, "x": 0, "y": -32, "visible": false}, {"kind": "Sprite", "name": "picture", "sheet": "basket", "scale": 0.333, "x": 0, "y": 2}, {"kind": "Text", "name": "carried", "text": "0", "x": 0, "y": 5, "fontSize": 15, "color": "#3a2400"}]},
+      {"kind": "Sprite", "name": "falling1", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling2", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling3", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling4", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling5", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling6", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling7", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling8", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling9", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling10", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling11", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling12", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling13", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling14", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Box", "name": "top", "x": 200, "y": 19, "width": 400, "height": 38, "round": 0, "background": "#fffdf4e8", "color": "#fffdf400"},
+      {"kind": "Text", "name": "home", "text": "In the cart: 0", "x": 12, "y": 19, "fontSize": 18, "color": "#22332a", "align": "left"},
+      {"kind": "Text", "name": "clock", "text": "60 s", "x": 388, "y": 19, "fontSize": 18, "color": "#22332a", "align": "right"},
+      {"kind": "Button", "name": "pause", "text": "Pause", "x": 200, "y": 19, "width": 84, "height": 30, "fontSize": 14, "background": "#2f6b47"},
+      {"kind": "Text", "name": "empty", "text": "Empty it!", "x": 352, "y": 478, "fontSize": 15, "color": "#8f3d10"},
+      {"kind": "Text", "name": "note", "text": "", "x": 200, "y": 480, "fontSize": 20, "color": "#22332a", "alpha": 0},
+      {"name": "card", "x": 200, "y": 260, "visible": false, "children": [{"kind": "Box", "name": "paper", "width": 344, "height": 190, "round": 14, "background": "#fffdf4", "color": "#22332a30"}, {"kind": "Text", "name": "title", "text": "", "x": 0, "y": -58, "fontSize": 24, "color": "#22332a", "width": 320}, {"kind": "Text", "name": "text", "text": "", "x": 0, "y": -14, "fontSize": 16, "color": "#22332a", "width": 300}, {"kind": "Button", "name": "go", "text": "Start", "y": 52, "width": 160, "height": 50, "background": "#2f6b47"}]}
+    ]}
+  ]
+}

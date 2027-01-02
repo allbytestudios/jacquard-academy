@@ -1,0 +1,98 @@
+---
+jnote: 1
+id: sixty-times
+title: Sixty times a second
+goal: Understand the loop that every game runs in, and make the apples fall with it.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+A hedgehog stands under an apple tree with a basket over its head. Catch the apples, and bring them to the cart on the right. Only the apples in the cart count! A full basket makes the hedgehog slow, and a pine cone costs you everything in it. So again and again, you decide: one more, or bring them home?
+
+That's the game you'll finish in this chapter. Run `game.scene`, and you'll see that it isn't there yet. The apples hang in the tree and shake. Nothing falls.
+
+### A program that never waits
+
+The programs you've written so far do their work and then stop. The board game with the fox waited for you: when you did nothing, nothing happened. This one is different. The apples fall whether you press a key or not.
+
+So the game has to do something all the time. It goes around in a loop:
+
+1. **Read the keys.** What does the player want right now?
+2. **Update the game.** Move everything a tiny bit.
+3. **Draw it.** Show everything where it is now.
+
+Then it begins again, about **60 times in every second**. This is called the **game loop**. Each picture is a little different from the one before, and your eyes turn that into movement, just like in a film.
+
+Here are four rounds of such a loop, with words in place of pictures:
+
+```ts
+let y = 120;
+
+for (let update = 1; update <= 4; update++) {
+  y = y + 3.5;
+  console.log(`Update ${update}: the apple is at ${y}`);
+}
+```
+
+On a screen, `y` is the distance from the **top**. When `y` gets larger, the apple goes down.
+
+::: Why not a real loop?
+You never write `while (true)` for a game in a browser. Such a loop would never let the browser draw, and the whole page would freeze. Instead, the browser calls a function of the game each time it's ready for the next picture. In our game, the engine takes care of that, and calls [update](game/game.ts#Game).
+:::
+
+### Who does what?
+
+| Folder | What's in it | Who writes it |
+|---|---|---|
+| `rules` | falling, running, pressing keys, and the stages of the game | **you** |
+| `game` | catching, the clock, chance, and everything you see | ready-made |
+
+Look at [update](game/update.ts#update), which does step 2 of the loop. It goes through everything that's in the air and asks for each one: `fall(one, seconds)`. What's it like a moment later? That's your function.
+
+## Test cases {#fall}
+
+Write the body of [fall](rules/fall.ts#fall). It gets an apple and gives back the apple as it is one update later: **3.5 pixels further down**. Like the animals in the last game, an apple never changes. There's a new one in its place.
+
+You don't need `seconds` yet. That's for the next lesson.
+
+```test find fall, appleAt, again
+one update
+  expect fall(appleAt(120), 1 / 60).y.toFixed(1) === "123.5"
+from somewhere else
+  expect fall(appleAt(300), 1 / 60).y.toFixed(1) === "303.5"
+ten updates
+  expect again(10, appleAt(120), (one) => fall(one, 1 / 60)).y.toFixed(1) === "155.0"
+it falls straight down
+  expect fall(appleAt(120, { x: 77 }), 1 / 60).x === 77
+the old apple stays as it was
+  expect ((old) => [fall(old, 1 / 60).y > 120, old.y].join())(appleAt(120)) === "true,120"
+```
+
+::: Hint 1
+You know this from objects: `{ ...one, y: … }` is a copy with another `y`.
+:::
+
+::: Hint 2
+`return { ...one, y: one.y + 3.5 };`
+:::
+
+Now run the game. It rains apples! Move the hedgehog with the left and right arrow keys. That's still hard work, because each press moves it just a little. You'll change that in the third lesson.
+
+## Verify
+
+An apple starts at 120, and the ground is at 588. It falls 3.5 pixels in each update, and there are 60 updates in a second. How many seconds do you have to get there?
+
+::: Answer
+It has to fall 588 - 120 = 468 pixels. That's about 134 updates, because 468 / 3.5 = 133.7. And 134 / 60 is a bit more than **2.2 seconds**.
+
+The basket is higher up, at 512, so there you have less than 2 seconds.
+:::
+
+Change 3.5 to 1, and then to 15, and run the game each time. With 1 it's boring, with 15 it's impossible. Somewhere in between, it's fun. People who make games spend a lot of time looking for such numbers. Set it back to 3.5 before you go on.
+
+## What you've done
+
+You wrote one line of arithmetic, and now there's movement everywhere on the screen. The function knows nothing about pictures, keys or time. It only answers one small question: what's it like one moment later? The loop asks it 60 times a second, and that makes the movement.
