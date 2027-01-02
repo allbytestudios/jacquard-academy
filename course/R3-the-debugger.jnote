@@ -60,6 +60,8 @@ These are all the buttons:
 | Step out | Shift+F11 | Runs to the end of this function, and back to where it was called |
 | Step back | | Goes back by one step |
 
+On a phone, the last four are called Over, Into, Out and Back.
+
 Step over and Step into only differ when the line calls one of your functions. At line 13, Step over does the whole call in one go. Step into takes you to line 3, inside `fareFor`. Try both.
 
 ::: Can every debugger step back?
@@ -294,7 +296,7 @@ console.log(area);
 
 Three friends take turns, and after the last one, it's the first one's turn again. `nextPlayer` works for Ana and for Ben. For Cleo, the program stops with an error.
 
-Press Run first. The message names the line with the error, so set a breakpoint there, and press Debug. Which variable has a strange value? The error is on this line, but the mistake was made earlier. So press **Step back** until you see where that value comes from.
+Press Debug, without any breakpoint. If a program fails, the debugger goes right to the line with the error. Which variable has a strange value there? The error is on this line, but the mistake was made earlier. So press **Step back** until you see where that value comes from.
 
 ```ts
 /** Gives back who comes after this player. After the last one, it's the first one again. */
@@ -367,7 +369,7 @@ These problems need this lesson, something from an earlier one, or both.
 
 You put 200 cents into a machine, and buy a drink for 150. You should get 50 cents back. The machine gives you -150.
 
-Step into `buy`, and go through it line by line. At its last line, what does it give back, and how much is in the machine at that moment? Then repair the method. The machine must be ready for the next person afterwards, with nothing in it.
+Inside a method, the debugger shows `this` among the variables, with all properties of the object, also the private ones. So step into `buy`, and watch `inserted` after each line. Then repair the method. The machine must be ready for the next person afterwards, with nothing in it.
 
 ```ts
 class DrinkMachine {
