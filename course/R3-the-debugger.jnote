@@ -1,0 +1,589 @@
+---
+jnote: 1
+id: R3
+title: The debugger
+goal: Stop a program in the middle, look at all its variables, and go through it one line at a time.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+You want to know where a program goes wrong, so you print a value. It's fine. So you print another one, and run the program again. And again. Each new question is another print and another run.
+
+What if you could stop the program in the middle and look around? That's what a **debugger** does. It stops at a line that you choose, and shows **all** variables at this moment. From there, you go on one line at a time.
+
+Nearly every programming language has one, and they all work in the same way. The first one you learn is the hardest.
+
+### Stop and look
+
+This program adds up the bus fares of three people. Children under 14 pay half.
+
+Press **Debug**, beside Run.
+
+```ts
+/** Gives back the fare in cents. Children under 14 pay half. */
+function fareFor(age: number): number {
+  let cents = 240;
+  if (age < 14) {
+    cents = cents / 2;
+  }
+  return cents;
+}
+
+const ages: number[] = [41, 9, 13];
+let total = 0;
+for (const age of ages) {
+  total = total + fareFor(age);
+}
+console.log(total);
+```
+
+A window opens below the program, and one line is marked. It says "Line 10 runs next." Remember this: **the marked line hasn't run yet.** So `ages` isn't among the variables so far.
+
+Now press **Step over**, the button with the curved arrow, a few times. Each time, one line runs. Watch `age` and `total` change as the loop goes round.
+
+### Go where it matters
+
+Stepping through everything takes long. So you tell the debugger where to stop: while its window is open, click to the left of a line number. The dot that appears is called a **breakpoint**.
+
+Set one on line 13, inside the loop, and press Debug again. The program runs until it gets there, and stops. Then press **Continue**. It runs on to the next breakpoint, which is the same line, one round later. Another click on the dot takes it away.
+
+These are all the buttons:
+
+| Button | Key | What it does |
+|---|---|---|
+| Continue | F8 | Runs on to the next breakpoint |
+| Step over | F10 | Runs this line, with everything that it calls |
+| Step into | F11 | Goes into the function that this line calls |
+| Step out | Shift+F11 | Runs to the end of this function, and back to where it was called |
+| Step back | | Goes back by one step |
+
+Step over and Step into only differ when the line calls one of your functions. At line 13, Step over does the whole call in one go. Step into takes you to line 3, inside `fareFor`. Try both.
+
+::: Can every debugger step back?
+No, most can't. This one records the program while it runs, and you move through the recording. So you can go back, but you can't change a variable while the program is stopped. Many other debuggers can do that.
+:::
+
+### Who called this?
+
+While you're inside `fareFor`, look at the **call stack**. It has two entries: `fareFor` at the top, and the program below it, at line 13. So it tells you where you are, and how you got there.
+
+If a function calls another one, which calls a third, all of them are in the list. Click on an entry, and you see its line and its variables.
+
+### Print or debugger?
+
+Both answer the same question: which step gets a right value, and hands on a wrong one?
+
+- **The debugger** is good when you don't know yet what to look for. You see everything, without changing the program.
+- **Prints** are good when you want to compare many rounds at a glance. They also work where there's no debugger.
+
+Neither of them finds the bug for you. You still have to know what the value **should** be.
+
+## Test cases
+
+### What does it show? {#what-does-it-show}
+
+Imagine a breakpoint on line 4. You press Debug, and the program stops there. Then you press Continue twice. What's `sum` now? Decide first, then try it, and then open the answers.
+
+To try it, press Debug to open the window, set the breakpoint, and press Debug again.
+
+```ts
+const prices: number[] = [5, 20, 3];
+let sum = 0;
+for (const price of prices) {
+  sum = sum + price;
+}
+console.log(sum);
+```
+
+::: 28
+That's the sum at the end. But the program has stopped before line 4 runs for the third time.
+:::
+
+::: 25
+**Right.** It's the third stop, so 5 and 20 are in the sum. The 3 isn't, because the marked line hasn't run yet.
+:::
+
+::: 5
+That's the sum at the second stop. The first stop comes before you press Continue.
+:::
+
+### Which button? {#which-button}
+
+The program has stopped at `const price = withShipping(order);`. You've tested `withShipping` well, and you're sure that it's right. Which button do you press?
+
+Decide first, and then open the answers.
+
+::: Step into
+It works, but you'd go through a function that you don't suspect. If that happens by mistake, Step out brings you back.
+:::
+
+::: Step over
+**This is the best choice.** The function runs, you see its result in `price`, and you're at the next line.
+:::
+
+::: Continue
+Then the program runs on to the next breakpoint. If there's none, it runs to the end, and you've missed what you wanted to see.
+:::
+
+## Development
+
+Each of these programs has one bug. Find it with the debugger before you change anything. As before, Debug opens the window, then you set your breakpoint, and Debug starts again. It's tempting to just read the code, but then you don't get to know the tool. After a change, press Debug again to see the new version.
+
+### Sunny days {#sunny-days}
+
+`longestStreak` should give back how many sunny days there were in a row, at most. In this week, it was first 2 days and then 3, so the answer is 3. But the program says 5.
+
+Set a breakpoint inside the loop, and go round by round. Before you press Continue, say what `streak` should be next. In which round is it wrong for the first time?
+
+```ts
+const week: boolean[] = [true, true, false, true, true, true];
+
+/** Gives back the largest number of sunny days in a row. */
+function longestStreak(days: readonly boolean[]): number {
+  let streak = 0;
+  let longest = 0;
+  for (const sunny of days) {
+    if (sunny) {
+      streak = streak + 1;
+    }
+    if (streak > longest) {
+      longest = streak;
+    }
+  }
+  return longest;
+}
+
+const result = longestStreak(week);
+console.log(result);
+```
+
+```test
+3 days in a row
+  expect result is 3
+the longest one can come first
+  given week = [true, true, true, false, true]
+  expect result is 3
+no sun at all
+  given week = [false, false]
+  expect result is 0
+it's sunny every day
+  given week = [true, true, true, true]
+  expect result is 4
+```
+
+::: Hint 1
+Put the breakpoint on `if (streak > longest) {`. There, `streak` already counts today.
+:::
+
+::: Hint 2
+Day 3 isn't sunny. What should `streak` be after it? What is it?
+:::
+
+::: One way to do it
+```ts solution
+const week: boolean[] = [true, true, false, true, true, true];
+
+/** Gives back the largest number of sunny days in a row. */
+function longestStreak(days: readonly boolean[]): number {
+  let streak = 0;
+  let longest = 0;
+  for (const sunny of days) {
+    if (sunny) {
+      streak = streak + 1;
+    } else {
+      streak = 0;
+    }
+    if (streak > longest) {
+      longest = streak;
+    }
+  }
+  return longest;
+}
+
+const result = longestStreak(week);
+console.log(result);
+```
+:::
+
+### Who asks for the wrong thing? {#wrong-call}
+
+Someone wants to paint the walls of a room that's 5 meters long, 4 meters wide and 3 meters high. Two walls are 5 by 3, and two are 4 by 3, so that's 54 square meters. The program says 62.
+
+`areaOf` is so simple that it can't be wrong. But is it always asked the right question? Set a breakpoint inside `areaOf`. At each stop, look at its two inputs. When they look strange, **the call stack tells you who called it.**
+
+```ts
+interface Room {
+  length: number;
+  width: number;
+  height: number;
+}
+
+function areaOf(a: number, b: number): number {
+  return a * b;
+}
+
+function longWalls(room: Room): number {
+  return 2 * areaOf(room.length, room.height);
+}
+
+function shortWalls(room: Room): number {
+  return 2 * areaOf(room.width, room.width);
+}
+
+function allWalls(room: Room): number {
+  return longWalls(room) + shortWalls(room);
+}
+
+const room: Room = { length: 5, width: 4, height: 3 };
+const area = allWalls(room);
+console.log(area);
+```
+
+```test
+54 square meters
+  expect area is 54
+it works for another room
+  given room = { length: 6, width: 2, height: 2 }
+  expect area is 32
+areaOf hasn't changed
+  expect areaOf(7, 6) === 42
+```
+
+::: Hint 1
+At the first stop, `a` is 5 and `b` is 3, which is right. Press Continue. What are they now, and what should they be?
+:::
+
+::: Hint 2
+In the call stack, click on the entry below `areaOf`.
+:::
+
+::: One way to do it
+```ts solution
+interface Room {
+  length: number;
+  width: number;
+  height: number;
+}
+
+function areaOf(a: number, b: number): number {
+  return a * b;
+}
+
+function longWalls(room: Room): number {
+  return 2 * areaOf(room.length, room.height);
+}
+
+function shortWalls(room: Room): number {
+  return 2 * areaOf(room.width, room.height);
+}
+
+function allWalls(room: Room): number {
+  return longWalls(room) + shortWalls(room);
+}
+
+const room: Room = { length: 5, width: 4, height: 3 };
+const area = allWalls(room);
+console.log(area);
+```
+:::
+
+### Back from the error {#back-from-the-error}
+
+Three friends take turns, and after the last one, it's the first one's turn again. `nextPlayer` works for Ana and for Ben. For Cleo, the program stops with an error.
+
+Press Run first. The message names the line with the error, so set a breakpoint there, and press Debug. Which variable has a strange value? The error is on this line, but the mistake was made earlier. So press **Step back** until you see where that value comes from.
+
+```ts
+/** Gives back who comes after this player. After the last one, it's the first one again. */
+function nextPlayer(players: readonly string[], current: string): string {
+  let position = 0;
+  for (let index = 0; index < players.length; index++) {
+    if (players[index] === current) {
+      position = index + 1;
+    }
+  }
+  return players[position];
+}
+
+const friends: string[] = ["Ana", "Ben", "Cleo"];
+const current = "Cleo";
+const next = nextPlayer(friends, current);
+const sign = next.toUpperCase();
+console.log(sign);
+```
+
+```test
+after Cleo, it's Ana's turn
+  expect sign is "ANA"
+after Ana, it's Ben's turn
+  given current = "Ana"
+  expect sign is "BEN"
+it works for two players
+  given friends = ["Dev", "Eva"]
+  given current = "Eva"
+  expect sign is "DEV"
+```
+
+::: Hint 1
+`next` is `undefined`. It comes from `nextPlayer`, so step back into that function. What's `position` there?
+:::
+
+::: Hint 2
+There are 3 players, at the positions 0, 1 and 2. What should `position` be when it gets to 3?
+:::
+
+::: One way to do it
+```ts solution
+/** Gives back who comes after this player. After the last one, it's the first one again. */
+function nextPlayer(players: readonly string[], current: string): string {
+  let position = 0;
+  for (let index = 0; index < players.length; index++) {
+    if (players[index] === current) {
+      position = index + 1;
+    }
+  }
+  if (position === players.length) {
+    position = 0;
+  }
+  return players[position];
+}
+
+const friends: string[] = ["Ana", "Ben", "Cleo"];
+const current = "Cleo";
+const next = nextPlayer(friends, current);
+const sign = next.toUpperCase();
+console.log(sign);
+```
+:::
+
+## Verify
+
+These problems need this lesson, something from an earlier one, or both.
+
+### No change from the machine {#no-change}
+
+You put 200 cents into a machine, and buy a drink for 150. You should get 50 cents back. The machine gives you -150.
+
+Step into `buy`, and go through it line by line. At its last line, what does it give back, and how much is in the machine at that moment? Then repair the method. The machine must be ready for the next person afterwards, with nothing in it.
+
+```ts
+class DrinkMachine {
+  private inserted = 0;
+
+  insert(cents: number): void {
+    this.inserted = this.inserted + cents;
+  }
+
+  getInserted(): number {
+    return this.inserted;
+  }
+
+  /** Gives back the change in cents, or null if there isn't enough money in the machine. */
+  buy(price: number): number | null {
+    if (this.inserted < price) {
+      return null;
+    }
+    this.inserted = 0;
+    return this.inserted - price;
+  }
+}
+
+const coins = 200;
+const machine = new DrinkMachine();
+machine.insert(coins);
+const change = machine.buy(150);
+console.log(change);
+```
+
+```test
+50 cents come back
+  expect change is 50
+if it's exactly the price, nothing comes back
+  given coins = 150
+  expect change is 0
+if it isn't enough, nothing is sold
+  given coins = 100
+  expect change is null
+  expect machine.getInserted() === 100
+then the machine is empty
+  expect machine.getInserted() === 0
+```
+
+::: Hint
+When the last line of `buy` runs, `this.inserted` is already 0. Store the change in a variable before that.
+:::
+
+::: One way to do it
+```ts solution
+class DrinkMachine {
+  private inserted = 0;
+
+  insert(cents: number): void {
+    this.inserted = this.inserted + cents;
+  }
+
+  getInserted(): number {
+    return this.inserted;
+  }
+
+  /** Gives back the change in cents, or null if there isn't enough money in the machine. */
+  buy(price: number): number | null {
+    if (this.inserted < price) {
+      return null;
+    }
+    const change = this.inserted - price;
+    this.inserted = 0;
+    return change;
+  }
+}
+
+const coins = 200;
+const machine = new DrinkMachine();
+machine.insert(coins);
+const change = machine.buy(150);
+console.log(change);
+```
+:::
+
+### Round 800 {#round-800}
+
+A loop goes through 1,000 orders, and the total is wrong. You know that the order with the number 800 causes it. With a breakpoint inside the loop, you'd have to press Continue 800 times. What do you do?
+
+Decide first, and then open the answers.
+
+::: Press Continue 800 times
+You'd probably miss it, and start all over again.
+:::
+
+::: Make the example smaller
+**This is the best choice.** Make an array with only that order, or with the two orders around it. You learned that in the last lesson: make the example as small as you can. Then a breakpoint stops right where you need it.
+:::
+
+::: Add an if for this order, and set the breakpoint inside it
+**This works, too.** `if (order.number === 800)` with a print in it gives you a line where the program only stops once. Just take it out again afterwards.
+:::
+
+### Second place {#second-place}
+
+Write the body of `secondHighest`, following the spec above it. Use a loop. If it doesn't work at first, don't guess: press Debug, and compare each step with what you expect. The last line stores what it gives back, a **number** or `null`, in `second`.
+
+```ts
+const points: number[] = [30, 70, 50];
+
+/** Gives back the second highest number, or null if there are fewer than 2. If the highest one is there twice, it's also the second highest. */
+function secondHighest(numbers: readonly number[]): number | null {
+  
+}
+
+const second = secondHighest(points);
+console.log(second);
+```
+
+```test
+50 is the second highest
+  expect second is 50
+it works if the highest comes last
+  given points = [10, 20, 90]
+  expect second is 20
+it works if the highest comes first
+  given points = [90, 20, 40]
+  expect second is 40
+the highest is there twice
+  given points = [60, 60, 10]
+  expect second is 60
+all of them are below 0
+  given points = [-5, -9, -2]
+  expect second is -5
+there's only one number
+  given points = [8]
+  expect second is null
+```
+
+::: Hint 1
+Remember two numbers while you go through the array: the highest so far, and the second highest so far. Both can start as `null`.
+:::
+
+::: Hint 2
+When a new highest number comes, the old one doesn't disappear. It becomes the second highest.
+:::
+
+::: Hint 3
+If the number isn't a new highest one, it can still be higher than the second. That's the case when 40 comes after 90 and 20.
+:::
+
+::: One way to do it
+```ts solution
+const points: number[] = [30, 70, 50];
+
+/** Gives back the second highest number, or null if there are fewer than 2. If the highest one is there twice, it's also the second highest. */
+function secondHighest(numbers: readonly number[]): number | null {
+  let highest: number | null = null;
+  let second: number | null = null;
+  for (const one of numbers) {
+    if (highest === null || one > highest) {
+      second = highest;
+      highest = one;
+    } else if (second === null || one > second) {
+      second = one;
+    }
+  }
+  return second;
+}
+
+const second = secondHighest(points);
+console.log(second);
+```
+:::
+
+## More practice {optional}
+
+You don't need this to finish the lesson.
+
+### The last guest {#last-guest}
+
+Everyone on the list should get a seat, but Dev doesn't. The program doesn't stop with an error, and the loop looks fine. Use the debugger to see what `index` is in the last round. The guests who have a seat are an array of **strings**, stored in `seated`.
+
+```ts
+const guests: string[] = ["Ana", "Ben", "Cleo", "Dev"];
+const seated: string[] = [];
+
+for (let index = 0; index < guests.length - 1; index++) {
+  seated.push(guests[index]);
+}
+console.log(seated);
+```
+
+```test
+everyone has a seat
+  expect seated is ["Ana", "Ben", "Cleo", "Dev"]
+it works for one guest
+  given guests = ["Eva"]
+  expect seated is ["Eva"]
+it works without guests
+  given guests = []
+  expect seated is []
+```
+
+::: Hint
+The last position is 3. Does the loop still run when `index` is 3?
+:::
+
+::: One way to do it
+```ts solution
+const guests: string[] = ["Ana", "Ben", "Cleo", "Dev"];
+const seated: string[] = [];
+
+for (let index = 0; index < guests.length; index++) {
+  seated.push(guests[index]);
+}
+console.log(seated);
+```
+:::
+
+## Elsewhere
+
+- [Debugging in Visual Studio Code](https://code.visualstudio.com/docs/debugtest/debugging): the same buttons in an editor that many programmers use
+- [Debug JavaScript in Chrome](https://developer.chrome.com/docs/devtools/javascript): the debugger that's built into the browser
