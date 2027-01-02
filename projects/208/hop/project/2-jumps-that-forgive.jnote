@@ -1,0 +1,118 @@
+---
+jnote: 1
+id: jumps-that-forgive
+title: Jumps that forgive
+goal: Make a game feel fair by letting presses count that are slightly too early or too late.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Play a few runs, and try to get the golden carrot. It hangs so that you land right in front of a log, and have to jump again at once. Most of the time, it goes wrong. And it feels unfair, because **you did press the key.**
+
+### What the game sees
+
+Here's such a moment. The hare lands after 0.50 seconds, and the player pressed the key a tiny bit before that:
+
+```ts
+const landsAt = 0.5;
+const presses = [0.3, 0.44, 0.5, 0.56];
+
+for (const press of presses) {
+  const early = Math.round((landsAt - press) * 1000);
+  if (early > 0) console.log(`Pressed ${early} ms too early: nothing happens`);
+  else console.log(`Pressed ${-early} ms after landing: the hare jumps`);
+}
+```
+
+60 milliseconds is less than the blink of an eye. The player is sure that they pressed it in time. The game is right, and the player is right as well. But only one of them is having a bad time.
+
+The same happens at a ditch. You want to jump as late as possible, and press just when the hare has run past the edge. Too late: it's already falling.
+
+### Be generous
+
+The people who make good jumping games found an answer to this long ago. **A press still counts if it was nearly right.** There are two kinds:
+
+| The press is | What the game does | It's often called |
+|---|---|---|
+| a bit too early | It remembers the press, and jumps as soon as the hare lands | jump buffer |
+| a bit too late | The hare may still jump, although there's no ground under it anymore | coyote time |
+
+The second one is named after a coyote in old cartoons. It runs over the edge of a cliff, and only falls when it looks down.
+
+Players never notice this. They only notice when it's missing, and say that the controls are bad.
+
+## Test cases {#nearly-right}
+
+You have all you need for it, because the hare knows *how long ago* something happened. Change [jumps](rules/jump.ts#jumps):
+
+- A press counts for **0.13 seconds**.
+- After the hare has lost the ground, it may still jump for **0.1 seconds**.
+
+```test find jumps, hareWith
+exactly right still works
+  expect jumps(hareWith({ sincePress: 0, offGround: 0 })) === true
+a bit too early: pressed 0.1 s before landing
+  expect jumps(hareWith({ sincePress: 0.1, offGround: 0 })) === true
+much too early
+  expect jumps(hareWith({ sincePress: 0.3, offGround: 0 })) === false
+a bit too late: 0.08 s behind the edge
+  expect jumps(hareWith({ sincePress: 0, offGround: 0.08 })) === true
+much too late
+  expect jumps(hareWith({ sincePress: 0, offGround: 0.3 })) === false
+without a press, it never jumps
+  expect jumps(hareWith({ offGround: 0.05 })) === false
+```
+
+::: Hint
+"Just now" was `=== 0`. What's "at most 0.13 seconds ago"?
+:::
+
+::: Why doesn't it jump twice?
+If the hare may still jump after it has lost the ground, couldn't it jump again right after a jump? It can't, because the game sets both numbers to 9 when a jump begins. That's so long ago that it never counts. You can see it in [update](game/update.ts#update).
+:::
+
+Play it again, and go for the golden carrot. The hare, the logs and the carrots are the same. But now the game is on your side. You have about **twice as long** for the second jump.
+
+## Development {#short-and-long}
+
+There's another thing that players expect: tap for a small hop, hold for a high jump. At the moment, every jump is the same.
+
+But when the jump begins, the game can't know how long you're going to hold the key. So it begins every jump as a high one. **When you let go, it takes away most of the speed** that's left. Then the hare only rises a little further.
+
+That's [letGo](rules/jump.ts#letGo). The game calls it in every update in which nobody holds the key. If the hare rises faster than **230**, it now rises with 230. If it's slower than that, or coming down, nothing changes.
+
+```test find letGo, hareWith
+it loses speed on the way up
+  expect letGo(hareWith({ height: 10, rising: 560 })).rising === 230
+near the top, nothing changes
+  expect letGo(hareWith({ height: 80, rising: 100 })).rising === 100
+on the way down, nothing changes
+  expect letGo(hareWith({ height: 50, rising: -300 })).rising === -300
+it stays where it is
+  expect letGo(hareWith({ height: 10, rising: 560 })).height === 10
+```
+
+::: Hint
+You want the smaller one of two numbers: what it has now, and 230. `Math.min` gives you that.
+:::
+
+Now there are really different jumps. Over a log, a hop is enough. For the wide ditch and the high carrots, you have to hold.
+
+## Verify
+
+How generous should a game be? Put 1 in place of 0.13, and play. What happens?
+
+::: Answer
+The hare jumps when you don't expect it. You pressed the key in the air almost a second ago, and have forgotten about it, but the game hasn't. That's just as annoying as before. Being generous only works as long as nobody notices it.
+:::
+
+Set it back to 0.13. Then watch somebody else play, first with 0 in both places, and then with your numbers. Don't say what you've changed. Ask which one is better, and why. Most people will talk about the hare, or about themselves. Hardly anyone will talk about the key.
+
+## What you've done
+
+You've changed two numbers, and the game went from unfair to fair. Nothing on the screen looks different.
+
+It was so easy because the hare doesn't just know *if* something happened, but *how long ago*. When you write down the time in place of yes or no, you can decide later what still counts.

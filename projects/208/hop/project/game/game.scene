@@ -1,0 +1,39 @@
+{
+  "scripts": { "Game": {} },
+  "children": [
+    {"name": "field", "x": -280, "y": -200, "children": [
+      {"kind": "Sprite", "name": "hills1", "sheet": "hills", "x": 560, "y": 240},
+      {"kind": "Sprite", "name": "hills2", "sheet": "hills", "x": 1680, "y": 240},
+      {"kind": "Sprite", "name": "trees1", "sheet": "trees", "x": 560, "y": 220},
+      {"kind": "Sprite", "name": "trees2", "sheet": "trees", "x": 1680, "y": 220},
+      {"kind": "Box", "name": "ground", "x": 280, "y": 360, "width": 560, "height": 80, "round": 0, "background": "#8fbf6c", "color": "#ffffff00"},
+      {"name": "grass", "y": 320, "children": [{"kind": "Box", "name": "blade1", "x": 20, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade2", "x": 50, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade3", "x": 90, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade4", "x": 120, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade5", "x": 160, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade6", "x": 190, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade7", "x": 230, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade8", "x": 260, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade9", "x": 300, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade10", "x": 330, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade11", "x": 370, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade12", "x": 400, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade13", "x": 440, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade14", "x": 470, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade15", "x": 510, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade16", "x": 540, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade17", "x": 580, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade18", "x": 610, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade19", "x": 650, "y": 18, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}, {"kind": "Box", "name": "blade20", "x": 680, "y": 44, "width": 16, "height": 3, "round": 0, "background": "#79a958", "color": "#ffffff00"}]},
+      {"name": "ditch1", "y": 320, "visible": false, "children": [{"kind": "Box", "name": "earth", "x": 0, "y": 40, "width": 80, "height": 80, "round": 0, "background": "#6b4f35", "color": "#ffffff00"}, {"kind": "Box", "name": "water", "x": 0, "y": 54, "width": 72, "height": 52, "round": 0, "background": "#4f9ac4", "color": "#ffffff00"}]},
+      {"name": "ditch2", "y": 320, "visible": false, "children": [{"kind": "Box", "name": "earth", "x": 0, "y": 40, "width": 80, "height": 80, "round": 0, "background": "#6b4f35", "color": "#ffffff00"}, {"kind": "Box", "name": "water", "x": 0, "y": 54, "width": 72, "height": 52, "round": 0, "background": "#4f9ac4", "color": "#ffffff00"}]},
+      {"name": "ditch3", "y": 320, "visible": false, "children": [{"kind": "Box", "name": "earth", "x": 0, "y": 40, "width": 80, "height": 80, "round": 0, "background": "#6b4f35", "color": "#ffffff00"}, {"kind": "Box", "name": "water", "x": 0, "y": 54, "width": 72, "height": 52, "round": 0, "background": "#4f9ac4", "color": "#ffffff00"}]},
+      {"name": "ditch4", "y": 320, "visible": false, "children": [{"kind": "Box", "name": "earth", "x": 0, "y": 40, "width": 80, "height": 80, "round": 0, "background": "#6b4f35", "color": "#ffffff00"}, {"kind": "Box", "name": "water", "x": 0, "y": 54, "width": 72, "height": 52, "round": 0, "background": "#4f9ac4", "color": "#ffffff00"}]},
+      {"kind": "Sprite", "name": "log1", "sheet": "log", "scale": 0.156, "x": 0, "y": 306, "visible": false},
+      {"kind": "Sprite", "name": "log2", "sheet": "log", "scale": 0.156, "x": 0, "y": 306, "visible": false},
+      {"kind": "Sprite", "name": "log3", "sheet": "log", "scale": 0.156, "x": 0, "y": 306, "visible": false},
+      {"kind": "Sprite", "name": "log4", "sheet": "log", "scale": 0.156, "x": 0, "y": 306, "visible": false},
+      {"kind": "Sprite", "name": "log5", "sheet": "log", "scale": 0.156, "x": 0, "y": 306, "visible": false},
+      {"kind": "Sprite", "name": "log6", "sheet": "log", "scale": 0.156, "x": 0, "y": 306, "visible": false},
+      {"kind": "Sprite", "name": "carrot1", "sheet": "carrot", "scale": 0.198, "x": 0, "y": 300, "visible": false, "uses": ["carrot-gold"]},
+      {"kind": "Sprite", "name": "carrot2", "sheet": "carrot", "scale": 0.198, "x": 0, "y": 300, "visible": false},
+      {"kind": "Sprite", "name": "carrot3", "sheet": "carrot", "scale": 0.198, "x": 0, "y": 300, "visible": false},
+      {"kind": "Sprite", "name": "carrot4", "sheet": "carrot", "scale": 0.198, "x": 0, "y": 300, "visible": false},
+      {"kind": "Sprite", "name": "carrot5", "sheet": "carrot", "scale": 0.198, "x": 0, "y": 300, "visible": false},
+      {"kind": "Sprite", "name": "carrot6", "sheet": "carrot", "scale": 0.198, "x": 0, "y": 300, "visible": false},
+      {"kind": "Sprite", "name": "carrot7", "sheet": "carrot", "scale": 0.198, "x": 0, "y": 300, "visible": false},
+      {"kind": "Sprite", "name": "carrot8", "sheet": "carrot", "scale": 0.198, "x": 0, "y": 300, "visible": false},
+      {"kind": "Sprite", "name": "hare", "sheet": "hare-happy", "scale": 0.365, "x": 120, "y": 294, "uses": ["hare-run-1", "hare-run-2", "hare-run-3", "hare-run-4", "hare-up", "hare-down", "hare-ouch"]},
+      {"kind": "Box", "name": "top", "x": 280, "y": 19, "width": 560, "height": 38, "round": 0, "background": "#fffdf4e8", "color": "#ffffff00"},
+      {"kind": "Text", "name": "carrots", "text": "Carrots: 0", "x": 14, "y": 19, "fontSize": 18, "color": "#22332a", "align": "left"},
+      {"kind": "Sprite", "name": "heart1", "sheet": "heart", "scale": 0.115, "x": 496, "y": 19, "uses": ["heart-empty"]},
+      {"kind": "Sprite", "name": "heart2", "sheet": "heart", "scale": 0.115, "x": 520, "y": 19},
+      {"kind": "Sprite", "name": "heart3", "sheet": "heart", "scale": 0.115, "x": 544, "y": 19},
+      {"kind": "Text", "name": "note", "text": "", "x": 120, "y": 240, "fontSize": 20, "color": "#22332a", "alpha": 0},
+      {"name": "card", "x": 280, "y": 165, "visible": false, "children": [{"kind": "Box", "name": "paper", "width": 360, "height": 180, "round": 14, "background": "#fffdf4", "color": "#22332a30"}, {"kind": "Text", "name": "title", "text": "", "x": 0, "y": -54, "fontSize": 24, "color": "#22332a", "width": 330}, {"kind": "Text", "name": "text", "text": "", "x": 0, "y": -14, "fontSize": 16, "color": "#22332a", "width": 330}, {"kind": "Button", "name": "go", "text": "Start", "y": 48, "width": 160, "height": 50, "background": "#2f6b47"}]}
+    ]}
+  ]
+}

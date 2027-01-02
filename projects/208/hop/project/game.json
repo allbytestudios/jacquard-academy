@@ -1,0 +1,120 @@
+{
+  "start": "game/game",
+  "screen": {
+    "width": 560,
+    "height": 400,
+    "background": "#dceef3"
+  },
+  "keys": {
+    "jump": [
+      "Space",
+      "ArrowUp",
+      "KeyW"
+    ],
+    "go": [
+      "Enter"
+    ]
+  },
+  "touch": {
+    "buttons": [
+      {
+        "does": "jump",
+        "text": "Jump"
+      }
+    ]
+  },
+  "sheets": {
+    "hare-run-1": {
+      "image": "hare-run-1"
+    },
+    "hare-run-2": {
+      "image": "hare-run-2"
+    },
+    "hare-run-3": {
+      "image": "hare-run-3"
+    },
+    "hare-run-4": {
+      "image": "hare-run-4"
+    },
+    "hare-up": {
+      "image": "hare-up"
+    },
+    "hare-down": {
+      "image": "hare-down"
+    },
+    "hare-ouch": {
+      "image": "hare-ouch"
+    },
+    "hare-happy": {
+      "image": "hare-happy"
+    },
+    "log": {
+      "image": "log"
+    },
+    "carrot": {
+      "image": "carrot"
+    },
+    "carrot-gold": {
+      "image": "carrot-gold"
+    },
+    "heart": {
+      "image": "heart"
+    },
+    "heart-empty": {
+      "image": "heart-empty"
+    },
+    "hills": {
+      "image": "hills"
+    },
+    "trees": {
+      "image": "trees"
+    }
+  },
+  "images": {
+    "hare-run-1": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><g transform='translate(7 11) scale(.86)'><g transform='rotate(0 48 60)'><g transform='rotate(0 68 36)'><ellipse cx='60' cy='18' rx='5' ry='17' transform='rotate(-22 60 30)' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='16' rx='5' ry='17' transform='rotate(-6 70 30)' fill='#b98d65' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g><ellipse cx='30' cy='82' rx='11' ry='5' transform='rotate(-10 30 82)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='58' cy='82' rx='11' ry='5' transform='rotate(10 58 82)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='42' cy='62' rx='28' ry='19' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='14' cy='56' r='7' fill='#fff6e6' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='72' cy='45' rx='16' ry='14' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='88' cy='46' r='3' fill='#22160e'/><circle cx='76' cy='42' r='3' fill='#22160e'/></g></g></svg>"
+    },
+    "hare-run-2": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><g transform='translate(7 11) scale(.86)'><g transform='rotate(-4 48 60)'><g transform='rotate(0 68 36)'><ellipse cx='60' cy='18' rx='5' ry='17' transform='rotate(-22 60 30)' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='16' rx='5' ry='17' transform='rotate(-6 70 30)' fill='#b98d65' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g><ellipse cx='20' cy='80' rx='11' ry='5' transform='rotate(-30 20 80)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='78' rx='11' ry='5' transform='rotate(-20 70 78)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='42' cy='62' rx='28' ry='19' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='14' cy='56' r='7' fill='#fff6e6' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='72' cy='45' rx='16' ry='14' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='88' cy='46' r='3' fill='#22160e'/><circle cx='76' cy='42' r='3' fill='#22160e'/></g></g></svg>"
+    },
+    "hare-run-3": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><g transform='translate(7 11) scale(.86)'><g transform='rotate(0 48 60)'><g transform='rotate(-8 68 36)'><ellipse cx='60' cy='18' rx='5' ry='17' transform='rotate(-22 60 30)' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='16' rx='5' ry='17' transform='rotate(-6 70 30)' fill='#b98d65' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g><ellipse cx='10' cy='76' rx='11' ry='5' transform='rotate(-20 10 76)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='82' cy='74' rx='11' ry='5' transform='rotate(-10 82 74)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='42' cy='62' rx='28' ry='19' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='14' cy='56' r='7' fill='#fff6e6' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='72' cy='45' rx='16' ry='14' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='88' cy='46' r='3' fill='#22160e'/><circle cx='76' cy='42' r='3' fill='#22160e'/></g></g></svg>"
+    },
+    "hare-run-4": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><g transform='translate(7 11) scale(.86)'><g transform='rotate(5 48 60)'><g transform='rotate(0 68 36)'><ellipse cx='60' cy='18' rx='5' ry='17' transform='rotate(-22 60 30)' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='16' rx='5' ry='17' transform='rotate(-6 70 30)' fill='#b98d65' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g><ellipse cx='24' cy='82' rx='11' ry='5' transform='rotate(20 24 82)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='66' cy='82' rx='11' ry='5' transform='rotate(30 66 82)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='42' cy='62' rx='28' ry='19' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='14' cy='56' r='7' fill='#fff6e6' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='72' cy='45' rx='16' ry='14' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='88' cy='46' r='3' fill='#22160e'/><circle cx='76' cy='42' r='3' fill='#22160e'/></g></g></svg>"
+    },
+    "hare-up": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><g transform='translate(7 11) scale(.86)'><g transform='rotate(-16 48 60)'><g transform='rotate(-26 68 36)'><ellipse cx='60' cy='18' rx='5' ry='17' transform='rotate(-22 60 30)' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='16' rx='5' ry='17' transform='rotate(-6 70 30)' fill='#b98d65' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g><ellipse cx='16' cy='82' rx='11' ry='5' transform='rotate(-50 16 82)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='76' rx='11' ry='5' transform='rotate(-30 70 76)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='42' cy='62' rx='28' ry='19' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='14' cy='56' r='7' fill='#fff6e6' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='72' cy='45' rx='16' ry='14' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='88' cy='46' r='3' fill='#22160e'/><circle cx='76' cy='42' r='3' fill='#22160e'/></g></g></svg>"
+    },
+    "hare-down": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><g transform='translate(7 11) scale(.86)'><g transform='rotate(14 48 60)'><g transform='rotate(8 68 36)'><ellipse cx='60' cy='18' rx='5' ry='17' transform='rotate(-22 60 30)' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='16' rx='5' ry='17' transform='rotate(-6 70 30)' fill='#b98d65' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g><ellipse cx='16' cy='72' rx='11' ry='5' transform='rotate(-20 16 72)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='74' cy='82' rx='11' ry='5' transform='rotate(50 74 82)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='42' cy='62' rx='28' ry='19' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='14' cy='56' r='7' fill='#fff6e6' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='72' cy='45' rx='16' ry='14' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='88' cy='46' r='3' fill='#22160e'/><circle cx='76' cy='42' r='3' fill='#22160e'/></g></g></svg>"
+    },
+    "hare-ouch": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><g transform='translate(7 11) scale(.86)'><g transform='rotate(8 48 60)'><g transform='rotate(-40 68 36)'><ellipse cx='60' cy='18' rx='5' ry='17' transform='rotate(-22 60 30)' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='16' rx='5' ry='17' transform='rotate(-6 70 30)' fill='#b98d65' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g><ellipse cx='24' cy='84' rx='11' ry='5' transform='rotate(0 24 84)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='74' cy='84' rx='11' ry='5' transform='rotate(0 74 84)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='42' cy='62' rx='28' ry='19' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='14' cy='56' r='7' fill='#fff6e6' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='72' cy='45' rx='16' ry='14' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='88' cy='46' r='3' fill='#22160e'/><path d='M72 38l8 8M80 38l-8 8' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g></g></svg>"
+    },
+    "hare-happy": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><g transform='translate(7 11) scale(.86)'><g transform='rotate(0 48 60)'><g transform='rotate(6 68 36)'><ellipse cx='60' cy='18' rx='5' ry='17' transform='rotate(-22 60 30)' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='70' cy='16' rx='5' ry='17' transform='rotate(-6 70 30)' fill='#b98d65' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g><ellipse cx='28' cy='82' rx='11' ry='5' transform='rotate(0 28 82)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='62' cy='82' rx='11' ry='5' transform='rotate(0 62 82)' fill='#8c6746' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='42' cy='62' rx='28' ry='19' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='14' cy='56' r='7' fill='#fff6e6' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='72' cy='45' rx='16' ry='14' fill='#a67d57' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><circle cx='88' cy='46' r='3' fill='#22160e'/><path d='M72 43q4 -6 9 0' fill='none' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g></g></svg>"
+    },
+    "log": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><rect x='5' y='7' width='86' height='84' rx='16' fill='#7a5334' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='48' cy='49' rx='27' ry='28' fill='#d3ac7d' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><ellipse cx='48' cy='49' rx='13' ry='14' fill='none' stroke='#a67c50' stroke-width='4'/></svg>"
+    },
+    "carrot": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><path d='M48 30L34 10M48 30V6M48 30L62 10' stroke='#4f8f4a' stroke-width='8' stroke-linecap='round'/><path d='M28 32q20 -12 40 0 -4 36 -20 56 -16 -20 -20 -56z' fill='#e8792b' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><path d='M34 46h10M50 58h10' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></svg>"
+    },
+    "carrot-gold": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><circle cx='48' cy='48' r='46' fill='#ffe48a'/><path d='M48 2v10M48 84v10M2 48h10M84 48h10M14 14l8 8M74 74l8 8M14 82l8 -8M74 22l8 -8' stroke='#d99400' stroke-width='4' stroke-linecap='round'/><g transform='translate(12 12) scale(.75)'><path d='M48 30L34 10M48 30V6M48 30L62 10' stroke='#4f8f4a' stroke-width='8' stroke-linecap='round'/><path d='M28 32q20 -12 40 0 -4 36 -20 56 -16 -20 -20 -56z' fill='#f0b429' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><path d='M34 46h10M50 58h10' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></g></svg>"
+    },
+    "heart": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><path d='M48 84Q8 54 10 32 14 10 34 14 44 16 48 28 52 16 62 14 82 10 86 32 88 54 48 84z' fill='#cf3a32' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></svg>"
+    },
+    "heart-empty": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 96 96'><path d='M48 84Q8 54 10 32 14 10 34 14 44 16 48 28 52 16 62 14 82 10 86 32 88 54 48 84z' fill='#fffdf4' stroke='#3a2a1e' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></svg>"
+    },
+    "hills": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='1120' height='200'><ellipse cx='0' cy='190' rx='210' ry='120' fill='#c9dfc0'/><ellipse cx='280' cy='190' rx='230' ry='90' fill='#c9dfc0'/><ellipse cx='560' cy='190' rx='220' ry='140' fill='#c9dfc0'/><ellipse cx='840' cy='190' rx='230' ry='100' fill='#c9dfc0'/><ellipse cx='1120' cy='190' rx='210' ry='120' fill='#c9dfc0'/></svg>"
+    },
+    "trees": {
+      "svg": "<svg xmlns='http://www.w3.org/2000/svg' width='1120' height='200'><path d='M65 110h10V200h-10z' fill='#c2ae94'/><ellipse cx='70' cy='88' rx='34' ry='42' fill='#aed2a3'/><path d='M225 88h10V200h-10z' fill='#c2ae94'/><ellipse cx='230' cy='66' rx='34' ry='42' fill='#aed2a3'/><path d='M325 106h10V200h-10z' fill='#c2ae94'/><ellipse cx='330' cy='84' rx='34' ry='42' fill='#aed2a3'/><path d='M515 96h10V200h-10z' fill='#c2ae94'/><ellipse cx='520' cy='74' rx='34' ry='42' fill='#aed2a3'/><path d='M685 110h10V200h-10z' fill='#c2ae94'/><ellipse cx='690' cy='88' rx='34' ry='42' fill='#aed2a3'/><path d='M795 84h10V200h-10z' fill='#c2ae94'/><ellipse cx='800' cy='62' rx='34' ry='42' fill='#aed2a3'/><path d='M1005 102h10V200h-10z' fill='#c2ae94'/><ellipse cx='1010' cy='80' rx='34' ry='42' fill='#aed2a3'/></svg>"
+    }
+  }
+}

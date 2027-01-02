@@ -1,0 +1,149 @@
+---
+jnote: 1
+id: come-and-go
+title: Things that come and go
+goal: Create things while the game runs, and remove them when nobody needs them anymore.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+After a few seconds, the meadow is empty. The hare runs and runs, and nothing happens anymore. In [firstWay](game/way.ts#firstWay), you can see why: someone wrote down seven pieces, and that's all there is.
+
+You could write down a hundred. But a game without an end needs a way without an end, and nobody can write that down. So the game has to **make new pieces while it runs**.
+
+### Always a bit ahead
+
+Nobody sees whether the meadow is endless. They only see one screen of it. So it's enough if there's always something in front of the hare, just outside the picture.
+
+[Way](game/way.ts#Way) has two parts for this: the `things`, and `nextAt`, the place where the next piece goes. Here's the idea with numbers only:
+
+```ts
+let nextAt = 400;
+const places: number[] = [];
+
+for (const at of [0, 300, 600]) {
+  while (nextAt < at + 700) {
+    places.push(nextAt);
+    nextAt = nextAt + 250;
+  }
+  console.log(`The hare is at ${at}. Things are at ${places.join(", ")}`);
+}
+```
+
+Each time, it only adds what's missing. That's usually nothing, sometimes one thing, and at the beginning a few. That's why there's a `while` and not an `if`.
+
+### Who decides what comes?
+
+Chance does. For a piece of the way, [pieceAt](game/way.ts#pieceAt) picks one of eight kinds: a log, two logs, a ditch with a carrot over it, and so on. So the hare never has to jump over something impossible, because each kind was tried out before. Only their order is new each time.
+
+`chance` is a function that gives a number from 0 up to 1, another one at each call. It comes from the outside, so that a test can use one that isn't random at all.
+
+## Test cases {#grow}
+
+Write the body of [grow](rules/way.ts#grow). The hare is at `at`. As long as `nextAt` is less than **700 pixels** in front of it:
+
+- Add all things of a new piece. `pieceAt(nextAt, speed, chance)` gives you an array of them.
+- Move `nextAt` on by `gapAfter(speed, chance)`.
+
+Give back a new way. The old one stays as it is.
+
+```test find grow, logAt
+there's something 700 pixels ahead
+  expect grow({ things: [], nextAt: 500 }, 0, 215, () => 0.5).nextAt >= 700
+the first piece begins at the right place
+  expect grow({ things: [], nextAt: 500 }, 0, 215, () => 0.5).things[0]?.at === 500
+if there's enough, nothing changes
+  expect ((way) => [way.things.length, way.nextAt].join())(grow({ things: [logAt(900)], nextAt: 1200 }, 0, 215, () => 0.5)) === "1,1200"
+the things that were there stay
+  expect grow({ things: [logAt(100)], nextAt: 500 }, 0, 215, () => 0.5).things[0]?.at === 100
+several pieces, if that's needed
+  expect ((way) => way.things.length >= 4 && way.nextAt >= 2700)(grow({ things: [], nextAt: 500 }, 2000, 215, () => 0.5))
+the old way stays as it was
+  expect ((way) => [grow(way, 0, 215, () => 0.5).things.length > 1, way.things.length, way.nextAt].join())({ things: [logAt(100)], nextAt: 500 }) === "true,1,500"
+```
+
+::: Hint 1
+Begin with copies that you can change: `const things = [...way.things];` and `let nextAt = way.nextAt;`.
+:::
+
+::: Hint 2
+`things.push(...pieceAt(nextAt, speed, chance));` adds all things of the piece. With the three dots, they're added one by one, and not as an array inside the array.
+:::
+
+::: Hint 3
+Does it say that a loop was stopped? Then `nextAt` never changes inside your `while`, so it never ends.
+:::
+
+Play it. Now the run only ends when your hearts do!
+
+## Development
+
+There's a problem that you can't see. Every log that the hare has ever passed is still there, far behind it. And in each update, the game looks at all of them: does the hare touch this one?
+
+A few hundred logs are no problem for a computer. But think of a game with rain, or with sparks that fly from every step. There, hundreds of things are created each second. If nobody removes them, the game gets slower and slower, and in the end it stops. That's called a **memory leak**.
+
+### A trap
+
+You might want to go through the array and remove what's behind the hare. Try it:
+
+```ts
+const places = [100, 200, 300, 900];
+
+for (let index = 0; index < places.length; index++) {
+  if (places[index]! < 500) places.splice(index, 1);
+}
+
+console.log(places.join(", "));
+```
+
+One of the three is still there. When you remove the first, all others move up by one place. The second is now where the first one was, and the loop has already passed that place. So it's skipped.
+
+**Don't remove things from an array while you go through it.** Make a new one with everything that stays.
+
+### Your part {#clean-up}
+
+Write the body of [withoutPassed](rules/way.ts#withoutPassed). It keeps a thing if its end is less than **200 pixels** behind the hare. The end is at `thing.at + thing.wide`. That's far enough, because the hare is 120 pixels from the left edge of the screen.
+
+```test find withoutPassed, logAt
+far behind: gone
+  expect withoutPassed([logAt(100)], 1000).length === 0
+in front: it stays
+  expect withoutPassed([logAt(1500)], 1000).length === 1
+just behind, and still on the screen: it stays
+  expect withoutPassed([logAt(900)], 1000).length === 1
+what counts is its end
+  expect withoutPassed([logAt(790)], 1000).length === 1
+several that are next to each other
+  expect withoutPassed([100, 200, 300, 900, 1400].map(logAt), 1000).map((thing) => thing.at).join() === "900,1400"
+the old array stays as it was
+  expect ((things) => [withoutPassed(things, 1000).length, things.length].join())([logAt(100), logAt(1500)]) === "1,2"
+```
+
+::: Hint
+`filter` makes exactly such an array: `things.filter((thing) => …)`. The condition says what **stays**.
+:::
+
+When you play, it looks the same as before. That's how it should be. You can only see the difference in the tests, or after a very long run.
+
+## Verify
+
+Look at [place](game/game.ts#Game) near the end of `game.ts`. The scene only has 6 logs, 4 ditches and 8 carrots, although hundreds of them come by. How can that be?
+
+::: Answer
+There are never more of them on the screen at once. So the game uses the same pictures again and again. When a log leaves the screen on the left, its picture is free for the next one on the right.
+
+This is called a **pool**, and it's a common trick. Creating and removing pictures takes time, so a game does as little of it as possible while somebody is playing.
+:::
+
+Now the game is finished. Play it properly once, and then change something: in `gapAfter`, the numbers decide how hard it is. They're in a locked file, but you can read there how it works: the faster the hare, the less time between two pieces.
+
+What's your best run? And do you go for the golden carrots?
+
+## What you've done
+
+The meadow has no end now, although there are never more than a few things in it. They're created shortly before they're seen, and removed shortly after.
+
+With that, you've built all the important parts of a jumping game: gravity, a jump that forgives, hops and high jumps, and a way without an end. That's really all there is. What makes one such game better than another are its numbers, and how long somebody has tried them out.

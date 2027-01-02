@@ -1,0 +1,130 @@
+---
+jnote: 1
+id: falling-and-jumping
+title: Falling and jumping
+goal: Make a hare jump with a speed that changes all the time, in two lines.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+A hare runs across a meadow, all by itself. You make it jump: over logs, over ditches, and up to the carrots. Each carrot is a point, but each one also makes the hare faster. So is this carrot worth it?
+
+Run [game.scene](game/game.scene). You have three hearts, and you'll lose them quickly, because **the hare can't jump yet.** It doesn't even fall into the ditches. It simply runs on through the air.
+
+### A speed that changes
+
+The apples in the last game fell at the same speed all the way. Nobody minded, but real things don't fall like that. Throw a ball straight up and watch it. It starts fast, gets slower, stands still for a moment at the top, and then comes down faster and faster.
+
+So the ball has a speed, and **the speed itself changes**. In each second, the ground pulls it down by the same amount. That's **gravity**. For a game, this takes two steps in each update:
+
+1. The speed changes a little: gravity makes it smaller.
+2. The height changes a little: by the speed, as you know it from the apples.
+
+```ts
+let height = 0;
+let rising = 600;
+
+for (let update = 1; update <= 7; update++) {
+  rising = rising - 2000 * 0.1;
+  height = height + rising * 0.1;
+  console.log(`After 0.${update} s: height ${height}, speed ${rising}`);
+}
+```
+
+`rising` says how fast it goes up, in pixels per second. When it gets below 0, the same line brings it down again. You don't need an `if` for the way down!
+
+These steps are large, so that you can see them, and the hare would end up below the ground. In the game, each step is only 1/60 of a second. And the ready-made part puts the hare back on the ground when it lands.
+
+::: Pixels per second, per second
+Speed is measured in pixels per second. Gravity says by how much the speed changes in each second, so its unit is pixels per second, per second. That sounds odd, but it's only a speed for the speed.
+:::
+
+### The files
+
+The folder `rules` is yours again. In this lesson, you'll work on [jump.ts](rules/jump.ts). What the game knows about the hare is in [Hare](game/run.ts#Hare): its `height`, its speed `rising`, and two times that you'll need in a moment.
+
+## Test cases {#fly}
+
+Write the body of [fly](rules/jump.ts#fly). It gets the hare and the time that has passed, and gives back the hare as it is afterwards. Gravity is **2000**.
+
+```test find fly, hareWith, heightsOf
+it goes up
+  expect ((hare) => hare.height > 9 && hare.height < 10.1)(fly(hareWith({ rising: 600 }), 1 / 60))
+and loses speed
+  expect Math.round(fly(hareWith({ rising: 600 }), 0.1).rising) === 400
+without speed, it falls
+  expect fly(hareWith({ height: 50 }), 1 / 60).height < 50
+at the top, it's about 85 pixels high
+  expect ((top) => top > 80 && top < 95)(Math.max(...heightsOf(hareWith({ rising: 600 }), 40, fly)))
+and then it comes down again
+  expect ((heights) => heights[17]! > heights[5]! && heights[17]! > heights[30]!)(heightsOf(hareWith({ rising: 600 }), 40, fly))
+the old hare stays as it was
+  expect ((hare) => [fly(hare, 0.1).rising !== 600, hare.rising].join())(hareWith({ rising: 600 })) === "true,600"
+```
+
+::: Hint 1
+Work out the new speed first and keep it in a variable: `const rising = hare.rising - 2000 * seconds;`. Then use it for the new height.
+:::
+
+::: Hint 2
+Give back a copy with both changes: `{ ...hare, rising, height: … }`. `rising` alone is short for `rising: rising`.
+:::
+
+Run the game. Now there's gravity, and so the hare falls into the first ditch. That's progress!
+
+## Development {#when-to-jump}
+
+What's missing is the jump itself. When it begins, the game sets `rising` to 600, and your `fly` does all the rest. But **when** does it begin? That's for [jumps](rules/jump.ts#jumps) to say. It gives back `true` if the hare jumps in this moment.
+
+Two numbers in the hare help you:
+
+| Number | What it says |
+|---|---|
+| `sincePress` | How many seconds ago the key was pressed. 0 means just now |
+| `offGround` | How many seconds ago the hare last stood on the ground. 0 means it stands there now |
+
+For now, the hare jumps if the key was pressed **just now** and it **stands on the ground**. Without the second part, it could jump again in the air, and fly.
+
+```test find jumps, hareWith
+pressed on the ground
+  expect jumps(hareWith({ sincePress: 0, offGround: 0 })) === true
+not without a press
+  expect jumps(hareWith({ offGround: 0 })) === false
+not in the air
+  expect jumps(hareWith({ sincePress: 0, offGround: 0.4 })) === false
+a press from long ago doesn't count
+  expect jumps(hareWith({ sincePress: 1, offGround: 0 })) === false
+```
+
+::: Hint
+Both have to be 0: `return hare.sincePress === 0 && …;`
+:::
+
+Now play! The space bar jumps, and Enter begins again. After seven pieces, the meadow is empty. You'll fill it in the third lesson.
+
+## Verify
+
+To see the jump better, make everything slower. Move the slider, even while it runs:
+
+```ts
+scene("game/game", { slow: slider(0.3, 0.1, 1, 0.1) });
+```
+
+This works because you multiplied everything by `seconds`. In slow motion, the game simply says that less time has passed.
+
+Now try other numbers for gravity: 1000, and then 4000. What changes in how it feels?
+
+::: Answer
+With 1000, the hare floats like on the moon. It jumps twice as high, and it's in the air for so long that you hardly have control over it. With 4000, it's heavy, and the jump is over before you've enjoyed it. It doesn't get over the wide ditch anymore.
+
+Games usually have much stronger gravity than the real world, because waiting in the air is boring. Set it back to 2000.
+:::
+
+## What you've done
+
+Two lines make a jump: the speed changes the height, and gravity changes the speed. That's also how a ball flies, a spark falls, or a rocket takes off. Only the numbers are different.
+
+The hare jumps now. But play it for a while, and you'll get annoyed: "I did press it!" You're right, and that's what the next lesson is about.

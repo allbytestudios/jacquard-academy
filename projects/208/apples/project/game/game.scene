@@ -3,14 +3,14 @@
   "children": [
     {"name": "field", "x": -200, "y": -320, "children": [
       {"kind": "Sprite", "name": "orchard", "sheet": "orchard", "x": 200, "y": 320},
-      {"kind": "Sprite", "name": "cart", "sheet": "cart", "scale": 0.417, "x": 359, "y": 562},
+      {"kind": "Sprite", "name": "cart", "sheet": "cart", "uses": ["cart-full"], "scale": 0.417, "x": 359, "y": 562},
       {"kind": "Sprite", "name": "spot1", "sheet": "apple-bruised", "scale": 0.135, "x": 0, "y": 592, "alpha": 0},
       {"kind": "Sprite", "name": "spot2", "sheet": "apple-bruised", "scale": 0.135, "x": 0, "y": 592, "alpha": 0},
       {"kind": "Sprite", "name": "spot3", "sheet": "apple-bruised", "scale": 0.135, "x": 0, "y": 592, "alpha": 0},
       {"kind": "Sprite", "name": "spot4", "sheet": "apple-bruised", "scale": 0.135, "x": 0, "y": 592, "alpha": 0},
-      {"kind": "Sprite", "name": "hedgehog", "sheet": "hedgehog-stand", "scale": 0.396, "x": 200, "y": 556},
+      {"kind": "Sprite", "name": "hedgehog", "sheet": "hedgehog-stand", "uses": ["hedgehog-run-1", "hedgehog-run-2", "hedgehog-hit", "hedgehog-happy"], "scale": 0.396, "x": 200, "y": 556},
       {"name": "basket", "x": 200, "y": 522, "children": [{"kind": "Sprite", "name": "apple1", "sheet": "apple", "scale": 0.135, "x": -18, "y": -12, "visible": false}, {"kind": "Sprite", "name": "apple2", "sheet": "apple", "scale": 0.135, "x": -6, "y": -12, "visible": false}, {"kind": "Sprite", "name": "apple3", "sheet": "apple", "scale": 0.135, "x": 6, "y": -12, "visible": false}, {"kind": "Sprite", "name": "apple4", "sheet": "apple", "scale": 0.135, "x": 18, "y": -12, "visible": false}, {"kind": "Sprite", "name": "apple5", "sheet": "apple", "scale": 0.135, "x": -12, "y": -22, "visible": false}, {"kind": "Sprite", "name": "apple6", "sheet": "apple", "scale": 0.135, "x": 0, "y": -22, "visible": false}, {"kind": "Sprite", "name": "apple7", "sheet": "apple", "scale": 0.135, "x": 12, "y": -22, "visible": false}, {"kind": "Sprite", "name": "apple8", "sheet": "apple", "scale": 0.135, "x": 0, "y": -32, "visible": false}, {"kind": "Sprite", "name": "picture", "sheet": "basket", "scale": 0.333, "x": 0, "y": 2}, {"kind": "Text", "name": "carried", "text": "0", "x": 0, "y": 5, "fontSize": 15, "color": "#3a2400"}]},
-      {"kind": "Sprite", "name": "falling1", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
+      {"kind": "Sprite", "name": "falling1", "sheet": "apple", "uses": ["pine-cone"], "scale": 0.146, "x": 0, "y": 120, "visible": false},
       {"kind": "Sprite", "name": "falling2", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
       {"kind": "Sprite", "name": "falling3", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},
       {"kind": "Sprite", "name": "falling4", "sheet": "apple", "scale": 0.146, "x": 0, "y": 120, "visible": false},

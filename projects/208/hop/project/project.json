@@ -1,0 +1,82 @@
+{
+  "project": 1,
+  "title": "Hop",
+  "names": "files",
+  "open": [
+    [
+      "falling-and-jumping"
+    ],
+    [
+      "scene"
+    ]
+  ],
+  "files": [
+    {
+      "id": "falling-and-jumping",
+      "title": "Falling and jumping",
+      "path": "1-falling-and-jumping.jnote"
+    },
+    {
+      "id": "jumps-that-forgive",
+      "title": "Jumps that forgive",
+      "path": "2-jumps-that-forgive.jnote"
+    },
+    {
+      "id": "come-and-go",
+      "title": "Things that come and go",
+      "path": "3-come-and-go.jnote"
+    },
+    {
+      "id": "jump",
+      "title": "jump.ts",
+      "path": "rules/jump.ts"
+    },
+    {
+      "id": "way",
+      "title": "way.ts",
+      "path": "rules/way.ts"
+    },
+    {
+      "id": "run",
+      "title": "run.ts",
+      "path": "game/run.ts",
+      "given": true
+    },
+    {
+      "id": "pieces",
+      "title": "way.ts",
+      "path": "game/way.ts",
+      "given": true
+    },
+    {
+      "id": "update",
+      "title": "update.ts",
+      "path": "game/update.ts",
+      "given": true
+    },
+    {
+      "id": "try",
+      "title": "try.ts",
+      "path": "game/try.ts",
+      "given": true
+    },
+    {
+      "id": "script",
+      "title": "game.ts",
+      "path": "game/game.ts",
+      "given": true
+    },
+    {
+      "id": "scene",
+      "title": "game.scene",
+      "path": "game/game.scene",
+      "given": true
+    },
+    {
+      "id": "game",
+      "title": "game.json",
+      "path": "game.json",
+      "given": true
+    }
+  ]
+}

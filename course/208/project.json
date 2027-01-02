@@ -38,6 +38,37 @@
           "link": "/book/208/apples/#start-play-over"
         }
       ]
+    },
+    {
+      "id": "chapter-2",
+      "title": "Hop",
+      "number": "3.2",
+      "data": {
+        "about": "Make a hare jump over logs and ditches: gravity, jumps that forgive small mistakes, and a way without an end."
+      },
+      "files": [
+        {
+          "id": "falling-and-jumping",
+          "title": "Falling and jumping",
+          "number": "3.2.1",
+          "link": "/book/208/hop/#falling-and-jumping"
+        },
+        {
+          "id": "jumps-that-forgive",
+          "title": "Jumps that forgive",
+          "number": "3.2.2",
+          "link": "/book/208/hop/#jumps-that-forgive"
+        },
+        {
+          "id": "come-and-go",
+          "title": "Things that come and go",
+          "number": "3.2.3",
+          "data": {
+            "milestone": true
+          },
+          "link": "/book/208/hop/#come-and-go"
+        }
+      ]
     }
   ]
 }
