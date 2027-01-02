@@ -1,0 +1,123 @@
+---
+jnote: 1
+id: walls-and-areas
+title: Walls and areas
+goal: Make some things stop a player, let others only notice something, and finish the game.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+You know now whether two things touch. But then what? In this garden, there are two different answers:
+
+| | What it does | In this game |
+|---|---|---|
+| **A wall** | stops you | the hedges |
+| **An area** | lets you through, and only notices that you're there | a firefly, which you catch. The light, which draws fireflies closer up to 170 pixels away |
+
+An area is no different from a wall when you calculate it. The difference is only what the game does with the answer. Doors, treasures, water, a line that you have to cross: all of them are areas.
+
+The areas work already. Now the walls.
+
+### Ask first, then go
+
+A simple way to do it: before the mouse takes a step, look at the place where it would be then. If it touches a hedge there, it doesn't go.
+
+But that feels bad. Walk against a wall on the slant, and you're stuck to it as if it were glue. Players expect to **slide along** it. So you try three things, one after the other:
+
+1. The whole step
+2. Only the part across
+3. Only the part up or down
+
+The first place without a hedge is the right one. If there's none, you stay where you are.
+
+## Test cases {#slide}
+
+Change [walk](rules/walls.ts#walk). `who` is a circle, with its place and its radius. The hedge in these tests is 20 wide and 100 high.
+
+```test find walk, circle, at
+nothing in the way
+  expect at(walk(circle(50, 50, 10), { x: 5, y: 5 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "55,55"
+straight into the hedge: you stay
+  expect at(walk(circle(85, 50, 10), { x: 10, y: 0 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "85,50"
+on the slant: you slide down along it
+  expect at(walk(circle(85, 50, 10), { x: 10, y: 10 }, [{ x: 100, y: 0, w: 20, h: 100 }])) === "85,60"
+from above: you slide to the right
+  expect at(walk(circle(105, 65, 10), { x: 8, y: 10 }, [{ x: 50, y: 80, w: 200, h: 20 }])) === "113,65"
+in a corner between two hedges: you stay
+  expect at(walk(circle(85, 65, 10), { x: 10, y: 10 }, [{ x: 100, y: 0, w: 20, h: 100 }, { x: 50, y: 80, w: 50, h: 20 }])) === "85,65"
+without any hedges
+  expect at(walk(circle(85, 50, 10), { x: 10, y: 10 }, [])) === "95,60"
+```
+
+::: Hint
+Put the three places into an array, and go through them with `for … of`. Return the first one that's free.
+
+A place is free if `hedges.some((hedge) => touchesBox({ ...place, r: who.r }, hedge))` is **not** true.
+:::
+
+Play! The hedges stop you, and they stop the cat. But try to hide behind one with the light on.
+
+## Development {#line-of-sight}
+
+The cat still sees you, straight through the leaves. For the best part of the game, [canSee](rules/walls.ts#canSee) is missing: **is there a hedge between the two?**
+
+You don't need anything new for it. Walk from one to the other in your mind, in many small steps, and ask at each one whether you're in a hedge:
+
+```ts
+const from = { x: 100, y: 100 };
+const to = { x: 200, y: 140 };
+
+for (let part = 0; part <= 4; part++) {
+  const x = from.x + ((to.x - from.x) * part) / 4;
+  const y = from.y + ((to.y - from.y) * part) / 4;
+  console.log(`Step ${part}: ${x}, ${y}`);
+}
+```
+
+Here it's 4 steps. In the garden, take 50, so that no hedge fits in between. A point is a very small circle, so `touchesBox` with a radius of 1 does the rest.
+
+```test find canSee
+nothing in between
+  expect canSee({ x: 0, y: 50 }, { x: 300, y: 50 }, []) === true
+a hedge in between
+  expect canSee({ x: 0, y: 50 }, { x: 300, y: 50 }, [{ x: 100, y: 0, w: 20, h: 100 }]) === false
+the same hedge, from the other side
+  expect canSee({ x: 300, y: 50 }, { x: 0, y: 50 }, [{ x: 100, y: 0, w: 20, h: 100 }]) === false
+the hedge is beside the way
+  expect canSee({ x: 0, y: 150 }, { x: 300, y: 150 }, [{ x: 100, y: 0, w: 20, h: 100 }]) === true
+the hedge is behind the mouse
+  expect canSee({ x: 0, y: 50 }, { x: 80, y: 50 }, [{ x: 100, y: 0, w: 20, h: 100 }]) === true
+on the slant, through the second hedge
+  expect canSee({ x: 0, y: 0 }, { x: 200, y: 200 }, [{ x: 100, y: 0, w: 20, h: 50 }, { x: 140, y: 100, w: 20, h: 100 }]) === false
+```
+
+::: Hint
+Return `false` as soon as one step is in a hedge. Only after the whole loop do you know that the way is clear: `return true`.
+:::
+
+## Verify
+
+Now the game is finished. Play two or three nights, and try different things: never use the light. Always use it. Use it only behind a hedge. Which one fills your jar best?
+
+::: Answer
+A program played 50 nights in each way. Without the light, it caught about 20 fireflies. With the light always on, about 23, because the cat kept taking half of them. Behind hedges, it was about 48.
+
+So the hedges aren't just there to be in the way. **They turn the light into a decision:** here, or over there? Without [canSee](rules/walls.ts#canSee), there would be nothing to decide.
+:::
+
+With 50 steps, could the cat look through a hedge after all?
+
+::: Answer
+Not in this garden. From one corner to the other, it's about 650 pixels, so one step is at most 13 long, and the hedges are 26 thick. In a much larger garden, a step could jump over a hedge. Then you'd need more steps, and best a number that depends on the distance.
+:::
+
+## What you've done
+
+Look back at the first lesson: a lantern in the corner, one firefly, a cat that sits there, and nothing that touches anything. Now it's a game with a real decision in it.
+
+You've built what almost every game stands on. Things with parts that stick together. One plan that's used many times. Directions and distances. Circles and boxes that touch. And walls that stop you, while areas only notice you.
+
+Engines bring most of this along. From now on you may use theirs, because you know what's going on inside.

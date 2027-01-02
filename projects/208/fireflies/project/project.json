@@ -1,0 +1,112 @@
+{
+  "project": 1,
+  "title": "Fireflies",
+  "names": "files",
+  "open": [
+    [
+      "things-inside-things"
+    ],
+    [
+      "scene"
+    ]
+  ],
+  "files": [
+    {
+      "id": "things-inside-things",
+      "title": "Things inside things",
+      "path": "1-things-inside-things.jnote"
+    },
+    {
+      "id": "one-scene-many-times",
+      "title": "One scene, many times",
+      "path": "2-one-scene-many-times.jnote"
+    },
+    {
+      "id": "directions-and-distances",
+      "title": "Directions and distances",
+      "path": "3-directions-and-distances.jnote"
+    },
+    {
+      "id": "do-they-touch",
+      "title": "Do they touch?",
+      "path": "4-do-they-touch.jnote"
+    },
+    {
+      "id": "walls-and-areas",
+      "title": "Walls and areas",
+      "path": "5-walls-and-areas.jnote"
+    },
+    {
+      "id": "places",
+      "title": "places.ts",
+      "path": "rules/places.ts"
+    },
+    {
+      "id": "firefly",
+      "title": "firefly.ts",
+      "path": "rules/firefly.ts"
+    },
+    {
+      "id": "directions",
+      "title": "directions.ts",
+      "path": "rules/directions.ts"
+    },
+    {
+      "id": "touching",
+      "title": "touching.ts",
+      "path": "rules/touching.ts"
+    },
+    {
+      "id": "walls",
+      "title": "walls.ts",
+      "path": "rules/walls.ts"
+    },
+    {
+      "id": "firefly-scene",
+      "title": "firefly.scene",
+      "path": "garden/firefly.scene"
+    },
+    {
+      "id": "glow",
+      "title": "glow.ts",
+      "path": "garden/glow.ts",
+      "given": true
+    },
+    {
+      "id": "night",
+      "title": "night.ts",
+      "path": "game/night.ts",
+      "given": true
+    },
+    {
+      "id": "update",
+      "title": "update.ts",
+      "path": "game/update.ts",
+      "given": true
+    },
+    {
+      "id": "try",
+      "title": "try.ts",
+      "path": "game/try.ts",
+      "given": true
+    },
+    {
+      "id": "script",
+      "title": "game.ts",
+      "path": "game/game.ts",
+      "given": true
+    },
+    {
+      "id": "scene",
+      "title": "game.scene",
+      "path": "game/game.scene",
+      "given": true
+    },
+    {
+      "id": "game",
+      "title": "game.json",
+      "path": "game.json",
+      "given": true
+    }
+  ]
+}

@@ -69,6 +69,49 @@
           "link": "/book/208/hop/#come-and-go"
         }
       ]
+    },
+    {
+      "id": "chapter-3",
+      "title": "Fireflies",
+      "number": "3.3",
+      "data": {
+        "about": "Collect fireflies at night while a cat looks for your light: scenes in scenes, directions, things that touch, and hedges to hide behind."
+      },
+      "files": [
+        {
+          "id": "things-inside-things",
+          "title": "Things inside things",
+          "number": "3.3.1",
+          "link": "/book/208/fireflies/#things-inside-things"
+        },
+        {
+          "id": "one-scene-many-times",
+          "title": "One scene, many times",
+          "number": "3.3.2",
+          "link": "/book/208/fireflies/#one-scene-many-times"
+        },
+        {
+          "id": "directions-and-distances",
+          "title": "Directions and distances",
+          "number": "3.3.3",
+          "link": "/book/208/fireflies/#directions-and-distances"
+        },
+        {
+          "id": "do-they-touch",
+          "title": "Do they touch?",
+          "number": "3.3.4",
+          "link": "/book/208/fireflies/#do-they-touch"
+        },
+        {
+          "id": "walls-and-areas",
+          "title": "Walls and areas",
+          "number": "3.3.5",
+          "data": {
+            "milestone": true
+          },
+          "link": "/book/208/fireflies/#walls-and-areas"
+        }
+      ]
     }
   ]
 }

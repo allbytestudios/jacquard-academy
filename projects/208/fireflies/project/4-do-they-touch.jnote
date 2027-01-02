@@ -1,0 +1,125 @@
+---
+jnote: 1
+id: do-they-touch
+title: Do they touch?
+goal: Find out whether two things touch, with circles and boxes in place of pictures.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+To you, it's clear when the cat has reached the mouse: you see it. The game doesn't see anything. It only has numbers.
+
+It could compare the two pictures point by point. But then it would depend on whether the tip of a tail touches a whisker. Players don't want that. They want to know: have they **really** met?
+
+So games lay simple shapes over their pictures, which nobody sees. Here, they're circles:
+
+| What | Radius |
+|---|---|
+| the mouse | 11 |
+| the cat | 13 |
+| a firefly | 6 |
+| where the mouse can catch fireflies | 18 |
+
+The **radius** is how far it is from the middle of a circle to its edge. The last line is a little gift: for catching, the mouse is larger than it is for the cat. What helps the player may be generous, and what hurts may be stingy. Nobody will ever complain about that.
+
+### Two circles
+
+When do two circles touch? Move the second one closer:
+
+```ts
+const mouse = { x: 100, r: 11 };
+
+for (const x of [140, 130, 124, 120]) {
+  const cat = { x, r: 13 };
+  const between = cat.x - mouse.x;
+  console.log(`${between} pixels between the middles, both radii are ${mouse.r + cat.r}`);
+}
+```
+
+From the middle of the mouse to its edge, it's 11. From the edge of the cat to its middle, it's 13. So if the middles are closer together than 24, the circles overlap. And you know how to get the distance between two middles.
+
+## Test cases {#circles}
+
+Change [touch](rules/touching.ts#touch). If the circles just meet at their edges, they don't touch yet.
+
+```test find touch, circle
+far apart
+  expect touch(circle(100, 100, 11), circle(200, 100, 13)) === false
+one on top of the other
+  expect touch(circle(100, 100, 11), circle(100, 100, 13)) === true
+beside each other, and a bit too close
+  expect touch(circle(100, 100, 11), circle(123, 100, 13)) === true
+they just meet
+  expect touch(circle(100, 100, 11), circle(124, 100, 13)) === false
+on the slant, it's further than it looks
+  expect touch(circle(100, 100, 11), circle(120, 120, 13)) === false
+```
+
+::: Hint
+It's one line: the distance, `<`, and both radii together. For the distance, there's `Math.hypot`.
+:::
+
+Run the game. Now it's a game! You can fill your jar, and the cat can catch you. It costs you half of what's in the jar.
+
+## Development {#boxes}
+
+What's missing are the hedges. Everyone walks right through them. Hedges are long, so a circle doesn't fit them. They're **boxes**, with the top left corner at `x` and `y`, a width `w` and a height `h`.
+
+Does a circle touch a box? There's a neat trick: look for the **point of the box that's nearest to the middle of the circle**. If that one is closer than the radius, they touch.
+
+And how do you find that point? Go to the middle of the circle, but don't leave the box:
+
+```ts
+const box = { x: 100, w: 50 };
+
+for (const x of [60, 120, 190]) {
+  const nearest = Math.min(box.x + box.w, Math.max(box.x, x));
+  console.log(`The circle is at ${x}: the nearest point of the box is at ${nearest}`);
+}
+```
+
+- On the left of the box, it's the left edge.
+- On the right, it's the right edge.
+- In between, it's the same place.
+
+For `y`, it works the same way. Now write [touchesBox](rules/touching.ts#touchesBox):
+
+```test find touchesBox, circle
+far away
+  expect touchesBox(circle(50, 25, 10), { x: 100, y: 0, w: 50, h: 50 }) === false
+it comes from the left
+  expect touchesBox(circle(95, 25, 10), { x: 100, y: 0, w: 50, h: 50 }) === true
+it comes from below
+  expect touchesBox(circle(120, 55, 10), { x: 100, y: 0, w: 50, h: 50 }) === true
+in the middle of the box
+  expect touchesBox(circle(120, 20, 10), { x: 100, y: 0, w: 50, h: 50 }) === true
+close to a corner, but not touching it
+  expect touchesBox(circle(158, 58, 10), { x: 100, y: 0, w: 50, h: 50 }) === false
+touching the corner
+  expect touchesBox(circle(155, 55, 10), { x: 100, y: 0, w: 50, h: 50 }) === true
+```
+
+::: Hint
+Two constants, `x` and `y`, for the nearest point. Then the distance from the middle of the circle to it, as in `touch`, but only with the radius of the circle.
+:::
+
+In the game, nothing changes yet. What happens when somebody touches a hedge comes in the next lesson.
+
+## Verify
+
+Play a round, and count how often you think "That wasn't fair!" Then open [update](game/update.ts#update), and find the two places that use `touch`. For the cat, the circles are 13 and 11. Its picture is 62 pixels wide. What would happen with a circle of 31?
+
+::: Answer
+The cat would catch you when you can still see grass between the two. That feels terribly unfair, although the circle fits the picture exactly. The cat is long and flat, so a circle around all of it has a lot of empty corners.
+
+That's why such circles usually are smaller than the pictures. If the cat overlaps the mouse's ear and you get away, you think: "That was close!" That's the best feeling in the game.
+:::
+
+## What you've done
+
+The game knows now when two things touch. It doesn't look at the pictures at all, only at invisible circles and boxes. They're easy to calculate, and you can decide how generous they are.
+
+Now they need to do something about those hedges.

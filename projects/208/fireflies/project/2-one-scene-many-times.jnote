@@ -1,0 +1,116 @@
+---
+jnote: 1
+id: one-scene-many-times
+title: One scene, many times
+goal: Build a thing once, and use it as often as you like, each time a bit different.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Run [game.scene](game/game.scene). There's one firefly in the garden, and it's very bright. In fact, there are nine of them. They all sit on the same spot, and glow at the same time.
+
+### One plan, many fireflies
+
+A firefly is a small thing of its own: a glow, a body with wings, and a script that makes it glow and fade. All that is in a scene of its own, [firefly.scene](garden/firefly.scene). So it can be run by itself, without the game, and as large as you like:
+
+```ts
+scene("garden/firefly", { size: slider(6, 1, 9), beat: 0 }, { name: "One firefly" });
+```
+
+When there aren't enough fireflies in the garden, the game creates another one from that scene:
+
+`this.world.add("garden/firefly", swarm)`
+
+Does that remind you of something? It's what you know from classes. The scene is the plan, and each firefly in the garden is an object made from it. Change the plan, and **all** of them change.
+
+Try it: open [firefly.scene](garden/firefly.scene) and press **File**. Change the scale of `glow` from 0.229 to 0.6, and run the game. Then set it back.
+
+### The same, but not identical
+
+Nine things from the same plan are identical. So each one needs a few values of its own. Look what a single number does:
+
+```ts
+scene("garden/firefly", { size: 6, beat: 0 }, { name: "beat 0" });
+scene("garden/firefly", { size: 6, beat: 1 }, { name: "beat 1" });
+scene("garden/firefly", { size: 6, beat: 2 }, { name: "beat 2" });
+```
+
+They glow one after the other. What all of them share is in the scene. What's different is given to each one from outside.
+
+## Test cases {#scattered}
+
+[newFirefly](rules/firefly.ts#newFirefly) decides what a new firefly is like. At the moment, all get the same values. Give each one a **place** that's somewhere in the garden.
+
+For that, you get `chance`. Each time you call it, it gives you another number, from 0 up to 1. This turns it into a number between two others:
+
+```ts
+const between = (from: number, to: number, chance: number) => from + chance * (to - from);
+
+console.log(between(20, 460, 0));
+console.log(between(20, 460, 0.5));
+console.log(between(20, 460, 0.99));
+```
+
+The edges are in [garden](game/night.ts#garden): `left`, `right`, `top` and `bottom`.
+
+```test find newFirefly, chanceOf, at
+in the middle
+  expect at(newFirefly(chanceOf(0.5))) === "240,300"
+in the top left corner
+  expect at(newFirefly(chanceOf(0))) === "20,60"
+not outside on the right or at the bottom
+  expect newFirefly(chanceOf(0.999)).x <= 460 && newFirefly(chanceOf(0.999)).y <= 540
+across and down, chance decides separately
+  expect ((one) => Math.round(100 * (one.x - 20) / 440) !== Math.round(100 * (one.y - 60) / 480))(newFirefly(chanceOf(0.1, 0.9, 0.4, 0.6))) === true
+```
+
+::: Hint
+You need `garden` from `../game/night`, so write it into the import at the top: `import { garden, type Firefly } from "../game/night";`
+
+For `x`, it goes from `garden.left` to `garden.right`. Call `chance()` again for `y`, and don't keep the number of the first time.
+:::
+
+::: Why not Math.random?
+`Math.random()` would give you such numbers as well. But then nobody could write a test for the function, because it would return something else each time. Here, the test hands in a `chance` that it knows. The game hands in a real one.
+:::
+
+## Development {#own-rhythm}
+
+They're spread out now, but they still glow all together, like the lights of a car. And once they can fly, in the next lesson, they'd all set off in the same direction. Two more values are missing:
+
+| Value | What it is | From | To |
+|---|---|---|---|
+| `way` | the direction that it flies in | 0 | 360 |
+| `beat` | when it glows, in seconds | 0 | 3 |
+
+```test find newFirefly, chanceOf
+half of a full turn
+  expect newFirefly(chanceOf(0.5)).way === 180
+half of three seconds
+  expect newFirefly(chanceOf(0.5)).beat === 1.5
+each time another one
+  expect ((chance) => newFirefly(chance).beat !== newFirefly(chance).beat)(chanceOf(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7)) === true
+```
+
+::: Hint
+From 0 up to 360 is simply `chance() * 360`.
+:::
+
+Run the game. That's a summer night!
+
+## Verify
+
+The garden has six hedges, and each one is made of many round pieces. Look at them under **Nodes** in [game.scene](game/game.scene). What do all the pieces share, and what does each one have for itself?
+
+::: Answer
+They share the picture, which is called `hedge-piece`. For itself, each one only has a name and its place. If somebody draws a nicer bush, it's put in once, and all the hedges look better.
+:::
+
+## What you've done
+
+One plan, and a garden full of fireflies. What's the same is written down once. What's different comes from outside, and here that's chance.
+
+They don't move yet, and neither does the cat. For that, they have to know where to go.

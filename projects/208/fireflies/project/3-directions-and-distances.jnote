@@ -1,0 +1,131 @@
+---
+jnote: 1
+id: directions-and-distances
+title: Directions and distances
+goal: Move in any direction at the same speed, and go towards a goal.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+Walk to the right for a second, and then to the right and down at the same time. Do you notice that the mouse is faster on the slant? Run this to see by how much:
+
+```ts
+const right = { x: 1, y: 0 };
+const slanted = { x: 1, y: 1 };
+
+for (const keys of [right, slanted]) {
+  const x = keys.x * 150;
+  const y = keys.y * 150;
+  console.log(`${Math.round(Math.hypot(x, y))} pixels in one second`);
+}
+```
+
+With two keys, the mouse goes 150 pixels to the right **and** 150 down. Together, that's 212. Many old games have this mistake, and their players run slanted all the time.
+
+### How far is it?
+
+`Math.hypot(x, y)` gives you the length of a way that goes `x` across and `y` down. You may know it from school, from a man called Pythagoras: the square of the long side is as large as the squares of the two short ones together.
+
+```ts
+console.log(Math.hypot(3, 4));
+console.log(Math.sqrt(3 * 3 + 4 * 4));
+```
+
+To get the distance between two things, you first need the way from one to the other. That's always **goal minus start**: `Math.hypot(goal.x - from.x, goal.y - from.y)`.
+
+### Only the direction
+
+So each way has two parts: *where to*, and *how far*. For the mouse, the keys should only say where to. How far it goes depends on its speed.
+
+To get rid of the length, you divide by it. What's left is an arrow in the same direction that's exactly 1 long:
+
+```ts
+const way = { x: 30, y: 40 };
+const length = Math.hypot(way.x, way.y);
+
+console.log(length);
+console.log(way.x / length, way.y / length);
+console.log(Math.hypot(way.x / length, way.y / length));
+```
+
+Then you can multiply it by any length you want.
+
+## Test cases {#same-speed}
+
+Change [direction](rules/directions.ts#direction), so that it returns an arrow with a length of 1.
+
+```test find direction
+to the right, it's 1 already
+  expect direction(1, 0).x === 1
+slanted, the length is 1 as well
+  expect Math.hypot(direction(1, 1).x, direction(1, 1).y).toFixed(3) === "1.000"
+a long way gets shorter
+  expect direction(30, 40).x === 0.6 && direction(30, 40).y === 0.8
+to the left and up, it stays negative
+  expect direction(-30, -40).x === -0.6 && direction(-30, -40).y === -0.8
+without any key
+  expect direction(0, 0).x === 0 && direction(0, 0).y === 0
+```
+
+::: Hint
+Put the length into a constant first. Then return `x / length` and `y / length`.
+:::
+
+::: Hint for the last one
+When nobody presses a key, the length is 0. And 0 divided by 0 is `NaN`, "not a number". In the game, the mouse would be gone for good, because adding anything to `NaN` gives `NaN` again. So answer that case first, with `if (length === 0)`.
+:::
+
+## Development {#to-the-goal}
+
+The cat and the fireflies still sit there. In every update, the game asks [towards](rules/directions.ts#towards): "From here, I want to go there, and can go this far. Where am I then?"
+
+- It's `length` pixels further in the direction of the goal.
+- If the goal is nearer than that, it's **at** the goal, and not behind it.
+
+```test find towards, at, again
+straight to the right
+  expect at(towards({ x: 0, y: 0 }, { x: 100, y: 0 }, 10)) === "10,0"
+slanted
+  expect at(towards({ x: 100, y: 100 }, { x: 130, y: 140 }, 25)) === "115,120"
+back to the left
+  expect at(towards({ x: 100, y: 0 }, { x: 0, y: 0 }, 10)) === "90,0"
+it doesn't run past the goal
+  expect at(towards({ x: 0, y: 0 }, { x: 3, y: 0 }, 10)) === "3,0"
+after many steps, it's there and stays there
+  expect at(again(60, { x: 0, y: 0 }, (one) => towards(one, { x: 30, y: 40 }, 2))) === "30,40"
+when it's at the goal already
+  expect at(towards({ x: 5, y: 5 }, { x: 5, y: 5 }, 10)) === "5,5"
+```
+
+::: Hint
+First the way: `goal.x - from.x` and `goal.y - from.y`. [direction](rules/directions.ts#direction) makes an arrow of it. Multiply that by `length`, and add it to `from`.
+:::
+
+::: Hint for the goal
+Before all that: if the distance to the goal is at most `length`, return `goal`.
+:::
+
+Run the game, and turn on the light. The fireflies near you are coming closer! And so is the cat.
+
+## Verify
+
+What would the cat do if it could run past its goal? Take the line with `return goal` out and try it, with the light on and the mouse standing still.
+
+::: Answer
+It trembles. In one update it runs past the mouse, in the next one back, and so on, 60 times a second. Whenever something trembles in a game, it's worth asking whether it jumps over its goal.
+:::
+
+Put the line back. And look at [fly](game/update.ts#fly): how do the fireflies get **away** from the mouse, if there's only `towards`?
+
+::: Answer
+They go towards a place that's on the opposite side: `2 * one.x - mouse.x`. From the firefly, that's as far as the mouse, but in the other direction.
+:::
+
+## What you've done
+
+Two small functions, and now everything in the garden moves. `goal - from` is the way, `Math.hypot` is its length, and divided by the length, only the direction is left. You'll need that in every game in which something moves freely.
+
+The cat reaches the mouse now, and nothing happens. The fireflies sit on your lantern, and the jar stays empty.

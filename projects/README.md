@@ -10,6 +10,7 @@ Some chapters are small programs with several files. Their lessons lie in the pr
 | `201/animals` | Past the animals: the board game at the end of 201. Its ready-made files have `"given": true` in `project.json` |
 | `208/apples` | Falling apples: 208's first chapter, a game of catching. The learner's files are in `rules` |
 | `208/hop` | Hop: 208's second chapter, a game of jumping. The learner's files are in `rules` |
+| `208/fireflies` | Fireflies: 208's third chapter, a game of collecting in a garden at night. The learner's files are in `rules` |
 
 The pictures in `201/animals` were made for this project with an AI image tool.
 
