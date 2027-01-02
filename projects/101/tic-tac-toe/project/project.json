@@ -1,0 +1,65 @@
+{
+  "project": 1,
+  "title": "Tic-tac-toe",
+  "names": "files",
+  "open": [
+    [
+      "tic-tac-toe"
+    ],
+    [
+      "scene"
+    ]
+  ],
+  "files": [
+    {
+      "id": "tic-tac-toe",
+      "title": "Tic-tac-toe",
+      "path": "tic-tac-toe.jnote"
+    },
+    {
+      "id": "board",
+      "title": "board.ts",
+      "path": "rules/board.ts"
+    },
+    {
+      "id": "winning",
+      "title": "winning.ts",
+      "path": "rules/winning.ts"
+    },
+    {
+      "id": "turn",
+      "title": "turn.ts",
+      "path": "rules/turn.ts"
+    },
+    {
+      "id": "scene",
+      "title": "game.scene",
+      "path": "game/game.scene",
+      "given": true
+    },
+    {
+      "id": "given-game",
+      "title": "game.ts",
+      "path": "game/game.ts",
+      "given": true
+    },
+    {
+      "id": "given-innkeeper",
+      "title": "innkeeper.ts",
+      "path": "game/innkeeper.ts",
+      "given": true
+    },
+    {
+      "id": "given-piece",
+      "title": "piece.scene",
+      "path": "game/piece.scene",
+      "given": true
+    },
+    {
+      "id": "given-game-json",
+      "title": "game.json",
+      "path": "game.json",
+      "given": true
+    }
+  ]
+}

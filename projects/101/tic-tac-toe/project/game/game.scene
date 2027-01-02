@@ -1,0 +1,22 @@
+{
+  "scripts": {"Game": {}},
+  "children": [
+    {"name": "screen", "x": -240, "y": -320, "children": [
+      {"kind": "Sprite", "name": "table", "sheet": "table", "scale": 0.5, "x": 240, "y": 320},
+      {"kind": "Sprite", "name": "candle", "sheet": "candle", "scale": 0.42, "x": 240, "y": 62},
+      {"kind": "Text", "name": "says", "text": "", "x": 240, "y": 122, "fontSize": 20, "color": "#f4e2c0"},
+      {"name": "left", "x": 86, "y": 62, "visible": false, "children": [{"kind": "Sprite", "name": "piece", "sheet": "x", "scale": 0.19, "x": -44, "y": 0}, {"kind": "Text", "name": "name", "text": "", "x": -14, "y": -9, "fontSize": 16, "color": "#f4e2c0", "align": "left"}, {"kind": "Text", "name": "score", "text": "0", "x": -14, "y": 12, "fontSize": 19, "color": "#ffd98a", "align": "left"}]},
+      {"name": "right", "x": 372, "y": 62, "visible": false, "children": [{"kind": "Sprite", "name": "piece", "sheet": "o", "scale": 0.19, "x": -44, "y": 0}, {"kind": "Text", "name": "name", "text": "", "x": -14, "y": -9, "fontSize": 16, "color": "#f4e2c0", "align": "left"}, {"kind": "Text", "name": "score", "text": "0", "x": -14, "y": 12, "fontSize": 19, "color": "#ffd98a", "align": "left"}]},
+      {"kind": "Sprite", "name": "board", "sheet": "board", "scale": 0.5, "x": 240, "y": 340},
+      {"kind": "Grid", "name": "grid", "columns": 3, "rows": 3, "side": 120, "x": 240, "y": 338, "background": "#00000000", "color": "#00000000"},
+      {"kind": "Sprite", "name": "ghost", "sheet": "x", "scale": 0.4, "x": 0, "y": 0, "alpha": 0.35, "visible": false},
+      {"name": "marks"},
+      {"kind": "Sprite", "name": "light", "sheet": "light", "scale": 1, "x": 240, "y": 190, "alpha": 0.85},
+      {"kind": "Sprite", "name": "flame", "sheet": "glow", "scale": 0.5, "x": 240, "y": 14, "alpha": 0.6},
+      {"kind": "Button", "name": "back", "text": "Take back", "x": 126, "y": 590, "width": 170, "height": 46, "background": "#4a2a14", "visible": false},
+      {"kind": "Button", "name": "leave", "text": "Leave", "x": 354, "y": 590, "width": 170, "height": 46, "background": "#4a2a14", "visible": false},
+      {"kind": "Button", "name": "again", "text": "Play again", "x": 126, "y": 590, "width": 170, "height": 46, "background": "#8f4a16", "visible": false},
+      {"name": "menu", "children": [{"kind": "Box", "name": "paper", "x": 240, "y": 338, "width": 326, "height": 292, "round": 10, "background": "#1c0f08f0", "color": "#c78f3a"}, {"kind": "Text", "name": "title", "text": "Tic-tac-toe", "x": 240, "y": 232, "fontSize": 32, "color": "#f4e2c0"}, {"kind": "Text", "name": "text", "text": "Get 3 of your pieces in a line: a row, a column or a diagonal. Each turn, you put down 1 piece.", "x": 240, "y": 304, "fontSize": 17, "color": "#f4e2c0", "width": 284}, {"kind": "Button", "name": "innkeeper", "text": "Play the innkeeper", "x": 240, "y": 384, "width": 250, "height": 50, "background": "#8f4a16", "fontSize": 19}, {"kind": "Button", "name": "friend", "text": "Play a friend", "x": 240, "y": 444, "width": 250, "height": 46, "background": "#4a2a14", "fontSize": 18}]}
+    ]}
+  ]
+}

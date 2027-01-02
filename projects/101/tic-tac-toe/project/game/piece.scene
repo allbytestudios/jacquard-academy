@@ -1,0 +1,6 @@
+{
+  "children": [
+    {"kind": "Sprite", "name": "glow", "sheet": "glow", "scale": 0.85, "x": 0, "y": 0, "visible": false},
+    {"kind": "Sprite", "name": "picture", "sheet": "x", "scale": 0.42, "x": 0, "y": 0, "uses": ["x", "o"]}
+  ]
+}

@@ -1,0 +1,233 @@
+---
+jnote: 1
+id: tic-tac-toe
+title: Tic-tac-toe
+goal: Write the rules of a game in which each move makes a new board, so that you can take moves back.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+An old inn, late at night. The innkeeper puts a wooden board on the table, and gives you the iron pieces. The brass ones are for the innkeeper.
+
+**The goal:** get 3 of your pieces in a line, before the other player does.
+
+### The rules
+
+- The board has 3 rows and 3 columns, so it has 9 squares.
+- The players take turns. Each turn, a player puts 1 piece on a free square. The iron pieces are X, and the brass pieces are O.
+- 3 equal pieces in a row, in a column or on a diagonal win the game.
+- If no square is free and nobody has a line, the game is over, and nobody wins.
+- **Take back** undoes a move. You can use it as often as you like, until the game is over.
+
+### Play it first
+
+Open [game.scene](game/game.scene), press Run, and choose Play the innkeeper. Then click on a square.
+
+"Nothing has changed." The table is there, and so are the pieces. But nobody knows the rules yet. **Those are your part.**
+
+As in Battleship, the files in `game` are ready, and yours are in `rules`:
+
+- [board.ts](rules/board.ts) is about the 9 squares.
+- [winning.ts](rules/winning.ts) finds 3 in a line.
+- [turn.ts](rules/turn.ts) plays a turn.
+
+### The board is an array
+
+The squares are numbered from 0 to 8, like the positions in an array:
+
+| left | middle | right |
+|---|---|---|
+| 0 | 1 | 2 |
+| 3 | 4 | 5 |
+| 6 | 7 | 8 |
+
+On each of them, there's `"X"`, `"O"` or `null`. `null` means that the square is free. So this is a board with an X in the middle, and an O in the corner at the top right:
+
+`[null, null, "O", null, "X", null, null, null, null]`
+
+Look at the type `Board` in `board.ts`. It's `readonly`, so nobody can change a board. **Each move makes a new one.** You'll see soon what that's good for.
+
+## Test cases
+
+What should the game say about these three boards? Has somebody won, and is the game over?
+
+| Board | Winner | Over? |
+|---|---|---|
+| X X X / O O – / – – – | ? | ? |
+| X O X / X O O / O X X | ? | ? |
+| X X X / O O X / O X O | ? | ? |
+
+::: The answers
+1. X has won with the top row, so the game is over, although 4 squares are free.
+2. Nobody has won. The game is over, because no square is free.
+3. X has won. No square is free either, but that doesn't matter: **the last piece can win the game, too.**
+
+The third one is easy to forget. If a program first asks whether the board is full, it says that nobody has won.
+:::
+
+## Development
+
+### A new board for each move {#new-board}
+
+Begin in [board.ts](rules/board.ts), with [isFree](rules/board.ts#isFree) and [placeMark](rules/board.ts#placeMark).
+
+- `isFree` returns whether the square is still free.
+- `placeMark` returns a **new board**, with the mark on the square. The board that it gets stays as it is.
+
+```test find isFree, placeMark
+a square is free if it's null
+  expect isFree([null, null, "O", null, "X", null, null, null, null], 0) === true
+  expect isFree([null, null, "O", null, "X", null, null, null, null], 2) === false
+  expect isFree([null, null, "O", null, "X", null, null, null, null], 4) === false
+the new board has the mark
+  expect placeMark([null, null, null, null, null, null, null, null, null], 4, "X")[4] === "X"
+the other squares are the same
+  expect placeMark(["X", "O", null, null, null, null, null, null, null], 8, "X").slice(0, 3).join("-") === "X-O-"
+it still has 9 squares
+  expect placeMark([null, null, null, null, null, null, null, null, null], 4, "X").length === 9
+the old board hasn't changed
+  expect ((old) => { placeMark(old, 4, "X"); return old[4]; })([null, null, null, null, null, null, null, null, null]) === null
+```
+
+::: Hint for placeMark
+You did the same with a card in Making a copy. First copy the array with `[...board]`, and then change the copy.
+:::
+
+### Whose turn is it? {#play-a-turn}
+
+Now go to [turn.ts](rules/turn.ts). A `Turn` has the board, and the mark that's next.
+
+- [otherMark](rules/turn.ts#otherMark) returns `"O"` for `"X"`, and `"X"` for `"O"`.
+- [play](rules/turn.ts#play) puts the next mark on a square. It returns a **new turn**, with the new board, and with the other mark as the next one. If the square isn't free, it returns the same turn that it got.
+
+```test find play, otherMark
+the other mark
+  expect otherMark("X") === "O"
+  expect otherMark("O") === "X"
+the mark is on the board
+  expect play({ board: [null, null, null, null, null, null, null, null, null], next: "X" }, 4).board[4] === "X"
+then it's the other player's turn
+  expect play({ board: [null, null, null, null, null, null, null, null, null], next: "X" }, 4).next === "O"
+  expect play({ board: [null, null, null, null, "X", null, null, null, null], next: "O" }, 0).next === "X"
+if the square isn't free, it's the same turn
+  expect ((turn) => play(turn, 4) === turn)({ board: [null, null, null, null, "X", null, null, null, null], next: "O" }) === true
+the old turn hasn't changed
+  expect ((turn) => { play(turn, 0); return turn.next + turn.board[0]; })({ board: [null, null, null, null, null, null, null, null, null], next: "X" }) === "Xnull"
+```
+
+::: Hint for play
+Ask first whether the square is free. If it isn't, `return turn;`. After that, you need an object with two properties: `board` comes from `placeMark`, and `next` comes from `otherMark`.
+:::
+
+Run the game. The pieces land on the board, and the innkeeper answers!
+
+Now press Take back. It works already, and you haven't written anything for it. The game keeps all earlier turns in an array, and takes the last one out. That's only possible because **your functions never change an old board**.
+
+### Three in a line {#three-in-a-line}
+
+Get 3 in a line. The game doesn't notice, and simply goes on.
+
+Go to [winning.ts](rules/winning.ts). At the top, there's an array with all 8 lines. Each line has the numbers of its 3 squares.
+
+- [winningLine](rules/winning.ts#winningLine) returns the line with 3 equal marks, or `null` if there is none.
+- [winner](rules/winning.ts#winner) returns the mark that has won, or `null` if nobody has won.
+
+```test find winningLine, winner
+a row
+  expect String(winningLine(["X", "X", "X", "O", "O", null, null, null, null])) === "0,1,2"
+a column
+  expect String(winningLine(["X", "O", null, "X", "O", null, null, "O", "X"])) === "1,4,7"
+a diagonal
+  expect String(winningLine(["O", null, "X", "O", "X", null, "X", null, null])) === "2,4,6"
+3 free squares don't win
+  expect winningLine([null, null, null, null, null, null, null, null, null]) === null
+  expect winningLine([null, null, null, "X", "O", "X", null, null, null]) === null
+who has won
+  expect winner(["X", "X", "X", "O", "O", null, null, null, null]) === "X"
+  expect winner(["X", "O", null, "X", "O", null, null, "O", "X"]) === "O"
+nobody has won
+  expect winner(["X", "O", "X", "X", "O", "O", "O", "X", "X"]) === null
+```
+
+::: Hint 1 for winningLine
+Use a loop over `lines`. `line[0]` is the number of a square, so `board[line[0]]` is what's on that square.
+:::
+
+::: Hint 2 for winningLine
+Store the mark on the first square in a variable. A line wins if this mark isn't `null`, and the other 2 squares have the same mark.
+:::
+
+::: Hint for winner
+Let `winningLine` do the work. If there's a line, the mark on its first square has won.
+:::
+
+### The end {#the-end}
+
+Two functions are left: [isFull](rules/board.ts#isFull) in `board.ts`, and [isOver](rules/turn.ts#isOver) in `turn.ts`.
+
+- `isFull` returns whether no square is free.
+- `isOver` returns whether the game is over.
+
+Then change `play`: if the game is over, it returns the same turn, too.
+
+```test find isFull, isOver, play, winner
+no square is free
+  expect isFull(["X", "O", "X", "X", "O", "O", "O", "X", "X"]) === true
+one square is free
+  expect isFull(["X", "O", "X", "X", "O", "O", "O", "X", null]) === false
+a new game isn't over
+  expect isOver([null, null, null, null, null, null, null, null, null]) === false
+somebody has won
+  expect isOver(["X", "X", "X", "O", "O", null, null, null, null]) === true
+nobody has won, but no square is free
+  expect isOver(["X", "O", "X", "X", "O", "O", "O", "X", "X"]) === true
+after the end, nobody can play
+  expect ((turn) => play(turn, 8) === turn)({ board: ["X", "X", "X", "O", "O", null, null, null, null], next: "O" }) === true
+the last piece can win
+  expect winner(play({ board: [null, "X", "X", "O", "O", "X", "O", "X", "O"], next: "X" }, 0).board) === "X"
+```
+
+::: Hint for isFull
+An array can tell you whether `null` is in it.
+:::
+
+::: Hint for isOver
+You have two functions for this already, `winner` and `isFull`. One of them is enough to end the game.
+:::
+
+Now play a whole game. Can you beat the innkeeper?
+
+## Verify
+
+### If a move changed the old board {#old-board}
+
+`Board` is `readonly`, so a function that changes an old board gets a red line. Imagine that it weren't, and somebody had written `placeMark` with only two lines: `board[square] = mark;` and `return board;`.
+
+It's shorter, and the pieces would still appear. But two things in this game would go wrong. Which ones? Tip: look at [choose](game/innkeeper.ts#choose) in `innkeeper.ts`.
+
+::: The answer
+**Take back** would stop working. The game keeps the earlier turns, but all of them would have the same board, with all pieces on it.
+
+**The innkeeper's thinking** would go wrong, too. The innkeeper tries out each free square: "If I put a piece here, who has won?" With your `placeMark`, each try is a new board that nobody else sees. With the other one, every try would leave a mark on the real board.
+:::
+
+### How clever is the innkeeper?
+
+The innkeeper only uses functions that you've written. To look 1 move ahead, `isFree`, `placeMark` and `winner` are enough.
+
+::: How does the innkeeper choose?
+1. If a square wins the game, the innkeeper takes it.
+2. If you could win on a square, the innkeeper usually takes that one. But it's late, and sometimes the innkeeper overlooks it.
+3. If neither is true, the innkeeper usually takes the middle or a corner.
+
+Tip: get 2 lines at the same time that only need 1 more piece. The innkeeper can only stop one of them.
+:::
+
+## What you've done
+
+You've written the rules of a game with 9 small functions. The larger ones use the smaller ones, so each of them stays short.
+
+No function changes anything that it gets. It returns something new, and the old version is still there. You got Take back for free, and an opponent that can think ahead. Many programs work this way, such as the history of a text editor.
