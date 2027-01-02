@@ -25,6 +25,9 @@ for (const { id, file } of notebooks) if (notebooks.some((other) => other.id ===
 export const books = Object.entries(import.meta.glob<{ title: string }>("../../course/**/project.json", { import: "default", eager: true }))
   .map(([path, project]) => ({ number: /(\d+)\/project\.json$/.exec(path)?.[1] ?? "101", folder: path.slice("../../course/".length, -"project.json".length), project }));
 
+/** False for a class with all of its lessons in projects. Its book has nothing to open, so its address leads to its first chapter. */
+export const hasOwnLessons = (project: object) => JSON.stringify(project).includes('"path":');
+
 /** The projects in `projects/`, by the number of their class and the name of their folder. */
 export const projects = Object.entries(import.meta.glob<{ title: string }>("../../projects/*/*/project/project.json", { import: "default", eager: true }))
   .map(([path, project]) => {
