@@ -465,21 +465,22 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     const classes = Object.assign({}, ...subjects.map(([, , , list]) => list));
     assert.deepEqual([...order].sort((a, b) => a - b), Object.keys(classes).map(Number), "each class is in the order once");
     for (const [i, number] of order.entries()) for (const before of classes[number][2]) assert.ok(order.indexOf(before) < i, `${number} comes before ${before}`);
+    const unbuilt = order.find((number) => number !== 101 && !books.some(({ folder }) => folder === `${number}/`));
     // One stack, each class folded except the first. The colors are the subjects of the grid.
     const boxes = page.locator("section.class");
     assert.deepEqual(await boxes.evaluateAll((all) => all.map((box) => Number(box.dataset.class))), order);
     assert.equal(await page.locator("section.class > details[open]").count(), 1);
     for (const [hue, , , list] of subjects) for (const number of Object.keys(list)) assert.equal(await page.locator(`section[data-class="${number}"]`).evaluate((box) => box.style.getPropertyValue("--h")), String(hue));
     // Only a dotted line tells a class that isn't built from one that is. What is being built next is nobody's business.
-    assert.deepEqual(await boxes.evaluateAll((all) => all.filter((box) => getComputedStyle(box).borderTopStyle !== "dotted").map((box) => box.dataset.class)), ["101", "201"]);
+    assert.deepEqual(await boxes.evaluateAll((all) => all.filter((box) => getComputedStyle(box).borderTopStyle !== "dotted").map((box) => box.dataset.class)).then((all) => all.sort()), books.map(({ folder }) => folder.slice(0, -1) || "101").sort());
     assert.equal(await page.locator("section.class > details > summary").evaluateAll((all) => all.filter((bar) => getComputedStyle(bar).backgroundColor === "rgba(0, 0, 0, 0)").length), 0);
     assert.equal(await page.getByText(/built next/i).count(), 0);
     await page.getByRole("heading", { name: "201 Object-Oriented Design" }).click();
     await page.locator('[data-chapter="201-1"] h3 a').waitFor();
     await shot("home-201");
     await page.getByRole("heading", { name: "201 Object-Oriented Design" }).click();
-    await page.getByRole("heading", { name: `208 ${classes[208][0]}` }).click();
-    await page.getByText(classes[208][1]).waitFor();
+    await page.getByRole("heading", { name: `${unbuilt} ${classes[unbuilt][0]}` }).click();
+    await page.getByText(classes[unbuilt][1]).waitFor();
     assert.equal(await page.locator(".matrix, .map").count(), 0);
     assert.equal(await page.getByRole("link", { name: "View as a grid" }).getAttribute("href"), "/matrix/");
     // One card below the other, each described in two lines at most. The book folds up, and the way to the matrix is there.
@@ -537,13 +538,16 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     await leadsTo(`Continue: ${chapters[4].lessons[0].title}`, new RegExp(`^/book/#${firstOf(5)}$`));
     const facts = JSON.parse(await page.locator("#notebook-facts").textContent());
     await did(Object.fromEntries(written.map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
-    // Then the next class, which doesn't wait for those two games, and nothing after it.
+    // Then the next class, which doesn't wait for those two games, and the one after it.
     const next = books.find(({ folder }) => folder === "201/").project.files.flatMap(({ files }) => files).filter(({ path, link }) => path || link);
     await leadsTo(`Continue: ${next[0].title}`, /^\/book\/201\/#one-job$/);
     assert.equal(await chapter("201-1").getAttribute("data-state"), "current");
     await page.getByText("Object-Oriented Design: 0 of 7 chapters completed").waitFor();
     await did(Object.fromEntries(next.map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
     assert.equal(await chapter("201-1").getAttribute("data-state"), "completed");
+    await leadsTo("Continue: Sixty times a second", /^\/book\/208\/apples\/#sixty-times$/);
+    const last = books.find(({ folder }) => folder === "208/").project.files.flatMap(({ files }) => files);
+    await did(Object.fromEntries(last.map(({ id }) => [id, Object.fromEntries(facts[id].tests.map((name) => [name, true]))])));
     await page.locator("#up-to-date:visible").waitFor();
     assert.ok(!(await button.isVisible()), "nothing that isn't written is suggested");
     assert.deepEqual(errors, []);
@@ -566,6 +570,11 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
         assert.deepEqual(await page.locator(".panel .topics a").evaluateAll((all) => all.map((a) => a.getAttribute("href"))), files.filter(({ data, path, link }) => !data?.milestone && (path || link)).map(({ id, link }) => link ?? `/book/${folder}#${id}`));
       }
       await go(`/book/${folder}`);
+      if (lessons.length === 0) {
+        // All of its lessons are in projects, so its address leads to its first chapter.
+        await page.waitForURL(`**/course/${number}-1/`);
+        continue;
+      }
       assert.equal(await page.locator('meta[name="robots"]').count(), 0);
       assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), `https://jacquardacademy.com/book/${folder}`);
       await page.getByRole("navigation", { name: "Files" }).getByRole("heading", { name: project.title }).waitFor();
@@ -639,6 +648,34 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     await shot("project-outside", false);
     await page.setViewportSize({ width: 375, height: 800 });
     await fits("a project on a phone");
+    assert.deepEqual(errors, []);
+  },
+  async "a class with all of its lessons in a project counts them, and its chapter is completed"() {
+    const { page, errors, go } = await open({ viewport: { width: 1500, height: 900 } });
+    await go("/book/208/apples/");
+    for (const file of ["fall", "run", "press", "stage"]) {
+      if (file === "fall") await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: /^rules/ }).click();
+      await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: new RegExp(`^${file}\\.ts`) }).click();
+      await page.getByLabel(`Code: rules/${file}.ts`).click();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.insertText((await readFile(`projects/208/apples/finished/rules/${file}.ts`, "utf8")).replaceAll("\r\n", "\n"));
+    }
+    for (const { id, title } of books.find(({ folder }) => folder === "208/").project.files[0].files) {
+      await go(`/book/208/apples/#${id}`);
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator("section:visible h1", { hasText: title }).waitFor();
+      const tests = page.locator("section:visible .nb-cell", { has: page.locator(".nb-test") });
+      assert.ok(await tests.count() > 0, title);
+      for (let i = 0; i < await tests.count(); i++) {
+        await tests.nth(i).getByRole("button", { name: /test|check|run/i }).first().click();
+        await tests.nth(i).getByText("It does everything it should").waitFor();
+      }
+    }
+    // The name of the class leads back to the chapter.
+    await page.getByRole("button", { name: "Game Programming" }).click();
+    await page.waitForURL("**/course/208-1/");
+    await go("/");
+    await page.locator('[data-chapter="208-1"][data-state="completed"] .milestone[data-status="completed"]').waitFor({ state: "attached" });
     assert.deepEqual(errors, []);
   },
   async "the whole book in one frame, with every lesson opening in a tab"() {
