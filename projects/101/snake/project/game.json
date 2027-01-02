@@ -33,7 +33,8 @@
       "right",
       "up",
       "down"
-    ]
+    ],
+    "stick": 4
   },
   "sheets": {
     "floor": {
