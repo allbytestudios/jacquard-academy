@@ -1,0 +1,5 @@
+{
+  "children": [
+    {"kind": "Sprite", "name": "picture", "sheet": "miss", "scale": 1, "uses": ["miss", "shell", "fire", "blast", "splash", "battleship", "cruiser", "submarine", "destroyer"]}
+  ]
+}

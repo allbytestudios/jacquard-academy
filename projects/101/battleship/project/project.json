@@ -1,0 +1,78 @@
+{
+  "project": 1,
+  "title": "Battleship",
+  "names": "files",
+  "open": [
+    [
+      "battleship"
+    ],
+    [
+      "scene"
+    ]
+  ],
+  "files": [
+    {
+      "id": "battleship",
+      "title": "Battleship",
+      "path": "battleship.jnote"
+    },
+    {
+      "id": "ship",
+      "title": "ship.ts",
+      "path": "sea/ship.ts"
+    },
+    {
+      "id": "fleet",
+      "title": "fleet.ts",
+      "path": "sea/fleet.ts"
+    },
+    {
+      "id": "scene",
+      "title": "game.scene",
+      "path": "game/game.scene",
+      "given": true
+    },
+    {
+      "id": "given-game",
+      "title": "game.ts",
+      "path": "game/game.ts",
+      "given": true
+    },
+    {
+      "id": "given-card",
+      "title": "card.ts",
+      "path": "game/card.ts",
+      "given": true
+    },
+    {
+      "id": "given-effects",
+      "title": "effects.ts",
+      "path": "game/effects.ts",
+      "given": true
+    },
+    {
+      "id": "given-enemy",
+      "title": "enemy.ts",
+      "path": "game/enemy.ts",
+      "given": true
+    },
+    {
+      "id": "given-places",
+      "title": "places.ts",
+      "path": "game/places.ts",
+      "given": true
+    },
+    {
+      "id": "given-mark",
+      "title": "mark.scene",
+      "path": "game/mark.scene",
+      "given": true
+    },
+    {
+      "id": "given-game-json",
+      "title": "game.json",
+      "path": "game.json",
+      "given": true
+    }
+  ]
+}

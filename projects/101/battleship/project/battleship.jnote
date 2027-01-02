@@ -1,0 +1,229 @@
+---
+jnote: 1
+id: battleship
+title: Battleship
+goal: Write two classes that keep the ships secret, and play against an enemy that can't look either.
+license: CC BY-SA 4.0
+types: yes
+bits: no
+---
+
+## Spec
+
+It's night, and two fleets are at sea. You know where your own ships are, but not where the enemy's are. The enemy doesn't know where yours are, either. Each of you can only shoot into the dark and listen.
+
+**The goal:** sink all 4 enemy ships before the enemy sinks yours.
+
+### The rules
+
+- The sea has 8 columns, from A to H, and 8 rows, from 1 to 8. So each square has a name, such as `"C4"`.
+- Each player has 4 ships. A ship is on 2, 3 or 4 squares in a line.
+- You and the enemy take turns. Each turn is 1 shot at 1 square.
+- After each shot, the other player gives 1 of these 3 answers:
+
+| Answer | Meaning |
+|---|---|
+| `"miss"` | No ship is on this square. |
+| `"hit"` | A ship is on this square. At least 1 of its other squares hasn't been hit yet. |
+| `"sunk"` | A ship is on this square, and now all of its squares have been hit. |
+
+### Play it first
+
+Open [game.scene](game/game.scene), press Run, and then Start. Shoot a few times.
+
+Everything is there: the sea, the ships, the shells. But every shot is a miss, for you and for the enemy. That's because nobody knows the rules yet. **Those are your part.**
+
+### A program with several files
+
+Until now, each program was in one place. This one is larger, so it's divided into files. You see them on the left. Yours are these two:
+
+- [ship.ts](sea/ship.ts) has the class `Ship`, for one ship.
+- [fleet.ts](sea/fleet.ts) has the class `Fleet`, for all ships of one player.
+
+The files in `game` are ready. They draw the sea, play the sounds and choose the enemy's shots. You can read them, but you don't have to.
+
+::: What do `export` and `import` mean?
+`export` in front of a class lets other files use it. `import { Ship } from "./ship";` at the top of a file gets the class `Ship` from the file `ship.ts` beside it. Both are already there, so you don't have to write them.
+:::
+
+### Who knows what?
+
+This game only works if nobody can look at the other player's ships. So the most important question is: what stays private?
+
+| Class | Private | What others can do |
+|---|---|---|
+| `Ship` | its squares, its hits | ask whether it's on a square, hit it, ask whether it's sunk |
+| `Fleet` | its ships | shoot, ask whether all ships are sunk |
+
+Look at [enemy.ts](game/enemy.ts) if you don't trust the enemy. It gets an answer after each shot, and nothing else. It can't cheat, because your ships are private.
+
+## Test cases
+
+A destroyer is on the squares C4 and C5. You shoot 4 times: at C4, at C4 again, at D4, and at C5. What are the answers?
+
+::: The answers
+`"hit"`, `"hit"`, `"miss"`, `"sunk"`.
+
+The second shot at C4 is the one to watch. The destroyer has 2 squares, and there were 2 hits. But both were on the same square, so it isn't sunk. **The same square counts only once.**
+:::
+
+You'll find exactly this case in the tests below.
+
+## Development
+
+### Is the ship here? {#is-on}
+
+Begin in [ship.ts](sea/ship.ts). The constructor is ready, so each ship already knows its name and its squares.
+
+Write the body of [isOn](sea/ship.ts#isOn). It gets the name of a square, and returns whether the ship is on it.
+
+```test find Ship
+the ship is on its squares
+  expect new Ship("destroyer", ["C4", "C5"]).isOn("C4") === true
+  expect new Ship("destroyer", ["C4", "C5"]).isOn("C5") === true
+it isn't on other squares
+  expect new Ship("destroyer", ["C4", "C5"]).isOn("D4") === false
+  expect new Ship("destroyer", ["C4", "C5"]).isOn("C6") === false
+```
+
+::: Hint
+`this.squares` is an array. You know a method that says whether a value is in an array: `includes`.
+:::
+
+### Hit and sunk {#hit-and-sunk}
+
+Now write [hit](sea/ship.ts#hit) and [isSunk](sea/ship.ts#isSunk).
+
+- `hit` remembers the square in `this.hits`. If the ship isn't on this square, nothing happens. If it was hit there before, nothing happens either.
+- `isSunk` returns whether each of its squares was hit.
+
+```test find Ship
+a new ship isn't sunk
+  expect new Ship("destroyer", ["C4", "C5"]).isSunk() === false
+1 of 2 squares was hit
+  expect ((ship) => { ship.hit("C4"); return ship.isSunk(); })(new Ship("destroyer", ["C4", "C5"])) === false
+both squares were hit
+  expect ((ship) => { ship.hit("C4"); ship.hit("C5"); return ship.isSunk(); })(new Ship("destroyer", ["C4", "C5"])) === true
+the same square counts only once
+  expect ((ship) => { ship.hit("C4"); ship.hit("C4"); return ship.isSunk(); })(new Ship("destroyer", ["C4", "C5"])) === false
+a shot beside the ship doesn't count
+  expect ((ship) => { ship.hit("C4"); ship.hit("C6"); return ship.isSunk(); })(new Ship("destroyer", ["C4", "C5"])) === false
+a longer ship needs more hits
+  expect ((ship) => { ship.hit("A1"); ship.hit("B1"); ship.hit("C1"); return ship.isSunk(); })(new Ship("battleship", ["A1", "B1", "C1", "D1"])) === false
+```
+
+::: Hint for hit
+Before you use `push`, ask two questions: is the ship on this square, and is the square not in `this.hits` yet?
+:::
+
+::: Hint for isSunk
+`this.hits` never has the same square twice. So you only need to compare how many hits and how many squares there are.
+:::
+
+Run the game again. Nothing has changed! Your ships work, but nobody asks them. That's the job of the fleet.
+
+### The answer to a shot {#shoot}
+
+Go to [fleet.ts](sea/fleet.ts) and write [shoot](sea/fleet.ts#shoot). It gets the name of a square, and returns the answer: `"miss"`, `"hit"` or `"sunk"`.
+
+Go through the ships. If one of them is on the square, hit it, and then ask whether it's sunk.
+
+```test find Fleet, Ship
+no ship is there
+  expect new Fleet([new Ship("destroyer", ["C4", "C5"])]).shoot("D4") === "miss"
+a hit
+  expect new Fleet([new Ship("destroyer", ["C4", "C5"])]).shoot("C4") === "hit"
+the last square sinks the ship
+  expect ((fleet) => { fleet.shoot("C4"); return fleet.shoot("C5"); })(new Fleet([new Ship("destroyer", ["C4", "C5"])])) === "sunk"
+it finds the second ship, too
+  expect new Fleet([new Ship("destroyer", ["C4", "C5"]), new Ship("submarine", ["A1", "A2", "A3"])]).shoot("A2") === "hit"
+4 shots at the destroyer, as in the test cases above
+  expect ((fleet) => [fleet.shoot("C4"), fleet.shoot("C4"), fleet.shoot("D4"), fleet.shoot("C5")].join(" "))(new Fleet([new Ship("destroyer", ["C4", "C5"])])) === "hit hit miss sunk"
+```
+
+::: Hint 1
+When can you return `"miss"`? Only when you've asked **every** ship. So that line belongs after the loop, not inside it.
+:::
+
+::: Hint 2
+Inside the loop, there's one question: `if (ship.isOn(square))`. In it, first call `ship.hit(square)`. Then return `"sunk"` or `"hit"`.
+:::
+
+Now run the game, and turn your sound on. There's fire on the water!
+
+### Who has won? {#all-sunk}
+
+Play until all ships of one player are sunk, and the game simply goes on. Write [isSunk](sea/fleet.ts#isSunk) in `Fleet`. It returns whether **all** ships are sunk.
+
+```test find Fleet, Ship
+a new fleet isn't sunk
+  expect new Fleet([new Ship("destroyer", ["C4", "C5"]), new Ship("submarine", ["A1", "A2", "A3"])]).isSunk() === false
+1 of 2 ships is sunk
+  expect ((fleet) => { fleet.shoot("C4"); fleet.shoot("C5"); return fleet.isSunk(); })(new Fleet([new Ship("destroyer", ["C4", "C5"]), new Ship("submarine", ["A1", "A2", "A3"])])) === false
+only the second ship is sunk
+  expect ((fleet) => { fleet.shoot("C4"); fleet.shoot("C5"); return fleet.isSunk(); })(new Fleet([new Ship("submarine", ["A1", "A2", "A3"]), new Ship("destroyer", ["C4", "C5"])])) === false
+both ships are sunk
+  expect ((fleet) => { for (const square of ["C4", "C5", "A1", "A2", "A3"]) { fleet.shoot(square); } return fleet.isSunk(); })(new Fleet([new Ship("destroyer", ["C4", "C5"]), new Ship("submarine", ["A1", "A2", "A3"])])) === true
+```
+
+::: Hint
+One ship that isn't sunk is enough to know the answer. So inside the loop, you can return `false`. And `true`? Only after the loop.
+:::
+
+Play a whole game. Can you sink all 4 ships before the enemy sinks yours?
+
+::: How does the enemy choose?
+After a hit, it shoots at the squares beside it, until the ship is sunk. If it has no trail, it chooses by chance. It usually needs about 33 shots to sink a fleet. You can read how it does that in [enemy.ts](game/enemy.ts).
+
+Tip: ships never touch each other, not even at a corner. So around a sunk ship, there's only water.
+:::
+
+## Verify
+
+### Another inside {#another-inside}
+
+In the last lesson, you saw why tests shouldn't look inside a class. Now you can try it with your own.
+
+A `Ship` remembers which squares were **hit**. It could also remember which squares are **left**: at first all of them, and each hit takes one away. Then the ship is sunk when none are left.
+
+Rewrite the inside of `Ship` that way. Don't change `Fleet`, and don't change the name, the inputs or the result of any public method. Then press Check again at Hit and sunk, and at The answer to a shot.
+
+::: One way to do it
+```ts
+class Ship {
+  readonly name: string;
+  private left: string[];
+
+  constructor(name: string, squares: readonly string[]) {
+    this.name = name;
+    this.left = [...squares];
+  }
+
+  // isOn, hit and isSunk come here.
+}
+```
+
+`[...squares]` makes a new array with the same values. You'll see more of that in Making a copy.
+:::
+
+::: One test fails now. Which one, and why?
+If `isOn` only looks at the squares that are left, a second shot at C4 is a `"miss"`, because C4 isn't there anymore. But the spec says that the ship is still on this square.
+
+So a ship needs both: all of its squares, which never change, and the squares that are left. The test has found a mistake that's easy to miss while playing, because the game never lets you shoot at a square twice.
+:::
+
+### What would you have to change?
+
+Someone wants a fifth ship. Someone else wants a sea with 10 columns. Would you have to change `Ship` or `Fleet`?
+
+::: Answer
+No. `Fleet` goes through as many ships as it gets. `Ship` only knows names of squares, and doesn't care how large the sea is. Both changes only concern [places.ts](game/places.ts).
+:::
+
+## What you've done
+
+You've written the rules of a complete game, in two classes. Each of them keeps its secret, and answers only what it's asked. That's why two players can trust each other without seeing the other one's ships.
+
+You've also changed the inside of a class without touching the rest of the program. In large programs, people do that every day.
+
+The next chapter is about what to do when a program doesn't work as it should: reading error messages, and finding bugs step by step.
