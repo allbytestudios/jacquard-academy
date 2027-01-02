@@ -17,7 +17,6 @@ export class Game extends Script {
   private readonly sides: { you?: Side; enemy?: Side } = {};
   private readonly effects = new Effects(this);
   private enemy!: Enemy;
-  private shake = 0;
   private shots = 0;
   /** Whether you aim with the keys now, or with a mouse or a finger. */
   private byKeys = false;
@@ -38,8 +37,6 @@ export class Game extends Script {
 
   override update(dt: number): void {
     const { screen, grid } = this, { time } = this.world;
-    this.shake = Math.max(0, this.shake - dt);
-    Object.assign(screen, { x: -240 + (this.shake > 0 ? 9 * this.shake * Math.sin(time * 71) : 0), y: -360 + (this.shake > 0 ? 9 * this.shake * Math.sin(time * 83) : 0) });
     screen.find("sweep").turn = time * 50;
 
     const aim = screen.find("aim"), square = this.stage === "you" ? (this.byKeys ? grid.chosen : grid.pointed) : undefined;
@@ -127,13 +124,12 @@ export class Game extends Script {
       shell.remove();
       const answer = at.fleet.shoot(nameOf(square)), hit = answer !== "miss";
       at.shots.add(nameOf(square));
-      this.effects.add(at.sea, hit ? "blast" : "splash", { x, y }, 0, size * (hit ? 2 : 1.5));
+      this.effects.add(at.sea, hit ? "blast" : "splash", { x, y }, 0, size * 1.6);
       const mark = this.world.add("game/mark", at.sea.find("marks"));
       mark.find("picture", Sprite).show(hit ? "fire" : "miss");
       Object.assign(mark, { x, y, scale: size * (hit ? 0.85 : 0.8), alpha: 0 });
       this.tween(mark, { alpha: 1 }, 0.35);
       this.world.sound.play(hit ? "blast" : "splash", { volume: small ? 0.6 : 0.9 });
-      if (hit) this.shake = small ? 0.55 : 0.4;
       const ship = this.shipAt(at, square);
       if (answer === "sunk" && ship) this.sink(at, ship);
       then(answer);
@@ -143,7 +139,6 @@ export class Game extends Script {
   private sink(at: Side, place: Place): void {
     const grid = at.sea.find("grid", Grid);
     squaresOf(place).forEach((square, index) => this.effects.add(at.sea, "blast", grid.placeOf(square), 0.15 + index * 0.13, (grid.side / 96) * 1.8));
-    this.shake = 0.9;
     this.after(0.25, () => this.world.sound.play("sink"));
     if (at === this.sides.you) at.nodes.get(place.name)!.find("picture", Sprite).tint = "#6a4a48";
   }

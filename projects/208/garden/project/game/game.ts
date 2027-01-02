@@ -23,7 +23,6 @@ export class Game extends Script {
   /** How long the mother and the cat have been doing what they do. */
   private readonly doing = { mother: { name: "", seconds: 0 }, cat: { name: "", seconds: 0 } };
   private cardAge = 1;
-  private shakes = 0;
   private bounce = 0;
   private wasLight = false;
   private camera: Point = { x: 0, y: 0 };
@@ -125,7 +124,6 @@ export class Game extends Script {
     } else {
       this.note("note1", lost > 0 ? `-${lost}` : "Ouch!", "#ff9d7d", night.mother);
       this.hear("pounce");
-      this.shakes = 0.35;
       this.littleOnes.scatter(night.found);
     }
   }
@@ -145,8 +143,7 @@ export class Game extends Script {
     // The camera looks a bit ahead. To show another part of the garden, the garden moves the other way.
     const ahead = this.speed > 5 ? (mother.flipped ? -45 : 45) : 0, goal = cameraAt({ x: mother.x + ahead, y: mother.y });
     this.camera = closer(this.camera, goal, dt);
-    this.shakes = Math.max(0, this.shakes - dt);
-    garden.x = -this.camera.x + Math.sin(this.shakes * 90) * this.shakes * 22;
+    garden.x = -this.camera.x;
     garden.y = -this.camera.y;
 
     // In the air, nobody stands quite still.
