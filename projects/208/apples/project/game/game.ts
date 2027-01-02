@@ -102,7 +102,10 @@ export class Game extends Script {
     this.screen.find("clock", Text).text = `${Math.ceil(clock)} s`;
     this.screen.find("clock", Text).color = clock < 10 ? "#a8331f" : "#22332a";
     this.screen.find("cart", Sprite).show(home > 0 ? "cart-full" : "cart");
-    this.screen.find("empty", Text).visible = stage === "playing" && carried > 0 && atCart(round);
+    const canEmpty = stage === "playing" && carried > 0 && atCart(round);
+    this.screen.find("empty", Text).visible = canEmpty;
+    // On a phone, the button for it is pale as long as it's no use.
+    this.world.touch.useful("empty", canEmpty);
 
     const step = Math.floor(this.walked / 22) % 2 === 0 ? "hedgehog-run-1" : "hedgehog-run-2";
     this.screen.find("hedgehog", Sprite).show(stage === "over" ? "hedgehog-happy" : dizzy > 0 ? "hedgehog-hit" : this.walked > 0 ? step : "hedgehog-stand");

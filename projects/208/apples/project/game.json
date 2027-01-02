@@ -23,6 +23,7 @@
       "KeyP"
     ]
   },
+  "touch": { "move": ["left", "right"], "buttons": [{ "does": "empty", "text": "Empty basket" }] },
   "sheets": {
     "hedgehog-stand": {
       "image": "hedgehog-stand"

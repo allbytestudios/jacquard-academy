@@ -12,7 +12,7 @@ bits: no
 
 A hedgehog stands under an apple tree with a basket over its head. Catch the apples, and bring them to the cart on the right. Only the apples in the cart count! A full basket makes the hedgehog slow, and a pine cone costs you everything in it. So again and again, you decide: one more, or bring them home?
 
-That's the game you'll finish in this chapter. Run `game.scene`, and you'll see that it isn't there yet. The apples hang in the tree and shake. Nothing falls.
+That's the game you'll finish in this chapter. Run [game.scene](game/game.scene), and you'll see that it isn't there yet. The apples hang in the tree and shake. Nothing falls.
 
 ### A program that never waits
 
