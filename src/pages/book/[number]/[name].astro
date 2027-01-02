@@ -1,12 +1,15 @@
 ---
 /** Lessons that are a project: notebooks with the files and the scenes they are about, in the engine's frame. Each folder in projects/ is one, and a link in its book leads here. */
 import NotebookFacts from "../../../components/NotebookFacts.astro";
-import { bookPath, projectPath } from "../../../lib/books";
+import { bookPath, chapterPath, projectPath } from "../../../lib/books";
 import { classes } from "../../../lib/course";
-import { notebooks, projects } from "../../../lib/notebooks";
+import { books, hasOwnLessons, notebooks, projects } from "../../../lib/notebooks";
 export const getStaticPaths = () => projects.map((one) => ({ params: { number: one.number, name: one.name }, props: one }));
 const { number, name, project } = Astro.props;
-const book = classes.find((one) => one.number === number)!.title;
+const { title: book, chapters } = classes.find((one) => one.number === number)!;
+// The name of the class leads to its book, or to the chapter that these lessons are, if the book has nothing to open.
+const back = hasOwnLessons(books.find((one) => one.number === number)!.project) ? bookPath(number)
+  : chapterPath(chapters.find(({ topics }) => topics.some(({ href }) => href.startsWith(projectPath(number, name))))!.id);
 const lessons = notebooks.filter(({ project }) => project === `${number}/${name}`);
 ---
 {/* Like the page of a book, this one is dark and doesn't use the site's layout. */}
@@ -28,7 +31,7 @@ const lessons = notebooks.filter(({ project }) => project === `${number}/${name}
 <body>
   <main id="project-frame"></main>
   <noscript><div class="notice"><p>Running programs needs JavaScript turned on. These are the lessons as text:</p>{lessons.map(({ source }) => <pre>{source}</pre>)}</div></noscript>
-  <script is:inline type="application/json" id="project" set:html={JSON.stringify({ number, name, project, book, back: bookPath(number) }).replaceAll("<", "\\u003c")}></script>
+  <script is:inline type="application/json" id="project" set:html={JSON.stringify({ number, name, project, book, back }).replaceAll("<", "\\u003c")}></script>
   <NotebookFacts />
   <script>
     import { browserKeep } from "@lasse-engine/notebook/src/store";

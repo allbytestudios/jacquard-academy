@@ -650,18 +650,19 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
     await fits("a project on a phone");
     assert.deepEqual(errors, []);
   },
-  async "a class with all of its lessons in a project counts them, and its chapter is completed"() {
+  ...Object.fromEntries([["apples", ["fall", "run", "press", "stage"]], ["hop", ["jump", "way"]], ["fireflies", ["places", "firefly", "directions", "touching", "walls"]]].map(([name, rules], at) => [`the lessons of 208/${name} can be solved, count, and complete their chapter`, async () => {
+    const chapter = `208-${at + 1}`;
     const { page, errors, go } = await open({ viewport: { width: 1500, height: 900 } });
-    await go("/book/208/apples/");
-    for (const file of ["fall", "run", "press", "stage"]) {
-      if (file === "fall") await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: /^rules/ }).click();
+    await go(`/book/208/${name}/`);
+    for (const file of rules) {
+      if (file === rules[0]) await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: /^rules/ }).click();
       await page.getByRole("navigation", { name: "Files" }).getByRole("button", { name: new RegExp(`^${file}\\.ts`) }).click();
       await page.getByLabel(`Code: rules/${file}.ts`).click();
       await page.keyboard.press("ControlOrMeta+A");
-      await page.keyboard.insertText((await readFile(`projects/208/apples/finished/rules/${file}.ts`, "utf8")).replaceAll("\r\n", "\n"));
+      await page.keyboard.insertText((await readFile(`projects/208/${name}/finished/rules/${file}.ts`, "utf8")).replaceAll("\r\n", "\n"));
     }
-    for (const { id, title } of books.find(({ folder }) => folder === "208/").project.files[0].files) {
-      await go(`/book/208/apples/#${id}`);
+    for (const { id, title } of books.find(({ folder }) => folder === "208/").project.files[at].files) {
+      await go(`/book/208/${name}/#${id}`);
       await page.reload({ waitUntil: "networkidle" });
       await page.locator("section:visible h1", { hasText: title }).waitFor();
       const tests = page.locator("section:visible .nb-cell", { has: page.locator(".nb-test") });
@@ -671,13 +672,13 @@ try { console.log("got out", make("return typeof fetch")()); } catch (error) { c
         await tests.nth(i).getByText("It does everything it should").waitFor();
       }
     }
-    // The name of the class leads back to the chapter.
+    // The name of the class leads back to the same chapter.
     await page.getByRole("button", { name: "Game Programming" }).click();
-    await page.waitForURL("**/course/208-1/");
+    await page.waitForURL(`**/course/${chapter}/`);
     await go("/");
-    await page.locator('[data-chapter="208-1"][data-state="completed"] .milestone[data-status="completed"]').waitFor({ state: "attached" });
+    await page.locator(`[data-chapter="${chapter}"][data-state="completed"] .milestone[data-status="completed"]`).waitFor({ state: "attached" });
     assert.deepEqual(errors, []);
-  },
+  }])),
   async "the whole book in one frame, with every lesson opening in a tab"() {
     const { page, errors, shot, go, fits } = await open();
     const files = JSON.parse(await readFile("course/project.json", "utf8")).files.flatMap(({ files }) => files);
